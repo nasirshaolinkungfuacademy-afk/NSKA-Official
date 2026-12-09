@@ -16,7 +16,7 @@ class LoginActivity : Activity() {
         layout.orientation = LinearLayout.VERTICAL
         layout.setPadding(40, 40, 40, 40)
         val t = TextView(this)
-        t.text = "NSKA Login"
+        t.text = "Universal Warrior Login"
         t.textSize = 26f
         layout.addView(t)
         val user = EditText(this)
