@@ -1,0 +1,68 @@
+{
+  "project_info": {
+    "project_number": "899951078313",
+    "project_id": "nska-app-6a066",
+    "storage_bucket": "nska-app-6a066.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:899951078313:android:d11bdeab0bf29d167db2b8",
+        "android_client_info": {
+          "package_name": "com.nska.academy.app"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "899951078313-6hl9758jvj46u57ltgt6a63isj0fvbqi.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCgXavbwaBlS-8h9mBXWLn7EnWss23IqzI"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "899951078313-6hl9758jvj46u57ltgt6a63isj0fvbqi.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:899951078313:android:879c770ca7a86d657db2b8",
+        "android_client_info": {
+          "package_name": "com.nska.app"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "899951078313-6hl9758jvj46u57ltgt6a63isj0fvbqi.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCgXavbwaBlS-8h9mBXWLn7EnWss23IqzI"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "899951078313-6hl9758jvj46u57ltgt6a63isj0fvbqi.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
