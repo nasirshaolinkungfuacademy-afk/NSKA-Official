@@ -1,39 +1,40 @@
-package com.nska.app
+package com.nska.academy.app
 
+import android.app.Activity
 import android.content.Intent
+import android.graphics.Color
 import android.os.Bundle
 import android.widget.Button
-import androidx.appcompat.app.AppCompatActivity
+import android.widget.LinearLayout
+import android.widget.TextView
 
-class MainActivity : AppCompatActivity() {
+class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContentView(R.layout.activity_main)
+        val layout = LinearLayout(this)
+        layout.orientation = LinearLayout.VERTICAL
+        layout.setPadding(40, 40, 40, 40)
+        layout.setBackgroundColor(Color.BLACK)
 
-        val btnAdd = findViewById<Button>(R.id.btnAdd)
-        val btnView = findViewById<Button>(R.id.btnView)
-        val btnFee = findViewById<Button>(R.id.btnFee)
-        val btnAttendance = findViewById<Button>(R.id.btnAttendance)
-        val btnEquipment = findViewById<Button>(R.id.btnEquipment)
-        val btnLogout = findViewById<Button>(R.id.btnLogout)
+        val title = TextView(this)
+        title.text = "NSKA - Nasir Shaolin Kung Fu Academy"
+        title.textSize = 22f
+        title.setTextColor(Color.RED)
+        layout.addView(title)
 
-        btnAdd.setOnClickListener {
-            startActivity(Intent(this, AddStudentActivity::class.java))
+        fun btn(txt: String, cls: Class<*>): Button {
+            val b = Button(this)
+            b.text = txt
+            b.setOnClickListener { startActivity(Intent(this, cls)) }
+            layout.addView(b)
+            return b
         }
-        btnView.setOnClickListener {
-            startActivity(Intent(this, ViewStudentsActivity::class.java))
-        }
-        btnFee.setOnClickListener {
-            startActivity(Intent(this, FeeActivity::class.java))
-        }
-        btnAttendance.setOnClickListener {
-            startActivity(Intent(this, AttendanceActivity::class.java))
-        }
-        btnEquipment.setOnClickListener {
-            startActivity(Intent(this, EquipmentActivity::class.java))
-        }
-        btnLogout.setOnClickListener {
-            finish()
-        }
+
+        btn("Add Student", AddStudentActivity::class.java)
+        btn("View Students", ViewStudentsActivity::class.java)
+        btn("Fee Record", FeeActivity::class.java)
+        btn("Attendance", AttendanceActivity::class.java)
+        btn("Equipment", EquipmentActivity::class.java)
+        setContentView(layout)
     }
 }
