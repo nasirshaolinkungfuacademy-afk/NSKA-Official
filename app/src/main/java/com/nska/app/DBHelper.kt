@@ -5,7 +5,7 @@ import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 
-class DBHelper(context: Context) : SQLiteOpenHelper(context, "NSKA.db", null, 1) {
+class DBHelper(context: Context) : SQLiteOpenHelper(context, "UniversalWarrior.db", null, 1) {
 
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL("CREATE TABLE students(id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT, phone TEXT, belt TEXT, fee TEXT, date TEXT)")
@@ -35,7 +35,7 @@ class DBHelper(context: Context) : SQLiteOpenHelper(context, "NSKA.db", null, 1)
         val db = readableDatabase
         val c = db.rawQuery("SELECT * FROM students", null)
         while (c.moveToNext()) {
-            list.add("🥋 ${c.getString(1)} | ${c.getString(3)} Belt | Fee: ${c.getString(4)} | ${c.getString(2)}")
+            list.add("👤 ${c.getString(1)} | ${c.getString(3)} Belt | Fee: ${c.getString(4)} | ${c.getString(2)}")
         }
         c.close()
         return list
