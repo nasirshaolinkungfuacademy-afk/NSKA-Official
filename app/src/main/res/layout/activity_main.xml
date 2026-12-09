@@ -60,6 +60,13 @@
         android:layout_marginBottom="12dp" />
 
     <Button
+        android:id="@+id/btnStudentCard"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Student Card"
+        android:layout_marginBottom="12dp" />
+
+    <Button
         android:id="@+id/btnLogout"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
