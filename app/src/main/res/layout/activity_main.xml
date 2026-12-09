@@ -5,15 +5,15 @@
     android:orientation="vertical"
     android:padding="24dp"
     android:gravity="center"
-    android:background="#FFFFFF">
+    android:background="#000000">
 
     <TextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="NSKA Official"
+        android:text="Universal Warrior"
         android:textSize="28sp"
         android:textStyle="bold"
-        android:textColor="#000000"
+        android:textColor="#FFD700"
         android:layout_marginBottom="8dp" />
 
     <TextView
@@ -21,7 +21,7 @@
         android:layout_height="wrap_content"
         android:text="Nasir Shaolin Kungfu Academy"
         android:textSize="16sp"
-        android:textColor="#555555"
+        android:textColor="#FFFFFF"
         android:layout_marginBottom="32dp" />
 
     <Button
