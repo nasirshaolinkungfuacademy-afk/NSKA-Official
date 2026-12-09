@@ -10,17 +10,30 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
 
-        findViewById<Button>(R.id.btnAddStudent).setOnClickListener {
+        val btnAdd = findViewById<Button>(R.id.btnAdd)
+        val btnView = findViewById<Button>(R.id.btnView)
+        val btnFee = findViewById<Button>(R.id.btnFee)
+        val btnAttendance = findViewById<Button>(R.id.btnAttendance)
+        val btnEquipment = findViewById<Button>(R.id.btnEquipment)
+        val btnLogout = findViewById<Button>(R.id.btnLogout)
+
+        btnAdd.setOnClickListener {
             startActivity(Intent(this, AddStudentActivity::class.java))
         }
-        findViewById<Button>(R.id.btnViewStudents).setOnClickListener {
+        btnView.setOnClickListener {
             startActivity(Intent(this, ViewStudentsActivity::class.java))
         }
-        findViewById<Button>(R.id.btnAddFee).setOnClickListener {
-            startActivity(Intent(this, AddFeeActivity::class.java))
+        btnFee.setOnClickListener {
+            startActivity(Intent(this, FeeActivity::class.java))
         }
-        findViewById<Button>(R.id.btnViewFees).setOnClickListener {
-            startActivity(Intent(this, ViewFeesActivity::class.java))
+        btnAttendance.setOnClickListener {
+            startActivity(Intent(this, AttendanceActivity::class.java))
+        }
+        btnEquipment.setOnClickListener {
+            startActivity(Intent(this, EquipmentActivity::class.java))
+        }
+        btnLogout.setOnClickListener {
+            finish()
         }
     }
 }
