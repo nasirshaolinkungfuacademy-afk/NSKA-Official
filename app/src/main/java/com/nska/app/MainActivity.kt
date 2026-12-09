@@ -16,3 +16,11 @@ class MainActivity : AppCompatActivity() {
         findViewById<Button>(R.id.btnViewStudents).setOnClickListener {
             startActivity(Intent(this, ViewStudentsActivity::class.java))
         }
+        findViewById<Button>(R.id.btnAddFee).setOnClickListener {
+            startActivity(Intent(this, AddFeeActivity::class.java))
+        }
+        findViewById<Button>(R.id.btnViewFees).setOnClickListener {
+            startActivity(Intent(this, ViewFeesActivity::class.java))
+        }
+    }
+}
