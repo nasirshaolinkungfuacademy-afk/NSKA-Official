@@ -1,53 +1,34 @@
 package com.nska.app
 
 import android.content.Intent
-import android.graphics.Color
 import android.os.Bundle
-import android.view.Gravity
 import android.widget.*
 import androidx.appcompat.app.AppCompatActivity
 
 class LoginActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val layout = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER
-            setBackgroundColor(Color.parseColor("#0A0A0A"))
-            setPadding(60, 60, 60, 60)
+        setContentView(R.layout.activity_login)
+
+        val etUser = findViewById<EditText>(R.id.etUser)
+        val etPass = findViewById<EditText>(R.id.etPass)
+        val btnLogin = findViewById<Button>(R.id.btnLogin)
+        val btnFinger = findViewById<Button>(R.id.btnFinger)
+        val tvCreate = findViewById<TextView>(R.id.tvCreate)
+
+        btnLogin.setOnClickListener {
+            startActivity(Intent(this, MainActivity::class.java))
+            finish()
         }
-        val title = TextView(this).apply {
-            text = "NSKA LOGIN"; textSize = 32f
-            setTextColor(Color.parseColor("#E53935")); gravity = Gravity.CENTER
-            setTypeface(null, android.graphics.Typeface.BOLD)
+
+        btnFinger.setOnClickListener {
+            Toast.makeText(this, "Fingerprint - Coming Soon!", Toast.LENGTH_SHORT).show()
+            startActivity(Intent(this, MainActivity::class.java))
+            finish()
         }
-        val sub = TextView(this).apply {
-            text = "Nasir Shaolin Kungfu Academy"; textSize = 14f
-            setTextColor(Color.WHITE); gravity = Gravity.CENTER
-            setPadding(0, 10, 0, 50)
+
+        tvCreate.setOnClickListener {
+            startActivity(Intent(this, CreateAccountActivity::class.java))
         }
-        val user = EditText(this).apply {
-            hint = "Username"; setHintTextColor(Color.GRAY); setTextColor(Color.WHITE)
-            setBackgroundColor(Color.parseColor("#1E1E1E")); setPadding(30, 30, 30, 30)
-        }
-        val pass = EditText(this).apply {
-            hint = "Password"; setHintTextColor(Color.GRAY); setTextColor(Color.WHITE)
-            inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD
-            setBackgroundColor(Color.parseColor("#1E1E1E")); setPadding(30, 30, 30, 30)
-        }
-        val btn = Button(this).apply {
-            text = "LOGIN"; setTextColor(Color.WHITE)
-            setBackgroundColor(Color.parseColor("#E53935"))
-            setOnClickListener {
-                startActivity(Intent(this@LoginActivity, MainActivity::class.java))
-                finish()
-            }
-        }
-        layout.addView(title)
-        layout.addView(sub)
-        layout.addView(user)
-        layout.addView(pass)
-        layout.addView(btn)
-        setContentView(layout)
     }
 }
