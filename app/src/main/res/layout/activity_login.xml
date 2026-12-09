@@ -1,77 +1,33 @@
 <?xml version="1.0" encoding="utf-8"?>
-<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#000000">
+    android:orientation="vertical"
+    android:gravity="center"
+    android:background="@color/dark_bg"
+    android:padding="24dp">
 
     <ImageView
-        android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:src="@drawable/dragon_bg"
-        android:scaleType="centerCrop"
-        android:alpha="0.30" />
+        android:layout_width="110dp"
+        android:layout_height="110dp"
+        android:src="@drawable/app_logo" />
 
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:orientation="vertical"
-        android:gravity="center"
-        android:padding="24dp">
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="16dp"
+        android:text="WELCOME BACK"
+        android:textColor="@color/gold"
+        android:textSize="26sp"
+        android:textStyle="bold" />
 
-        <ImageView
-            android:layout_width="150dp"
-            android:layout_height="150dp"
-            android:src="@drawable/app_logo" />
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="NASIR SHAOLIN KUNG FU ACADEMY"
+        android:textColor="@color/grey_text"
+        android:textSize="12sp" />
 
-        <EditText
-            android:id="@+id/etUser"
-            android:layout_width="match_parent"
-            android:layout_height="55dp"
-            android:layout_marginTop="30dp"
-            android:hint="User ID"
-            android:textColor="#FFFFFF"
-            android:textColorHint="#AAAAAA"
-            android:background="@drawable/btn_dark"
-            android:padding="12dp" />
-
-        <EditText
-            android:id="@+id/etPass"
-            android:layout_width="match_parent"
-            android:layout_height="55dp"
-            android:layout_marginTop="12dp"
-            android:hint="Password"
-            android:inputType="textPassword"
-            android:textColor="#FFFFFF"
-            android:textColorHint="#AAAAAA"
-            android:background="@drawable/btn_dark"
-            android:padding="12dp" />
-
-        <Button
-            android:id="@+id/btnLogin"
-            android:layout_width="match_parent"
-            android:layout_height="55dp"
-            android:layout_marginTop="20dp"
-            android:text="LOGIN"
-            android:textColor="#FFFFFF"
-            android:background="@drawable/btn_red" />
-
-        <Button
-            android:id="@+id/btnFinger"
-            android:layout_width="match_parent"
-            android:layout_height="55dp"
-            android:layout_marginTop="12dp"
-            android:text="LOGIN WITH FINGERPRINT"
-            android:textColor="#FFFFFF"
-            android:background="@drawable/btn_dark" />
-
-        <TextView
-            android:id="@+id/tvCreate"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="20dp"
-            android:text="Create Account"
-            android:textColor="#FFFFFF"
-            android:textSize="16sp" />
-
-    </LinearLayout>
-</RelativeLayout>
+    <EditText
+        android:id="@+id/etUser"
+        android:layout_width="
