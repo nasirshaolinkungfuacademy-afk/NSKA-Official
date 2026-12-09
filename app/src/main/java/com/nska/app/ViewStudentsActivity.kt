@@ -1,44 +1,32 @@
-package com.nska.app
+package com.nska.academy.app
 
-import android.graphics.Color
+import android.app.Activity
 import android.os.Bundle
-import android.widget.*
-import androidx.appcompat.app.AppCompatActivity
+import android.widget.LinearLayout
+import android.widget.TextView
 
-class ViewStudentsActivity : AppCompatActivity() {
+class ViewStudentsActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val db = DBHelper(this)
-        val layout = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setBackgroundColor(Color.parseColor("#0A0A0A"))
-            setPadding(40, 60, 40, 40)
-        }
-        val head = TextView(this).apply {
-            text = "👥 ALL STUDENTS"; textSize = 24f
-            setTextColor(Color.parseColor("#E53935"))
-            setTypeface(null, android.graphics.Typeface.BOLD)
-            setPadding(0, 0, 0, 30)
-        }
-        layout.addView(head)
-        val list = db.getStudents()
-        if (list.isEmpty()) {
-            layout.addView(TextView(this).apply {
-                text = "Abhi koi student nahi hai.\nPehle Add Student karo!"
-                setTextColor(Color.WHITE); textSize = 16f
-            })
-        } else {
-            for (s in list) {
-                val t = TextView(this).apply {
-                    text = s; setTextColor(Color.WHITE); textSize = 15f
-                    setBackgroundColor(Color.parseColor("#1E1E1E"))
-                    setPadding(30, 25, 30, 25)
-                }
-                layout.addView(t)
-                layout.addView(TextView(this).apply { text = "" })
-            }
-        }
-        val scroll = ScrollView(this); scroll.addView(layout)
-        setContentView(scroll)
+        val layout = LinearLayout(this)
+        layout.orientation = LinearLayout.VERTICAL
+        layout.setPadding(40, 40, 40, 40)
+        val t = TextView(this)
+        t.text = "All Students List"
+        t.textSize = 24f
+        layout.addView(t)
+        val s1 = TextView(this)
+        s1.text = "1. Ahmed - 12 Years - Active"
+        s1.textSize = 18f
+        layout.addView(s1)
+        val s2 = TextView(this)
+        s2.text = "2. Bilal - 15 Years - Active"
+        s2.textSize = 18f
+        layout.addView(s2)
+        val s3 = TextView(this)
+        s3.text = "3. Usman - 10 Years - New"
+        s3.textSize = 18f
+        layout.addView(s3)
+        setContentView(layout)
     }
 }
