@@ -25,8 +25,10 @@ class MainActivity : AppCompatActivity() {
         findViewById<Button>(R.id.btnEquipment).setOnClickListener {
             startActivity(Intent(this, EquipmentActivity::class.java))
         }
+        findViewById<Button>(R.id.btnStudentCard).setOnClickListener {
+            startActivity(Intent(this, StudentCardActivity::class.java))
+        }
         findViewById<Button>(R.id.btnLogout).setOnClickListener {
-            startActivity(Intent(this, LoginActivity::class.java))
             finish()
         }
     }
