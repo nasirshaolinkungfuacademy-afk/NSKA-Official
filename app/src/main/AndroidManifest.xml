@@ -1,18 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <application android:label="NSKA Official" android:theme="@style/Theme.AppCompat.Light.NoActionBar">
-        <activity android:name="com.nska.app.SplashActivity" android:exported="true">
+        <activity android:name="com.nska.academy.app.SplashActivity" android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
-        <activity android:name="com.nska.app.LoginActivity" />
-        <activity android:name="com.nska.app.MainActivity" />
-        <activity android:name="com.nska.app.AddStudentActivity" />
-        <activity android:name="com.nska.app.ViewStudentsActivity" />
-        <activity android:name="com.nska.app.FeeActivity" />
-        <activity android:name="com.nska.app.AttendanceActivity" />
-        <activity android:name="com.nska.app.EquipmentActivity" />
+        <activity android:name="com.nska.academy.app.MainActivity" />
+        <activity android:name="com.nska.academy.app.LoginActivity" />
+        <activity android:name="com.nska.academy.app.AddStudentActivity" />
+        <activity android:name="com.nska.academy.app.ViewStudentsActivity" />
+        <activity android:name="com.nska.academy.app.FeeActivity" />
+        <activity android:name="com.nska.academy.app.AttendanceActivity" />
+        <activity android:name="com.nska.academy.app.EquipmentActivity" />
     </application>
 </manifest>
