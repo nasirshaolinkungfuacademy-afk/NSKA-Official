@@ -33,4 +33,21 @@ class LoginActivity : AppCompatActivity() {
         val pass = EditText(this).apply {
             hint = "Password"; setHintTextColor(Color.GRAY); setTextColor(Color.WHITE)
             inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD
-            setBackgroundColor(Color.parseColor("#1E
+            setBackgroundColor(Color.parseColor("#1E1E1E")); setPadding(30, 30, 30, 30)
+        }
+        val btn = Button(this).apply {
+            text = "LOGIN"; setTextColor(Color.WHITE)
+            setBackgroundColor(Color.parseColor("#E53935"))
+            setOnClickListener {
+                startActivity(Intent(this@LoginActivity, MainActivity::class.java))
+                finish()
+            }
+        }
+        layout.addView(title)
+        layout.addView(sub)
+        layout.addView(user)
+        layout.addView(pass)
+        layout.addView(btn)
+        setContentView(layout)
+    }
+}
