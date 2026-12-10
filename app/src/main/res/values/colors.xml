@@ -1,11 +1,24 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="black">#000000</color>
-    <color name="dark_bg">#0A0A0A</color>
-    <color name="card_bg">#1A1A1A</color>
-    <color name="gold">#D4AF37</color>
-    <color name="gold_light">#FFD700</color>
-    <color name="red">#C00000</color>
-    <color name="white">#FFFFFF</color>
-    <color name="grey_text">#AAAAAA</color>
+    <!-- Brand & Accents -->
+    <color name="nska_crimson">#C62828</color>
+    <color name="nska_crimson_bright">#E53935</color>
+    <color name="nska_crimson_dark">#8E0000</color>
+    <color name="nska_crimson_soft">#33C62828</color>
+
+    <!-- Surfaces & Backgrounds -->
+    <color name="nska_bg_dark">#121212</color>
+    <color name="nska_surface_card">#1E1E1E</color>
+    <color name="nska_surface_elevated">#252525</color>
+    <color name="nska_border_subtle">#2F2F2F</color>
+
+    <!-- Text & Icons -->
+    <color name="nska_text_primary">#FFFFFF</color>
+    <color name="nska_text_secondary">#B8B8B8</color>
+    <color name="nska_text_muted">#7E7E7E</color>
+
+    <!-- Status Indicators -->
+    <color name="nska_success">#2E7D32</color>
+    <color name="nska_warning">#EF6C00</color>
+    <color name="nska_error">#D32F2F</color>
 </resources>
