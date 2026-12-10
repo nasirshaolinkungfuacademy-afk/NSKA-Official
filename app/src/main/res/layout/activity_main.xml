@@ -1,75 +1,37 @@
-<?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    android:orientation="vertical"
-    android:padding="24dp"
-    android:gravity="center"
-    android:background="#000000">
+package com.nska.app
 
-    <TextView
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:text="Universal Warrior"
-        android:textSize="28sp"
-        android:textStyle="bold"
-        android:textColor="#FFD700"
-        android:layout_marginBottom="8dp" />
+import android.content.Intent
+import android.os.Bundle
+import android.widget.Button
+import android.widget.Toast
+import androidx.appcompat.app.AppCompatActivity
 
-    <TextView
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:text="Nasir Shaolin Kungfu Academy"
-        android:textSize="16sp"
-        android:textColor="#FFFFFF"
-        android:layout_marginBottom="32dp" />
+class MainActivity : AppCompatActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        setContentView(R.layout.activity_main)
 
-    <Button
-        android:id="@+id/btnAdd"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:text="Add Student"
-        android:layout_marginBottom="12dp" />
-
-    <Button
-        android:id="@+id/btnView"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:text="View Students"
-        android:layout_marginBottom="12dp" />
-
-    <Button
-        android:id="@+id/btnFee"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:text="Fee"
-        android:layout_marginBottom="12dp" />
-
-    <Button
-        android:id="@+id/btnAttendance"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:text="Attendance"
-        android:layout_marginBottom="12dp" />
-
-    <Button
-        android:id="@+id/btnEquipment"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:text="Equipment"
-        android:layout_marginBottom="12dp" />
-
-    <Button
-        android:id="@+id/btnStudentCard"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:text="Student Card"
-        android:layout_marginBottom="12dp" />
-
-    <Button
-        android:id="@+id/btnLogout"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:text="Logout" />
-
-</LinearLayout>
+        findViewById<Button>(R.id.btnAdd).setOnClickListener {
+            startActivity(Intent(this, AddStudentActivity::class.java))
+        }
+        findViewById<Button>(R.id.btnView).setOnClickListener {
+            startActivity(Intent(this, ViewStudentsActivity::class.java))
+        }
+        findViewById<Button>(R.id.btnFee).setOnClickListener {
+            Toast.makeText(this, "Fee - Coming Soon", Toast.LENGTH_SHORT).show()
+        }
+        findViewById<Button>(R.id.btnAttendance).setOnClickListener {
+            Toast.makeText(this, "Attendance - Coming Soon", Toast.LENGTH_SHORT).show()
+        }
+        findViewById<Button>(R.id.btnEquipment).setOnClickListener {
+            Toast.makeText(this, "Equipment - Coming Soon", Toast.LENGTH_SHORT).show()
+        }
+        findViewById<Button>(R.id.btnStudentCard).setOnClickListener {
+            Toast.makeText(this, "Student Card - Coming Soon", Toast.LENGTH_SHORT).show()
+        }
+        findViewById<Button>(R.id.btnLogout).setOnClickListener {
+            startActivity(Intent(this, LoginActivity::class.java))
+            finish()
+        }
+    }
+}
