@@ -1,41 +1,32 @@
-package com.nska.academy.app
+package com.nska.app
 
-import android.app.Activity
 import android.content.Intent
 import android.os.Bundle
 import android.widget.Button
 import android.widget.EditText
-import android.widget.LinearLayout
-import android.widget.TextView
 import android.widget.Toast
+import androidx.appcompat.app.AppCompatActivity
 
-class LoginActivity : Activity() {
+class LoginActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val layout = LinearLayout(this)
-        layout.orientation = LinearLayout.VERTICAL
-        layout.setPadding(40, 40, 40, 40)
-        val t = TextView(this)
-        t.text = "Universal Warrior Login"
-        t.textSize = 26f
-        layout.addView(t)
-        val user = EditText(this)
-        user.hint = "Username"
-        layout.addView(user)
-        val pass = EditText(this)
-        pass.hint = "Password"
-        layout.addView(pass)
-        val b = Button(this)
-        b.text = "Login"
-        b.setOnClickListener {
-            if (user.text.toString() == "admin" && pass.text.toString() == "1234") {
+        setContentView(R.layout.activity_login)
+
+        val etEmail = findViewById<EditText>(R.id.etEmail)
+        val etPassword = findViewById<EditText>(R.id.etPassword)
+        val btnLogin = findViewById<Button>(R.id.btnLogin)
+        val btnCreate = findViewById<Button>(R.id.btnCreateAccount)
+
+        btnLogin.setOnClickListener {
+            if (etEmail.text.toString().isNotEmpty() && etPassword.text.toString().isNotEmpty()) {
                 startActivity(Intent(this, MainActivity::class.java))
                 finish()
             } else {
-                Toast.makeText(this, "Wrong Login", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, "Email aur Password Likhein", Toast.LENGTH_SHORT).show()
             }
         }
-        layout.addView(b)
-        setContentView(layout)
+        btnCreate.setOnClickListener {
+            startActivity(Intent(this, CreateAccountActivity::class.java))
+        }
     }
 }
