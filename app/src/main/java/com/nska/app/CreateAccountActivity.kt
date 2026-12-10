@@ -1,5 +1,6 @@
-package com.nska.app
+package com.nasirshaolinkungfu.academy
 
+import android.content.Intent
 import android.os.Bundle
 import android.widget.Button
 import android.widget.EditText
@@ -10,10 +11,21 @@ class CreateAccountActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_create_account)
-        findViewById<Button>(R.id.btnCreate).setOnClickListener {
-            val name = findViewById<EditText>(R.id.etName).text.toString()
-            if (name.isNotEmpty()) { Toast.makeText(this, "Account Ban Gaya: $name", Toast.LENGTH_SHORT).show(); finish() }
-            else Toast.makeText(this, "Naam Likhein", Toast.LENGTH_SHORT).show()
+
+        val etName = findViewById<EditText>(R.id.etName)
+        val btnCreate = findViewById<Button>(R.id.btnCreate)
+
+        btnCreate.setOnClickListener {
+            val name = etName.text.toString().trim()
+            if (name.isNotEmpty()) {
+                val prefs = getSharedPreferences("account", MODE_PRIVATE)
+                prefs.edit().putString("name", name).apply()
+                Toast.makeText(this, "Account Ban Gaya: $name", Toast.LENGTH_SHORT).show()
+                startActivity(Intent(this, MainActivity::class.java))
+                finish()
+            } else {
+                Toast.makeText(this, "Naam Likhein", Toast.LENGTH_SHORT).show()
+            }
         }
     }
 }
