@@ -1,15 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    android:background="@color/dark_bg">
+    android:layout_height="match_parent">
 
     <ImageView
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:src="@drawable/dragon_bg"
-        android:scaleType="centerCrop"
-        android:alpha="0.25" />
+        android:scaleType="centerCrop" />
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -18,45 +16,34 @@
         android:gravity="center"
         android:padding="24dp">
 
+        <ImageView
+            android:layout_width="110dp"
+            android:layout_height="110dp"
+            android:src="@drawable/app_logo" />
+
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="CREATE ACCOUNT"
-            android:textColor="@color/white"
+            android:text="Create Account"
             android:textSize="26sp"
-            android:textStyle="bold" />
+            android:textStyle="bold"
+            android:textColor="#FFFFFF"
+            android:layout_marginTop="16dp" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Universal Warrior"
+            android:textSize="16sp"
+            android:textColor="#FFD700" />
 
         <EditText
-            android:id="@+id/etNewUser"
+            android:id="@+id/etName"
             android:layout_width="match_parent"
-            android:layout_height="55dp"
-            android:layout_marginTop="30dp"
-            android:hint="New User ID"
-            android:textColor="@color/white"
-            android:textColorHint="@color/grey_text"
+            android:layout_height="wrap_content"
+            android:hint="Full Name"
             android:background="@drawable/btn_dark"
-            android:padding="12dp" />
-
-        <EditText
-            android:id="@+id/etNewPass"
-            android:layout_width="match_parent"
-            android:layout_height="55dp"
-            android:layout_marginTop="12dp"
-            android:hint="New Password"
-            android:inputType="textPassword"
-            android:textColor="@color/white"
-            android:textColorHint="@color/grey_text"
-            android:background="@drawable/btn_dark"
-            android:padding="12dp" />
-
-        <Button
-            android:id="@+id/btnCreate"
-            android:layout_width="match_parent"
-            android:layout_height="55dp"
-            android:layout_marginTop="20dp"
-            android:text="CREATE ACCOUNT"
-            android:textColor="@color/white"
-            android:background="@drawable/btn_red" />
-
-    </LinearLayout>
-</RelativeLayout>
+            android:textColor="#FFFFFF"
+            android:textColorHint="#CCCCCC"
+            android:padding="14dp"
+            android:layout_marginTop="
