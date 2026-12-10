@@ -1,46 +1,24 @@
 package com.nska.app
 
-import android.app.Activity
-import android.content.Intent
 import android.os.Bundle
 import android.widget.ArrayAdapter
-import android.widget.Button
-import android.widget.ListView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
+import com.google.firebase.firestore.FirebaseFirestore
+import com.google.zxing.integration.android.IntentIntegrator
+import com.nska.app.databinding.ActivityAttendanceBinding
 
 class AttendanceActivity : AppCompatActivity() {
 
-    private lateinit var list: ListView
-    private lateinit var names: List<String>
+    private lateinit var binding: ActivityAttendanceBinding
+    private val db = FirebaseFirestore.getInstance()
+    private var names = mutableListOf<String>()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContentView(R.layout.activity_attendance)
+        binding = ActivityAttendanceBinding.inflate(layoutInflater)
+        setContentView(binding.root)
 
-        list = findViewById<ListView>(R.id.listAttendance)
-        names = DataHelper.students.map { it.name }
-        val adapter = ArrayAdapter(this, android.R.layout.simple_list_item_multiple_choice, names)
-        list.adapter = adapter
-        list.choiceMode = ListView.CHOICE_MODE_MULTIPLE
+        loadStudents()
 
-        findViewById<Button>(R.id.btnSaveAttendance).setOnClickListener {
-            Toast.makeText(this, "Attendance Saved!", Toast.LENGTH_SHORT).show()
-        }
-
-        findViewById<Button>(R.id.btnQRScan).setOnClickListener {
-            val intent = Intent(this, QRScannerActivity::class.java)
-            startActivityForResult(intent, 100)
-        }
-    }
-
-    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
-        super.onActivityResult(requestCode, resultCode, data)
-        if (requestCode == 100 && resultCode == Activity.RESULT_OK) {
-            val code = data?.getStringExtra("SCAN_RESULT") ?: ""
-            if (code.isNotEmpty()) {
-                Toast.makeText(this, "Scanned: $code", Toast.LENGTH_SHORT).show()
-            }
-        }
-    }
-}
+        binding
