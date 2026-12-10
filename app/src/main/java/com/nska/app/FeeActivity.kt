@@ -1,36 +1,21 @@
-package com.nska.academy.app
+package com.nska.app
 
-import android.app.Activity
 import android.os.Bundle
-import android.widget.Button
-import android.widget.EditText
-import android.widget.LinearLayout
+import android.widget.ArrayAdapter
+import android.widget.ListView
 import android.widget.TextView
-import android.widget.Toast
+import androidx.appcompat.app.AppCompatActivity
 
-class FeeActivity : Activity() {
+class FeeActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val layout = LinearLayout(this)
-        layout.orientation = LinearLayout.VERTICAL
-        layout.setPadding(40, 40, 40, 40)
-        val t = TextView(this)
-        t.text = "Fee Record"
-        t.textSize = 24f
-        layout.addView(t)
-        val name = EditText(this)
-        name.hint = "Student Name"
-        layout.addView(name)
-        val amount = EditText(this)
-        amount.hint = "Fee Amount"
-        layout.addView(amount)
-        val b = Button(this)
-        b.text = "Save Fee"
-        b.setOnClickListener {
-            Toast.makeText(this, "Fee Saved: " + amount.text, Toast.LENGTH_SHORT).show()
-            finish()
-        }
-        layout.addView(b)
-        setContentView(layout)
+        setContentView(R.layout.activity_fee)
+        var total = 0
+        for (s in DataHelper.students) total += s.fee.toIntOrNull() ?: 0
+        findViewById<TextView>(R.id.tvTotalFee).text = "Total Fee: Rs. $total"
+        findViewById<TextView>(R.id.tvTotalStudents).text = "Total Students: ${DataHelper.students.size}"
+        val list = findViewById<ListView>(R.id.listFee)
+        val data = DataHelper.students.map { "${it.name} - Fee: ${it.fee} - Baqaya: ${it.fee}" }
+        list.adapter = ArrayAdapter(this, android.R.layout.simple_list_item_1, data)
     }
 }
