@@ -3,12 +3,17 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:padding="16dp">
-    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
-        <EditText android:id="@+id/etStudentName" android:layout_width="match_parent" android:layout_height="wrap_content" android:hint="Student Name" />
-        <EditText android:id="@+id/etFatherName" android:layout_width="match_parent" android:layout_height="wrap_content" android:hint="Father Name" />
-        <EditText android:id="@+id/etPhone" android:layout_width="match_parent" android:layout_height="wrap_content" android:hint="Phone" />
-        <EditText android:id="@+id/etBelt" android:layout_width="match_parent" android:layout_height="wrap_content" android:hint="Belt" />
-        <EditText android:id="@+id/etFee" android:layout_width="match_parent" android:layout_height="wrap_content" android:hint="Fee" android:inputType="number" />
-        <Button android:id="@+id/btnSaveStudent" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Save Student" />
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical">
+        <EditText android:id="@+id/etName" android:layout_width="match_parent" android:layout_height="wrap_content" android:hint="Student Name" />
+        <EditText android:id="@+id/etFather" android:layout_width="match_parent" android:layout_height="wrap_content" android:hint="Father Name" />
+        <EditText android:id="@+id/etPhone" android:layout_width="match_parent" android:layout_height="wrap_content" android:hint="Phone" android:inputType="phone" />
+        <Spinner android:id="@+id/spinnerBelt" android:layout_width="match_parent" android:layout_height="wrap_content" />
+        <Spinner android:id="@+id/spinnerRank" android:layout_width="match_parent" android:layout_height="wrap_content" />
+        <EditText android:id="@+id/etFee" android:layout_width="match_parent" android:layout_height="wrap_content" android:hint="Total Fee" android:inputType="number" />
+        <EditText android:id="@+id/etPaid" android:layout_width="match_parent" android:layout_height="wrap_content" android:hint="Paid Fee" android:inputType="number" />
+        <Button android:id="@+id/btnSave" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Save Student" />
     </LinearLayout>
 </ScrollView>
