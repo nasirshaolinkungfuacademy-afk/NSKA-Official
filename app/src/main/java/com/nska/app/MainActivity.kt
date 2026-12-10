@@ -3,7 +3,6 @@ package com.nska.app
 import android.content.Intent
 import android.os.Bundle
 import android.widget.Button
-import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 
 class MainActivity : AppCompatActivity() {
@@ -18,16 +17,16 @@ class MainActivity : AppCompatActivity() {
             startActivity(Intent(this, ViewStudentsActivity::class.java))
         }
         findViewById<Button>(R.id.btnFee).setOnClickListener {
-            Toast.makeText(this, "Fee - Coming Soon", Toast.LENGTH_SHORT).show()
+            startActivity(Intent(this, FeeActivity::class.java))
         }
         findViewById<Button>(R.id.btnAttendance).setOnClickListener {
-            Toast.makeText(this, "Attendance - Coming Soon", Toast.LENGTH_SHORT).show()
+            startActivity(Intent(this, AttendanceActivity::class.java))
         }
         findViewById<Button>(R.id.btnEquipment).setOnClickListener {
-            Toast.makeText(this, "Equipment - Coming Soon", Toast.LENGTH_SHORT).show()
+            startActivity(Intent(this, EquipmentActivity::class.java))
         }
         findViewById<Button>(R.id.btnStudentCard).setOnClickListener {
-            Toast.makeText(this, "Student Card - Coming Soon", Toast.LENGTH_SHORT).show()
+            startActivity(Intent(this, StudentCardActivity::class.java))
         }
         findViewById<Button>(R.id.btnLogout).setOnClickListener {
             startActivity(Intent(this, LoginActivity::class.java))
