@@ -1,32 +1,15 @@
-package com.nska.academy.app
+package com.nska.app
 
-import android.app.Activity
 import android.os.Bundle
-import android.widget.LinearLayout
-import android.widget.TextView
+import android.widget.ArrayAdapter
+import android.widget.ListView
+import androidx.appcompat.app.AppCompatActivity
 
-class EquipmentActivity : Activity() {
+class EquipmentActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val layout = LinearLayout(this)
-        layout.orientation = LinearLayout.VERTICAL
-        layout.setPadding(40, 40, 40, 40)
-        val t = TextView(this)
-        t.text = "Equipment Store"
-        t.textSize = 24f
-        layout.addView(t)
-        val e1 = TextView(this)
-        e1.text = "1. Gloves - Rs 2500 - In Stock"
-        e1.textSize = 18f
-        layout.addView(e1)
-        val e2 = TextView(this)
-        e2.text = "2. Uniform - Rs 3500 - In Stock"
-        e2.textSize = 18f
-        layout.addView(e2)
-        val e3 = TextView(this)
-        e3.text = "3. Pads - Rs 4000 - Low Stock"
-        e3.textSize = 18f
-        layout.addView(e3)
-        setContentView(layout)
+        setContentView(R.layout.activity_equipment)
+        val items = listOf("Uniform - Rs. 2500", "Gloves - Rs. 1500", "Head Guard - Rs. 2000", "Shin Guard - Rs. 1800", "Belt - Rs. 500", "Shoes - Rs. 3000")
+        findViewById<ListView>(R.id.listEquipment).adapter = ArrayAdapter(this, android.R.layout.simple_list_item_1, items)
     }
 }
