@@ -1,24 +1,207 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:orientation="vertical"
-    android:padding="16dp">
+    android:background="#121212"
+    android:fillViewport="true">
 
-    <TextView
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="NSKA Dashboard"
-        android:textSize="24sp"
-        android:textStyle="bold"
-        android:gravity="center" />
+        android:orientation="vertical"
+        android:padding="20dp">
 
-    <Button android:id="@+id/btnAdd" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Add Student" />
-    <Button android:id="@+id/btnView" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="View Students" />
-    <Button android:id="@+id/btnFee" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Fee" />
-    <Button android:id="@+id/btnAttendance" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Attendance" />
-    <Button android:id="@+id/btnEquipment" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Equipment" />
-    <Button android:id="@+id/btnStudentCard" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Student Card" />
-    <Button android:id="@+id/btnLogout" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Logout" />
+        <!-- Header Card -->
+        <com.google.android.material.card.MaterialCardView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            app:cardBackgroundColor="#1E1E1E"
+            app:cardCornerRadius="16dp"
+            app:cardElevation="4dp"
+            app:strokeColor="#C62828"
+            app:strokeWidth="1dp">
 
-</LinearLayout>
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="18dp">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="NSKA DASHBOARD"
+                    android:textColor="#E53935"
+                    android:textSize="22sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:text="Nasir Shaolin Kung Fu Academy"
+                    android:textColor="#FFFFFF"
+                    android:textSize="14sp" />
+
+                <TextView
+                    android:id="@+id/tvWelcomeUser"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:text="Welcome, Sifu"
+                    android:textColor="#B0B0B0"
+                    android:textSize="13sp" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            android:layout_marginBottom="10dp"
+            android:text="ACADEMY MODULES"
+            android:textColor="#B0B0B0"
+            android:textSize="12sp"
+            android:textStyle="bold" />
+
+        <!-- Row 1: Add & View Students -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnAdd"
+                android:layout_width="0dp"
+                android:layout_height="76dp"
+                android:layout_marginEnd="6dp"
+                android:layout_weight="1"
+                android:text="ADD STUDENT"
+                android:textColor="#FFFFFF"
+                android:textSize="13sp"
+                android:textStyle="bold"
+                app:backgroundTint="#1E1E1E"
+                app:cornerRadius="12dp"
+                app:strokeColor="#2C2C2C"
+                app:strokeWidth="1dp" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnView"
+                android:layout_width="0dp"
+                android:layout_height="76dp"
+                android:layout_marginStart="6dp"
+                android:layout_weight="1"
+                android:text="VIEW STUDENTS"
+                android:textColor="#FFFFFF"
+                android:textSize="13sp"
+                android:textStyle="bold"
+                app:backgroundTint="#1E1E1E"
+                app:cornerRadius="12dp"
+                app:strokeColor="#2C2C2C"
+                app:strokeWidth="1dp" />
+        </LinearLayout>
+
+        <!-- Row 2: Attendance & Fee -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:orientation="horizontal">
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnAttendance"
+                android:layout_width="0dp"
+                android:layout_height="76dp"
+                android:layout_marginEnd="6dp"
+                android:layout_weight="1"
+                android:text="ATTENDANCE"
+                android:textColor="#FFFFFF"
+                android:textSize="13sp"
+                android:textStyle="bold"
+                app:backgroundTint="#1E1E1E"
+                app:cornerRadius="12dp"
+                app:strokeColor="#2C2C2C"
+                app:strokeWidth="1dp" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnFee"
+                android:layout_width="0dp"
+                android:layout_height="76dp"
+                android:layout_marginStart="6dp"
+                android:layout_weight="1"
+                android:text="FEES"
+                android:textColor="#FFFFFF"
+                android:textSize="13sp"
+                android:textStyle="bold"
+                app:backgroundTint="#1E1E1E"
+                app:cornerRadius="12dp"
+                app:strokeColor="#2C2C2C"
+                app:strokeWidth="1dp" />
+        </LinearLayout>
+
+        <!-- Row 3: Equipment & Student Card -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:orientation="horizontal">
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnEquipment"
+                android:layout_width="0dp"
+                android:layout_height="76dp"
+                android:layout_marginEnd="6dp"
+                android:layout_weight="1"
+                android:text="EQUIPMENT"
+                android:textColor="#FFFFFF"
+                android:textSize="13sp"
+                android:textStyle="bold"
+                app:backgroundTint="#1E1E1E"
+                app:cornerRadius="12dp"
+                app:strokeColor="#2C2C2C"
+                app:strokeWidth="1dp" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnStudentCard"
+                android:layout_width="0dp"
+                android:layout_height="76dp"
+                android:layout_marginStart="6dp"
+                android:layout_weight="1"
+                android:text="STUDENT CARD"
+                android:textColor="#FFFFFF"
+                android:textSize="13sp"
+                android:textStyle="bold"
+                app:backgroundTint="#1E1E1E"
+                app:cornerRadius="12dp"
+                app:strokeColor="#2C2C2C"
+                app:strokeWidth="1dp" />
+        </LinearLayout>
+
+        <!-- QR Scanner Button -->
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnQrScanner"
+            android:layout_width="match_parent"
+            android:layout_height="54dp"
+            android:layout_marginTop="14dp"
+            android:text="QR SCANNER"
+            android:textColor="#FFFFFF"
+            android:textStyle="bold"
+            app:backgroundTint="#C62828"
+            app:cornerRadius="12dp" />
+
+        <!-- Logout Button -->
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnLogout"
+            style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+            android:layout_width="match_parent"
+            android:layout_height="50dp"
+            android:layout_marginTop="14dp"
+            android:text="LOGOUT"
+            android:textColor="#E53935"
+            android:textStyle="bold"
+            app:cornerRadius="12dp"
+            app:strokeColor="#E53935" />
+
+    </LinearLayout>
+</ScrollView>
