@@ -9,8 +9,7 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.NSKA">
 
-        <activity
-            android:name=".MainActivity"
+        <activity android:name=".SplashActivity"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -18,10 +17,16 @@
             </intent-filter>
         </activity>
 
+        <activity android:name=".MainActivity" />
+        <activity android:name=".LoginActivity" />
         <activity android:name=".StudentsActivity" />
+        <activity android:name=".AddStudentActivity" />
+        <activity android:name=".ViewStudentsActivity" />
         <activity android:name=".AttendanceActivity" />
         <activity android:name=".FeeActivity" />
         <activity android:name=".QRScannerActivity" />
+        <activity android:name=".EquipmentActivity" />
+        <activity android:name=".StudentCardActivity" />
 
     </application>
 
