@@ -1,5 +1,6 @@
 package com.nska.app
 
+import android.content.Intent
 import android.os.Bundle
 import android.widget.ArrayAdapter
 import android.widget.Button
@@ -16,7 +17,11 @@ class AttendanceActivity : AppCompatActivity() {
         list.adapter = ArrayAdapter(this, android.R.layout.simple_list_item_multiple_choice, names)
         list.choiceMode = ListView.CHOICE_MODE_MULTIPLE
         findViewById<Button>(R.id.btnSaveAttendance).setOnClickListener {
-            Toast.makeText(this, "Attendance Save Ho Gayi!", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "Attendance Saved!", Toast.LENGTH_SHORT).show()
+        }
+
+        findViewById<Button>(R.id.btnQRScan).setOnClickListener {
+            startActivity(Intent(this, QRScannerActivity::class.java))
         }
     }
 }
