@@ -102,5 +102,31 @@
     <!-- Fee History Section -->
     <TextView
         android:layout_width="wrap_content"
-        android:layout
-        
+        android:layout_height="wrap_content"
+        android:layout_marginTop="16dp"
+        android:layout_marginBottom="8dp"
+        android:text="FEE HISTORY"
+        android:textColor="@color/nska_text_secondary"
+        android:textSize="12sp"
+        android:textStyle="bold" />
+
+    <com.google.android.material.card.MaterialCardView
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        app:cardBackgroundColor="@color/nska_surface_card"
+        app:cardCornerRadius="16dp"
+        app:cardElevation="3dp"
+        app:strokeColor="@color/nska_border_subtle"
+        app:strokeWidth="1dp">
+
+        <ListView
+            android:id="@+id/listFees"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:divider="@color/nska_border_subtle"
+            android:dividerHeight="1dp"
+            android:padding="6dp" />
+    </com.google.android.material.card.MaterialCardView>
+
+</LinearLayout>
