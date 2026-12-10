@@ -4,6 +4,7 @@ import android.content.Intent
 import android.os.Bundle
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
+import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricPrompt
 import androidx.core.content.ContextCompat
 import com.google.firebase.auth.FirebaseAuth
@@ -23,51 +24,77 @@ class LoginActivity : AppCompatActivity() {
         auth = FirebaseAuth.getInstance()
 
         binding.btnLogin.setOnClickListener {
-            val e = binding.etEmail.text.toString().trim()
-            val p = binding.etPassword.text.toString().trim()
-            if (e.isEmpty() || p.isEmpty()) {
-                Toast.makeText(this, "Email Password Likho", Toast.LENGTH_SHORT).show()
+            val email = binding.etEmail.text?.toString()?.trim().orEmpty()
+            val password = binding.etPassword.text?.toString()?.trim().orEmpty()
+
+            binding.tilEmail.error = null
+            binding.tilPassword.error = null
+
+            if (email.isEmpty()) {
+                binding.tilEmail.error = "Email likho"
+                binding.etEmail.requestFocus()
                 return@setOnClickListener
             }
-            auth.signInWithEmailAndPassword(e, p)
+
+            if (password.isEmpty()) {
+                binding.tilPassword.error = "Password likho"
+                binding.etPassword.requestFocus()
+                return@setOnClickListener
+            }
+
+            setLoading(true)
+            auth.signInWithEmailAndPassword(email, password)
                 .addOnSuccessListener {
-                    startActivity(Intent(this, MainActivity::class.java))
-                    finish()
+                    setLoading(false)
+                    Toast.makeText(this, "Login kamyab ho gaya", Toast.LENGTH_SHORT).show()
+                    openMainScreen()
                 }
-                .addOnFailureListener {
-                    Toast.makeText(this, it.message, Toast.LENGTH_SHORT).show()
+                .addOnFailureListener { e ->
+                    setLoading(false)
+                    Toast.makeText(this, e.message ?: "Login fail ho gaya", Toast.LENGTH_LONG).show()
                 }
         }
 
         binding.btnCreateAccount.setOnClickListener {
-            val e = binding.etEmail.text.toString().trim()
-            val p = binding.etPassword.text.toString().trim()
-            if (e.isEmpty() || p.isEmpty()) {
-                Toast.makeText(this, "Email Password Likho", Toast.LENGTH_SHORT).show()
-                return@setOnClickListener
-            }
-            auth.createUserWithEmailAndPassword(e, p)
-                .addOnSuccessListener {
-                    Toast.makeText(this, "Account Ban Gaya!", Toast.LENGTH_SHORT).show()
-                }
-                .addOnFailureListener {
-                    Toast.makeText(this, it.message, Toast.LENGTH_SHORT).show()
-                }
-        }
-
-        binding.btnRandom.setOnClickListener {
-            val chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890"
-            val pass = (1..8).map { chars.random() }.joinToString("")
-            binding.etPassword.setText(pass)
-            Toast.makeText(this, "Random Password: $pass", Toast.LENGTH_LONG).show()
+            startActivity(Intent(this, CreateAccountActivity::class.java))
         }
 
         binding.btnFingerprint.setOnClickListener {
-            showFingerprint()
+            checkAndShowFingerprint()
         }
     }
 
-    private fun showFingerprint() {
+    private fun setLoading(isLoading: Boolean) {
+        binding.btnLogin.isEnabled = !isLoading
+        binding.btnCreateAccount.isEnabled = !isLoading
+        binding.btnFingerprint.isEnabled = !isLoading
+        binding.btnLogin.text = if (isLoading) "LOGGING IN..." else "LOGIN"
+    }
+
+    private fun openMainScreen() {
+        startActivity(Intent(this, MainActivity::class.java))
+        finish()
+    }
+
+    private fun checkAndShowFingerprint() {
+        val biometricManager = BiometricManager.from(this)
+        val authenticators = BiometricManager.Authenticators.BIOMETRIC_STRONG or
+            BiometricManager.Authenticators.DEVICE_CREDENTIAL
+
+        when (biometricManager.canAuthenticate(authenticators)) {
+            BiometricManager.BIOMETRIC_SUCCESS -> showFingerprintPrompt(authenticators)
+            BiometricManager.BIOMETRIC_ERROR_NO_HARDWARE ->
+                Toast.makeText(this, "Is device mein fingerprint sensor nahi hai", Toast.LENGTH_SHORT).show()
+            BiometricManager.BIOMETRIC_ERROR_HW_UNAVAILABLE ->
+                Toast.makeText(this, "Fingerprint sensor abhi dastiyab nahi hai", Toast.LENGTH_SHORT).show()
+            BiometricManager.BIOMETRIC_ERROR_NONE_ENROLLED ->
+                Toast.makeText(this, "Pehle phone settings mein fingerprint set karein", Toast.LENGTH_LONG).show()
+            else ->
+                Toast.makeText(this, "Biometric login is waqt chal nahi raha", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    private fun showFingerprintPrompt(authenticators: Int) {
         val executor: Executor = ContextCompat.getMainExecutor(this)
         val prompt = BiometricPrompt(
             this,
@@ -75,23 +102,27 @@ class LoginActivity : AppCompatActivity() {
             object : BiometricPrompt.AuthenticationCallback() {
                 override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
                     super.onAuthenticationSucceeded(result)
-                    startActivity(Intent(this@LoginActivity, MainActivity::class.java))
-                    finish()
+                    openMainScreen()
+                }
+
+                override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
+                    super.onAuthenticationError(errorCode, errString)
+                    Toast.makeText(this@LoginActivity, errString, Toast.LENGTH_SHORT).show()
                 }
 
                 override fun onAuthenticationFailed() {
                     super.onAuthenticationFailed()
-                    Toast.makeText(this@LoginActivity, "Fingerprint Fail", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this@LoginActivity, "Fingerprint match nahi hua", Toast.LENGTH_SHORT).show()
                 }
             }
         )
 
-        val info = BiometricPrompt.PromptInfo.Builder()
-            .setTitle("Fingerprint Login")
-            .setSubtitle("Ungli Lagao")
-            .setNegativeButtonText("Cancel")
+        val promptInfo = BiometricPrompt.PromptInfo.Builder()
+            .setTitle("NSKA Fingerprint Login")
+            .setSubtitle("Apni ungli sensor par lagayein")
+            .setAllowedAuthenticators(authenticators)
             .build()
 
-        prompt.authenticate(info)
+        prompt.authenticate(promptInfo)
     }
 }
