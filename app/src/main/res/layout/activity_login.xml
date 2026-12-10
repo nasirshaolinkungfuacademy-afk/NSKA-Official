@@ -1,54 +1,136 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-android:layout_width="match_parent"
-android:layout_height="match_parent"
-android:orientation="vertical"
-android:padding="24dp"
-android:gravity="center"
-android:background="#FFFFFF">
-<TextView
-android:layout_width="wrap_content"
-android:layout_height="wrap_content"
-android:text="NSKA LOGIN"
-android:textSize="28sp"
-android:textStyle="bold"
-android:textColor="#000000" />
-<EditText
-android:id="@+id/etEmail"
-android:layout_width="match_parent"
-android:layout_height="wrap_content"
-android:hint="Email"
-android:inputType="textEmailAddress"
-android:layout_marginTop="24dp" />
-<EditText
-android:id="@+id/etPassword"
-android:layout_width="match_parent"
-android:layout_height="wrap_content"
-android:hint="Password"
-android:inputType="textPassword"
-android:layout_marginTop="12dp" />
-<Button
-android:id="@+id/btnLogin"
-android:layout_width="match_parent"
-android:layout_height="wrap_content"
-android:text="LOGIN"
-android:layout_marginTop="20dp" />
-<Button
-android:id="@+id/btnCreateAccount"
-android:layout_width="match_parent"
-android:layout_height="wrap_content"
-android:text="CREATE ACCOUNT"
-android:layout_marginTop="8dp" />
-<Button
-android:id="@+id/btnRandom"
-android:layout_width="match_parent"
-android:layout_height="wrap_content"
-android:text="RANDOM PASSWORD"
-android:layout_marginTop="8dp" />
-<Button
-android:id="@+id/btnFingerprint"
-android:layout_width="match_parent"
-android:layout_height="wrap_content"
-android:text="FINGERPRINT LOGIN"
-android:layout_marginTop="8dp" />
-</LinearLayout>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#121212"
+    android:fillViewport="true">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center"
+        android:orientation="vertical"
+        android:padding="24dp">
+
+        <TextView
+            android:id="@+id/tvAcademyTitle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="NSKA"
+            android:textColor="#E53935"
+            android:textSize="34sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/tvSubtitle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:gravity="center"
+            android:text="Nasir Shaolin Kung Fu Academy"
+            android:textColor="#FFFFFF"
+            android:textSize="16sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:text="Academy Management Portal"
+            android:textColor="#B0B0B0"
+            android:textSize="13sp" />
+
+        <com.google.android.material.card.MaterialCardView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="28dp"
+            app:cardBackgroundColor="#1E1E1E"
+            app:cardCornerRadius="16dp"
+            app:cardElevation="6dp"
+            app:strokeColor="#2C2C2C"
+            app:strokeWidth="1dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="20dp">
+
+                <com.google.android.material.textfield.TextInputLayout
+                    android:id="@+id/tilEmail"
+                    style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:hint="Email"
+                    android:textColorHint="#B0B0B0"
+                    app:boxStrokeColor="#E53935"
+                    app:hintTextColor="#E53935">
+
+                    <com.google.android.material.textfield.TextInputEditText
+                        android:id="@+id/etEmail"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:inputType="textEmailAddress"
+                        android:textColor="#FFFFFF" />
+                </com.google.android.material.textfield.TextInputLayout>
+
+                <com.google.android.material.textfield.TextInputLayout
+                    android:id="@+id/tilPassword"
+                    style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="14dp"
+                    android:hint="Password"
+                    android:textColorHint="#B0B0B0"
+                    app:boxStrokeColor="#E53935"
+                    app:endIconMode="password_toggle"
+                    app:endIconTint="#B0B0B0"
+                    app:hintTextColor="#E53935">
+
+                    <com.google.android.material.textfield.TextInputEditText
+                        android:id="@+id/etPassword"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:inputType="textPassword"
+                        android:textColor="#FFFFFF" />
+                </com.google.android.material.textfield.TextInputLayout>
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnLogin"
+                    android:layout_width="match_parent"
+                    android:layout_height="52dp"
+                    android:layout_marginTop="20dp"
+                    android:text="LOGIN"
+                    android:textColor="#FFFFFF"
+                    android:textStyle="bold"
+                    app:backgroundTint="#C62828"
+                    app:cornerRadius="10dp" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnCreateAccount"
+                    style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                    android:layout_width="match_parent"
+                    android:layout_height="48dp"
+                    android:layout_marginTop="10dp"
+                    android:text="CREATE ACCOUNT"
+                    android:textColor="#FFFFFF"
+                    app:cornerRadius="10dp"
+                    app:strokeColor="#555555" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnFingerprint"
+                    style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                    android:layout_width="match_parent"
+                    android:layout_height="48dp"
+                    android:layout_marginTop="10dp"
+                    android:text="FINGERPRINT LOGIN"
+                    android:textColor="#E53935"
+                    app:cornerRadius="10dp"
+                    app:strokeColor="#E53935" />
+
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+    </LinearLayout>
+</ScrollView>
