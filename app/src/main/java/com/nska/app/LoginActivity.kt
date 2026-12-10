@@ -11,22 +11,13 @@ class LoginActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_login)
-
         val etEmail = findViewById<EditText>(R.id.etEmail)
         val etPassword = findViewById<EditText>(R.id.etPassword)
-        val btnLogin = findViewById<Button>(R.id.btnLogin)
-        val btnCreate = findViewById<Button>(R.id.btnCreateAccount)
-
-        btnLogin.setOnClickListener {
-            if (etEmail.text.toString().isNotEmpty() && etPassword.text.toString().isNotEmpty()) {
-                startActivity(Intent(this, MainActivity::class.java))
-                finish()
-            } else {
-                Toast.makeText(this, "Email aur Password Likhein", Toast.LENGTH_SHORT).show()
-            }
+        findViewById<Button>(R.id.btnLogin).setOnClickListener {
+            if (etEmail.text.isNotEmpty() && etPassword.text.isNotEmpty()) {
+                startActivity(Intent(this, MainActivity::class.java)); finish()
+            } else Toast.makeText(this, "Email aur Password Likhein", Toast.LENGTH_SHORT).show()
         }
-        btnCreate.setOnClickListener {
-            startActivity(Intent(this, CreateAccountActivity::class.java))
-        }
+        findViewById<Button>(R.id.btnCreateAccount).setOnClickListener { startActivity(Intent(this, CreateAccountActivity::class.java)) }
     }
 }
