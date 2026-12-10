@@ -5,7 +5,7 @@ import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import com.google.firebase.firestore.FirebaseFirestore
 import com.nska.app.databinding.ActivityViewStudentsBinding
-class ViewStudentActivity : AppCompatActivity() {
+class ViewStudentsActivity : AppCompatActivity() {
 private lateinit var binding: ActivityViewStudentsBinding
 private val db = FirebaseFirestore.getInstance()
 override fun onCreate(savedInstanceState: Bundle?) {
