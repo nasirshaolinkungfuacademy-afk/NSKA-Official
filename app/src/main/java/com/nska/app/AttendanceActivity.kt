@@ -1,37 +1,22 @@
-package com.nska.academy.app
+package com.nska.app
 
-import android.app.Activity
 import android.os.Bundle
+import android.widget.ArrayAdapter
 import android.widget.Button
-import android.widget.LinearLayout
-import android.widget.TextView
+import android.widget.ListView
 import android.widget.Toast
+import androidx.appcompat.app.AppCompatActivity
 
-class AttendanceActivity : Activity() {
+class AttendanceActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val layout = LinearLayout(this)
-        layout.orientation = LinearLayout.VERTICAL
-        layout.setPadding(40, 40, 40, 40)
-        val t = TextView(this)
-        t.text = "Today Attendance"
-        t.textSize = 24f
-        layout.addView(t)
-        val s1 = TextView(this)
-        s1.text = "Ahmed - Present"
-        s1.textSize = 18f
-        layout.addView(s1)
-        val s2 = TextView(this)
-        s2.text = "Bilal - Absent"
-        s2.textSize = 18f
-        layout.addView(s2)
-        val b = Button(this)
-        b.text = "Save Attendance"
-        b.setOnClickListener {
-            Toast.makeText(this, "Attendance Saved!", Toast.LENGTH_SHORT).show()
-            finish()
+        setContentView(R.layout.activity_attendance)
+        val list = findViewById<ListView>(R.id.listAttendance)
+        val names = DataHelper.students.map { it.name }
+        list.adapter = ArrayAdapter(this, android.R.layout.simple_list_item_multiple_choice, names)
+        list.choiceMode = ListView.CHOICE_MODE_MULTIPLE
+        findViewById<Button>(R.id.btnSaveAttendance).setOnClickListener {
+            Toast.makeText(this, "Attendance Save Ho Gayi!", Toast.LENGTH_SHORT).show()
         }
-        layout.addView(b)
-        setContentView(layout)
     }
 }
