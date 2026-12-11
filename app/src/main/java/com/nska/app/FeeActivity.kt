@@ -1,213 +1,166 @@
 package com.nska.app
 
-import android.content.Context
-import android.content.Intent
-import android.net.Uri
 import android.os.Bundle
-import android.widget.ArrayAdapter
+import android.view.LayoutInflater
+import android.view.View
+import android.view.ViewGroup
+import android.widget.Button
+import android.widget.EditText
+import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
-import com.google.firebase.auth.FirebaseAuth
-import com.google.firebase.firestore.FieldValue
-import com.google.firebase.firestore.FirebaseFirestore
-import com.nska.app.databinding.ActivityFeeBinding
+import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.RecyclerView
 import java.text.SimpleDateFormat
-import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 
 class FeeActivity : AppCompatActivity() {
 
-    private lateinit var binding: ActivityFeeBinding
-    private lateinit var dbHelper: DBHelper
-    private val auth = FirebaseAuth.getInstance()
-    private val db = FirebaseFirestore.getInstance()
-    private var dueStudents = mutableListOf<String>()
-    private var totalFee = 0
-    private var totalPaid = 0
+    private lateinit var etBillingMonth: EditText
+    private lateinit var etStudentId: EditText
+    private lateinit var etStudentName: EditText
+    private lateinit var etTotalFee: EditText
+    private lateinit var etPaidAmount: EditText
+    private lateinit var etFeeNote: EditText
+    private lateinit var tvRemainingPreview: TextView
+    private lateinit var btnSaveFee: Button
+    private lateinit var btnLoadFees: Button
+    private lateinit var rvFeeList: RecyclerView
+    private lateinit var tvFeeEmpty: TextView
+
+    private val feeRecords = mutableListOf<FeeRecord>()
+    private lateinit var adapter: FeeAdapter
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        binding = ActivityFeeBinding.inflate(layoutInflater)
-        setContentView(binding.root)
+        setContentView(R.layout.activity_fee)
 
-        val currentUid = auth.currentUser?.uid
-        if (currentUid == null) {
-            Toast.makeText(this, "Session expired. Please login again.", Toast.LENGTH_SHORT).show()
-            finish()
-            return
-        }
+        etBillingMonth = findViewById(R.id.etBillingMonth)
+        etStudentId = findViewById(R.id.etStudentId)
+        etStudentName = findViewById(R.id.etStudentName)
+        etTotalFee = findViewById(R.id.etTotalFee)
+        etPaidAmount = findViewById(R.id.etPaidAmount)
+        etFeeNote = findViewById(R.id.etFeeNote)
+        tvRemainingPreview = findViewById(R.id.tvRemainingPreview)
+        btnSaveFee = findViewById(R.id.btnSaveFee)
+        btnLoadFees = findViewById(R.id.btnLoadFees)
+        rvFeeList = findViewById(R.id.rvFeeList)
+        tvFeeEmpty = findViewById(R.id.tvFeeEmpty)
 
-        dbHelper = DBHelper(this)
-        binding.tvFeeAcademySub?.text = getAcademyName()
+        val currentMonth = SimpleDateFormat("yyyy-MM", Locale.getDefault()).format(Date())
+        etBillingMonth.setText(currentMonth)
 
-        loadFees(currentUid)
+        adapter = FeeAdapter(feeRecords)
+        rvFeeList.layoutManager = LinearLayoutManager(this)
+        rvFeeList.adapter = adapter
 
-        val day = Calendar.getInstance().get(Calendar.DAY_OF_MONTH)
-        if (day == 28) {
-            Toast.makeText(this, "Today is Fee Reminder Day", Toast.LENGTH_LONG).show()
-        }
+        btnSaveFee.setOnClickListener { saveFee() }
+        btnLoadFees.setOnClickListener { loadFees() }
 
-        binding.btnSaveFee.setOnClickListener {
-            saveFeeRecord(currentUid)
-        }
-
-        binding.btnSendReminder.setOnClickListener {
-            if (dueStudents.isEmpty()) {
-                Toast.makeText(this, "No pending fees", Toast.LENGTH_SHORT).show()
-                return@setOnClickListener
-            }
-            val academyName = getAcademyName()
-            val msg = StringBuilder("Fee Reminder from $academyName:\n\n")
-            dueStudents.forEach { msg.append(it).append("\n") }
-            msg.append("\nPlease clear the remaining fee at your earliest convenience. Thank you!")
-            val intent = Intent(Intent.ACTION_VIEW)
-            intent.data = Uri.parse("https://wa.me/?text=" + Uri.encode(msg.toString()))
-            try {
-                startActivity(intent)
-            } catch (e: Exception) {
-                startActivity(Intent.createChooser(intent, "Share Via"))
-            }
-        }
+        updateRemainingPreview()
+        loadFees()
     }
 
-    private fun getAcademyName(): String {
-        return getSharedPreferences("academy_prefs", Context.MODE_PRIVATE)
-            .getString("academy_name", "Universal Warrior Academy")
-            ?.trim()
-            .orEmpty()
-            .ifEmpty { "Universal Warrior Academy" }
+    private fun updateRemainingPreview() {
+        val total = etTotalFee.text.toString().trim().toDoubleOrNull() ?: 0.0
+        val paid = etPaidAmount.text.toString().trim().toDoubleOrNull() ?: 0.0
+        val (remaining, status) = FeeCalculator.calculate(total, paid)
+        tvRemainingPreview.text = "Remaining: ${remaining.toInt()} | Status: ${status.label}"
     }
 
-    private fun saveFeeRecord(uid: String) {
-        val studentName = binding.etStudentName.text?.toString()?.trim().orEmpty()
-        val amountText = binding.etFeeAmount.text?.toString()?.trim().orEmpty()
+    private fun saveFee() {
+        val month = etBillingMonth.text.toString().trim()
+        val studentId = etStudentId.text.toString().trim()
+        val studentName = etStudentName.text.toString().trim()
+        val totalFee = etTotalFee.text.toString().trim().toDoubleOrNull() ?: 0.0
+        val paidAmount = etPaidAmount.text.toString().trim().toDoubleOrNull() ?: 0.0
+        val note = etFeeNote.text.toString().trim()
 
-        binding.etStudentName.error = null
-        binding.etFeeAmount.error = null
+        updateRemainingPreview()
 
-        if (studentName.isEmpty()) {
-            binding.etStudentName.error = "Please enter student name"
-            binding.etStudentName.requestFocus()
-            return
-        }
-
-        val amountValue = amountText.toIntOrNull()
-        if (amountText.isEmpty() || amountValue == null || amountValue <= 0) {
-            binding.etFeeAmount.error = "Please enter a valid fee amount"
-            binding.etFeeAmount.requestFocus()
-            return
-        }
-
-        binding.btnSaveFee.isEnabled = false
-        val currentDate = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Date())
-        val savedLocally = dbHelper.addFee(studentName, amountValue.toString(), currentDate)
-
-        val feeRecord = hashMapOf(
-            "ownerUid" to uid,
-            "academyId" to uid,
-            "academyName" to getAcademyName(),
-            "name" to studentName,
-            "fee" to amountValue.toString(),
-            "paid" to amountValue.toString(),
-            "date" to currentDate,
-            "createdAt" to FieldValue.serverTimestamp()
+        btnSaveFee.isEnabled = false
+        FeeRepository.saveFeeRecord(
+            studentId = studentId,
+            studentName = studentName,
+            billingMonth = month,
+            totalFee = totalFee,
+            paidAmount = paidAmount,
+            note = note,
+            onSuccess = { saved ->
+                btnSaveFee.isEnabled = true
+                etStudentId.text.clear()
+                etStudentName.text.clear()
+                etTotalFee.text.clear()
+                etPaidAmount.text.clear()
+                etFeeNote.text.clear()
+                updateRemainingPreview()
+                Toast.makeText(
+                    this,
+                    "Saved (${saved.status}) • Remaining: ${saved.remainingAmount.toInt()}",
+                    Toast.LENGTH_SHORT
+                ).show()
+                loadFees()
+            },
+            onError = { err ->
+                btnSaveFee.isEnabled = true
+                Toast.makeText(this, err, Toast.LENGTH_SHORT).show()
+            }
         )
-
-        db.collection("academies")
-            .document(uid)
-            .collection("fees")
-            .add(feeRecord)
-            .addOnSuccessListener {
-                if (isFinishing || isDestroyed) return@addOnSuccessListener
-                binding.btnSaveFee.isEnabled = true
-                Toast.makeText(this, "Fee record saved successfully", Toast.LENGTH_SHORT).show()
-                binding.etStudentName.text?.clear()
-                binding.etFeeAmount.text?.clear()
-                binding.etStudentName.requestFocus()
-                loadFees(uid)
-            }
-            .addOnFailureListener { e ->
-                if (isFinishing || isDestroyed) return@addOnFailureListener
-                binding.btnSaveFee.isEnabled = true
-                if (savedLocally) {
-                    Toast.makeText(
-                        this,
-                        "Saved locally. Cloud sync pending: ${e.localizedMessage ?: "Network error"}",
-                        Toast.LENGTH_LONG
-                    ).show()
-                    binding.etStudentName.text?.clear()
-                    binding.etFeeAmount.text?.clear()
-                    binding.etStudentName.requestFocus()
-                    loadFees(uid)
-                } else {
-                    Toast.makeText(
-                        this,
-                        "Failed to save fee record: ${e.localizedMessage ?: "Unknown error"}",
-                        Toast.LENGTH_LONG
-                    ).show()
-                }
-            }
     }
 
-    private fun loadFees(uid: String) {
-        db.collection("academies")
-            .document(uid)
-            .collection("fees")
-            .get()
-            .addOnSuccessListener { result ->
-                if (isFinishing || isDestroyed) return@addOnSuccessListener
-                totalFee = 0
-                totalPaid = 0
-                dueStudents.clear()
-                val items = mutableListOf<String>()
-                for (doc in result) {
-                    val name = doc.getString("name")?.trim().orEmpty()
-                    val fee = doc.getString("fee")?.toIntOrNull()
-                        ?: doc.getLong("fee")?.toInt()
-                        ?: 0
-                    val paid = doc.getString("paid")?.toIntOrNull()
-                        ?: doc.getLong("paid")?.toInt()
-                        ?: 0
-                    totalFee += fee
-                    totalPaid += paid
-                    val balance = fee - paid
-                    if (balance > 0) {
-                        val line = "$name - Due: $balance"
-                        dueStudents.add(line)
-                        items.add(line)
-                    } else if (name.isNotEmpty() || fee > 0) {
-                        items.add("$name - Paid ($paid)")
-                    }
-                }
-                if (items.isEmpty()) {
-                    items.add("No Fee Records Found")
-                }
-                binding.txtTotalFee.text = "Total Fee: $totalFee | Paid: $totalPaid | Due: ${totalFee - totalPaid}"
-                binding.listFee.adapter = ArrayAdapter(this, android.R.layout.simple_list_item_1, items)
+    private fun loadFees() {
+        val month = etBillingMonth.text.toString().trim()
+        if (month.isEmpty()) {
+            Toast.makeText(this, "Enter billing month first.", Toast.LENGTH_SHORT).show()
+            return
+        }
+
+        FeeRepository.fetchFeesByMonth(
+            billingMonth = month,
+            onResult = { list ->
+                feeRecords.clear()
+                feeRecords.addAll(list)
+                adapter.notifyDataSetChanged()
+                tvFeeEmpty.visibility = if (feeRecords.isEmpty()) View.VISIBLE else View.GONE
+                rvFeeList.visibility = if (feeRecords.isEmpty()) View.GONE else View.VISIBLE
+            },
+            onError = { err ->
+                Toast.makeText(this, err, Toast.LENGTH_SHORT).show()
             }
-            .addOnFailureListener { e ->
-                if (isFinishing || isDestroyed) return@addOnFailureListener
-                val localFees = dbHelper.getFees()
-                if (localFees.isNotEmpty()) {
-                    binding.listFee.adapter = ArrayAdapter(this, android.R.layout.simple_list_item_1, localFees)
-                    Toast.makeText(
-                        this,
-                        "Offline mode: showing cached local fee records",
-                        Toast.LENGTH_SHORT
-                    ).show()
-                } else {
-                    binding.listFee.adapter = ArrayAdapter(
-                        this,
-                        android.R.layout.simple_list_item_1,
-                        listOf("No Fee Records Found")
-                    )
-                    Toast.makeText(
-                        this,
-                        "Error: ${e.localizedMessage ?: "Unable to load fees"}",
-                        Toast.LENGTH_LONG
-                    ).show()
-                }
-            }
+        )
+    }
+
+    private class FeeAdapter(
+        private val items: List<FeeRecord>
+    ) : RecyclerView.Adapter<FeeAdapter.FeeViewHolder>() {
+
+        class FeeViewHolder(view: View) : RecyclerView.ViewHolder(view) {
+            val tvStatus: TextView = view.findViewById(R.id.tvFeeStatus)
+            val tvStudentName: TextView = view.findViewById(R.id.tvFeeStudentName)
+            val tvAmounts: TextView = view.findViewById(R.id.tvFeeAmounts)
+            val tvMeta: TextView = view.findViewById(R.id.tvFeeMeta)
+        }
+
+        override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): FeeViewHolder {
+            val view = LayoutInflater.from(parent.context)
+                .inflate(R.layout.item_fee_record, parent, false)
+            return FeeViewHolder(view)
+        }
+
+        override fun onBindViewHolder(holder: FeeViewHolder, position: Int) {
+            val item = items[position]
+            val statusLabel = FeeStatus.entries
+                .firstOrNull { it.name == item.status }?.label ?: item.status
+
+            holder.tvStatus.text = statusLabel.uppercase()
+            holder.tvStudentName.text = item.studentName
+            holder.tvAmounts.text =
+                "Total: ${item.totalFee.toInt()} | Paid: ${item.paidAmount.toInt()} | Remaining: ${item.remainingAmount.toInt()}"
+            val notePart = if (item.note.isNotBlank()) " • ${item.note}" else ""
+            holder.tvMeta.text = "Month: ${item.billingMonth}$notePart"
+        }
+
+        override fun getItemCount(): Int = items.size
     }
 }
