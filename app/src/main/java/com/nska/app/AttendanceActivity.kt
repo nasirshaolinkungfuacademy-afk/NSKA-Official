@@ -82,7 +82,7 @@ class AttendanceActivity : AppCompatActivity() {
             date = date,
             status = status,
             note = note,
-            onSuccess = {
+            onSuccess = { _ ->
                 btnSaveAttendance.isEnabled = true
                 etStudentId.text.clear()
                 etStudentName.text.clear()
