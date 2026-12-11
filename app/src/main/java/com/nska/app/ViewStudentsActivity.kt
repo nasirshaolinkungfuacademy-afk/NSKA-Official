@@ -21,6 +21,7 @@ class ViewStudentsActivity : AppCompatActivity() {
         setContentView(binding.root)
 
         dbHelper = DBHelper(this)
+        DataHelper.ensureCurrentOwner()
         loadStudents()
     }
 
