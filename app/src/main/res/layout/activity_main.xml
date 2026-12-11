@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:app="http://schemas.android.com/apk/res/auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@android:color/transparent"
@@ -10,181 +10,63 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:padding="20dp">
+        android:padding="16dp">
 
-        <!-- Header Card -->
+        <!-- Academy Header Card -->
         <com.google.android.material.card.MaterialCardView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            app:cardBackgroundColor="@color/nska_surface_card"
+            app:cardBackgroundColor="@color/nska_surface_elevated"
             app:cardCornerRadius="16dp"
-            app:cardElevation="4dp"
+            app:cardElevation="5dp"
             app:strokeColor="@color/nska_crimson"
-            app:strokeWidth="1dp">
+            app:strokeWidth="1.5dp">
 
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:padding="18dp">
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:padding="16dp">
 
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="UNIVERSAL WARRIOR"
-                    android:textColor="@color/nska_crimson_bright"
-                    android:textSize="22sp"
-                    android:textStyle="bold" />
+                <ImageView
+                    android:id="@+id/ivDashboardLogo"
+                    android:layout_width="56dp"
+                    android:layout_height="56dp"
+                    android:background="@color/nska_crimson_soft"
+                    android:contentDescription="Academy Logo"
+                    android:scaleType="centerCrop" />
 
-                <TextView
-                    android:id="@+id/tvAcademyName"
-                    android:layout_width="wrap_content"
+                <LinearLayout
+                    android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="2dp"
-                    android:text="Universal Warrior Academy"
-                    android:textColor="@color/nska_text_primary"
-                    android:textSize="15sp"
-                    android:textStyle="bold" />
+                    android:layout_marginStart="14dp"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
 
-                <TextView
-                    android:id="@+id/tvWelcomeUser"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:text="Welcome"
-                    android:textColor="@color/nska_text_secondary"
-                    android:textSize="13sp" />
+                    <TextView
+                        android:id="@+id/tvDashboardAcademyName"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="UNIVERSAL WARRIOR ACADEMY"
+                        android:textColor="@color/nska_crimson_bright"
+                        android:textSize="17sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:text="COMMAND DASHBOARD • MULTI-TENANT PORTAL"
+                        android:textColor="@color/nska_text_secondary"
+                        android:textSize="11sp" />
+                </LinearLayout>
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="20dp"
-            android:layout_marginBottom="10dp"
-            android:text="ACADEMY MODULES"
-            android:textColor="@color/nska_text_secondary"
-            android:textSize="12sp"
-            android:textStyle="bold" />
-
-        <!-- Row 1: Add & View Students -->
-        <LinearLayout
+        <!-- Core Modules Card -->
+        <com.google.android.material.card.MaterialCardView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="horizontal">
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnAdd"
-                style="@style/Widget.NSKA.Button.Secondary"
-                android:layout_width="0dp"
-                android:layout_height="76dp"
-                android:layout_marginEnd="6dp"
-                android:layout_weight="1"
-                android:text="ADD STUDENT"
-                android:textColor="@color/nska_text_primary"
-                android:textSize="13sp"
-                app:backgroundTint="@color/nska_surface_card"
-                app:strokeColor="@color/nska_border_subtle" />
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnView"
-                style="@style/Widget.NSKA.Button.Secondary"
-                android:layout_width="0dp"
-                android:layout_height="76dp"
-                android:layout_marginStart="6dp"
-                android:layout_weight="1"
-                android:text="VIEW STUDENTS"
-                android:textColor="@color/nska_text_primary"
-                android:textSize="13sp"
-                app:backgroundTint="@color/nska_surface_card"
-                app:strokeColor="@color/nska_border_subtle" />
-        </LinearLayout>
-
-        <!-- Row 2: Attendance & Fee -->
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:orientation="horizontal">
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnAttendance"
-                style="@style/Widget.NSKA.Button.Secondary"
-                android:layout_width="0dp"
-                android:layout_height="76dp"
-                android:layout_marginEnd="6dp"
-                android:layout_weight="1"
-                android:text="ATTENDANCE"
-                android:textColor="@color/nska_text_primary"
-                android:textSize="13sp"
-                app:backgroundTint="@color/nska_surface_card"
-                app:strokeColor="@color/nska_border_subtle" />
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnFee"
-                style="@style/Widget.NSKA.Button.Secondary"
-                android:layout_width="0dp"
-                android:layout_height="76dp"
-                android:layout_marginStart="6dp"
-                android:layout_weight="1"
-                android:text="FEES"
-                android:textColor="@color/nska_text_primary"
-                android:textSize="13sp"
-                app:backgroundTint="@color/nska_surface_card"
-                app:strokeColor="@color/nska_border_subtle" />
-        </LinearLayout>
-
-        <!-- Row 3: Equipment & Student Card -->
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:orientation="horizontal">
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnEquipment"
-                style="@style/Widget.NSKA.Button.Secondary"
-                android:layout_width="0dp"
-                android:layout_height="76dp"
-                android:layout_marginEnd="6dp"
-                android:layout_weight="1"
-                android:text="EQUIPMENT"
-                android:textColor="@color/nska_text_primary"
-                android:textSize="13sp"
-                app:backgroundTint="@color/nska_surface_card"
-                app:strokeColor="@color/nska_border_subtle" />
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnStudentCard"
-                style="@style/Widget.NSKA.Button.Secondary"
-                android:layout_width="0dp"
-                android:layout_height="76dp"
-                android:layout_marginStart="6dp"
-                android:layout_weight="1"
-                android:text="STUDENT CARD"
-                android:textColor="@color/nska_text_primary"
-                android:textSize="13sp"
-                app:backgroundTint="@color/nska_surface_card"
-                app:strokeColor="@color/nska_border_subtle" />
-        </LinearLayout>
-
-        <!-- QR Scanner Button -->
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnQrScanner"
-            style="@style/Widget.NSKA.Button.Primary"
-            android:layout_width="match_parent"
-            android:layout_height="54dp"
-            android:layout_marginTop="14dp"
-            android:text="QR SCANNER" />
-
-        <!-- Logout Button -->
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnLogout"
-            style="@style/Widget.NSKA.Button.Secondary"
-            android:layout_width="match_parent"
-            android:layout_height="50dp"
-            android:layout_marginTop="14dp"
-            android:text="LOGOUT" />
-
-    </LinearLayout>
-</ScrollView>
+            android:layout_marginTop="16dp
+            
