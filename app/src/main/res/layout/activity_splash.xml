@@ -2,14 +2,15 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:orientation="vertical"
+    android:background="#121212"
     android:gravity="center"
-    android:background="@color/dark_bg"
+    android:orientation="vertical"
     android:padding="24dp">
 
     <ImageView
         android:layout_width="160dp"
         android:layout_height="160dp"
+        android:contentDescription="NSKA Logo"
         android:src="@drawable/app_logo" />
 
     <TextView
@@ -17,7 +18,7 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="20dp"
         android:text="NASIR SHAOLIN"
-        android:textColor="@color/gold"
+        android:textColor="#E53935"
         android:textSize="30sp"
         android:textStyle="bold" />
 
@@ -25,15 +26,16 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:text="KUNG FU ACADEMY"
-        android:textColor="@color/white"
-        android:textSize="16sp" />
+        android:textColor="#FFFFFF"
+        android:textSize="16sp"
+        android:textStyle="bold" />
 
     <TextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginTop="40dp"
         android:text="DISCIPLINE • POWER • RESPECT"
-        android:textColor="@color/grey_text"
+        android:textColor="#B0B0B0"
         android:textSize="12sp" />
 
 </LinearLayout>
