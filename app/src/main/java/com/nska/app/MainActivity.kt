@@ -72,6 +72,12 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun wireModuleButtons() {
+        // Academy Profile Setup (Logo & Name)
+        bindLaunch(
+            viewIds = listOf(R.id.btnAcademyProfile, R.id.btnProfile),
+            targetClass = AcademyProfileActivity::class.java
+        )
+
         // 1. Students List (Logo + Photo)
         bindLaunch(
             viewIds = listOf(R.id.btnStudentsList, R.id.btnStudents),
