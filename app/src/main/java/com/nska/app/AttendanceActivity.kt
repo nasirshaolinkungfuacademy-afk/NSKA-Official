@@ -49,10 +49,11 @@ class AttendanceActivity : AppCompatActivity() {
         val today = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Date())
         etAttendanceDate.setText(today)
 
+        val statuses = AttendanceStatus.values()
         spAttendanceStatus.adapter = ArrayAdapter(
             this,
             android.R.layout.simple_spinner_dropdown_item,
-            AttendanceStatus.entries.map { it.label }
+            statuses.map { it.label }
         )
 
         adapter = AttendanceAdapter(records)
@@ -69,7 +70,9 @@ class AttendanceActivity : AppCompatActivity() {
         val date = etAttendanceDate.text.toString().trim()
         val studentId = etStudentId.text.toString().trim()
         val studentName = etStudentName.text.toString().trim()
-        val status = AttendanceStatus.entries[spAttendanceStatus.selectedItemPosition]
+        val statuses = AttendanceStatus.values()
+        val pos = spAttendanceStatus.selectedItemPosition.coerceIn(0, statuses.lastIndex)
+        val status = statuses[pos]
         val note = etAttendanceNote.text.toString().trim()
 
         btnSaveAttendance.isEnabled = false
@@ -121,9 +124,9 @@ class AttendanceActivity : AppCompatActivity() {
     ) : RecyclerView.Adapter<AttendanceAdapter.AttendanceViewHolder>() {
 
         class AttendanceViewHolder(view: View) : RecyclerView.ViewHolder(view) {
-            val tvStudentName: TextView = view.findViewById(R.id.tvAttendanceStudentName)
-            val tvStatus: TextView = view.findViewById(R.id.tvAttendanceStatus)
-            val tvDateAndNote: TextView = view.findViewById(R.id.tvAttendanceMeta)
+            val tvAttendanceStudentName: TextView = view.findViewById(R.id.tvAttendanceStudentName)
+            val tvAttendanceStatus: TextView = view.findViewById(R.id.tvAttendanceStatus)
+            val tvAttendanceMeta: TextView = view.findViewById(R.id.tvAttendanceMeta)
         }
 
         override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): AttendanceViewHolder {
@@ -134,13 +137,13 @@ class AttendanceActivity : AppCompatActivity() {
 
         override fun onBindViewHolder(holder: AttendanceViewHolder, position: Int) {
             val item = items[position]
-            val statusLabel = AttendanceStatus.entries
+            val statusLabel = AttendanceStatus.values()
                 .firstOrNull { it.name == item.status }?.label ?: item.status
 
-            holder.tvStudentName.text = item.studentName
-            holder.tvStatus.text = statusLabel.uppercase()
+            holder.tvAttendanceStudentName.text = item.studentName
+            holder.tvAttendanceStatus.text = statusLabel.uppercase()
             val notePart = if (item.note.isNotBlank()) " • ${item.note}" else ""
-            holder.tvDateAndNote.text = "Date: ${item.date}$notePart"
+            holder.tvAttendanceMeta.text = "Date: ${item.date}$notePart"
         }
 
         override fun getItemCount(): Int = items.size
