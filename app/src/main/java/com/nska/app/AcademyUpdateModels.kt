@@ -3,27 +3,6 @@ package com.nska.app
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.Query
 
-// 1. Category
-enum class AnnouncementCategory(val label: String) {
-    GENERAL("General"),
-    CLASS("Class"),
-    EVENT("Event"),
-    HOLIDAY("Holiday"),
-    IMPORTANT("Important")
-}
-
-// 2. Model
-data class AcademyAnnouncement(
-    val id: String = "",
-    val title: String = "",
-    val category: String = "",
-    val message: String = "",
-    val targetGroup: String = "ALL",
-    val effectiveDate: String = "",
-    val timestamp: Long = System.currentTimeMillis()
-)
-
-// 3. Repository
 object AnnouncementsRepository {
 
     private val db = FirebaseFirestore.getInstance()
