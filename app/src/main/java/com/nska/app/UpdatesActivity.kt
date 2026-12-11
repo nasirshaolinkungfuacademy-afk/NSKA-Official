@@ -14,6 +14,8 @@ import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
+import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.Query
 
 class UpdatesActivity : AppCompatActivity() {
 
@@ -107,10 +109,15 @@ class UpdatesActivity : AppCompatActivity() {
         val categories = AnnouncementCategory.values()
         val pos = spCategory.selectedItemPosition.coerceIn(0, categories.lastIndex)
         val selectedCategory = categories[pos]
-        val title = etTitle.text.toString()
-        val message = etMessage.text.toString()
+        val title = etTitle.text.toString().trim()
+        val message = etMessage.text.toString().trim()
         val targetGroup = etTargetGroup.text.toString().ifBlank { "ALL" }
-        val effectiveDate = etEffectiveDate.text.toString()
+        val effectiveDate = etEffectiveDate.text.toString().trim()
+
+        if (title.isBlank() || message.isBlank()) {
+            Toast.makeText(this, "Title and message are required.", Toast.LENGTH_SHORT).show()
+            return
+        }
 
         btnPublish.isEnabled = false
         AnnouncementsRepository.postAnnouncement(
@@ -118,5 +125,23 @@ class UpdatesActivity : AppCompatActivity() {
             category = selectedCategory,
             message = message,
             targetGroup = targetGroup,
-            effectiveDate =
-                
+            effectiveDate = effectiveDate,
+            onSuccess = {
+                btnPublish.isEnabled = true
+                etTitle.setText("")
+                etMessage.setText("")
+                etEffectiveDate.setText("")
+                Toast.makeText(this, "Announcement published.", Toast.LENGTH_SHORT).show()
+                loadUpdates()
+            },
+            onError = { err ->
+                btnPublish.isEnabled = true
+                Toast.makeText(this, err, Toast.LENGTH_SHORT).show()
+            }
+        )
+    }
+
+    private fun loadUpdates() {
+        val filterPos = if (::spFilterCategory.isInitialized) spFilterCategory.selectedItemPosition else 0
+        FirebaseFirestore.getInstance().collection("announcements")
+            .order
