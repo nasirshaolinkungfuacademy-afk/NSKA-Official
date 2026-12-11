@@ -32,6 +32,11 @@
             </intent-filter>
         </activity>
 
+        <!-- Academy Profile Setup (Logo & Name) -->
+        <activity
+            android:name=".AcademyProfileActivity"
+            android:exported="false" />
+
         <!-- Students List (Academy Logo + Student Photo) -->
         <activity
             android:name=".StudentsListActivity"
