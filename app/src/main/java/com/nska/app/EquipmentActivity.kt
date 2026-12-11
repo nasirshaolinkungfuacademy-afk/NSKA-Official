@@ -1,23 +1,37 @@
 package com.nska.app
 
+import android.content.Context
 import android.os.Bundle
 import android.widget.ArrayAdapter
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
+import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.firestore.FieldValue
+import com.google.firebase.firestore.FirebaseFirestore
 import com.nska.app.databinding.ActivityEquipmentBinding
 
 class EquipmentActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityEquipmentBinding
     private lateinit var dbHelper: DBHelper
+    private val auth = FirebaseAuth.getInstance()
+    private val firestore = FirebaseFirestore.getInstance()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         binding = ActivityEquipmentBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
+        val currentUid = auth.currentUser?.uid
+        if (currentUid == null) {
+            Toast.makeText(this, "Session expired. Please login again.", Toast.LENGTH_SHORT).show()
+            finish()
+            return
+        }
+
         dbHelper = DBHelper(this)
         refreshEquipmentList()
+        loadEquipmentFromCloud(currentUid)
 
         binding.btnSaveEquipment.setOnClickListener {
             saveEquipmentRecord()
@@ -25,6 +39,12 @@ class EquipmentActivity : AppCompatActivity() {
     }
 
     private fun saveEquipmentRecord() {
+        val uid = auth.currentUser?.uid
+        if (uid == null) {
+            Toast.makeText(this, "Please sign in first", Toast.LENGTH_SHORT).show()
+            return
+        }
+
         val itemName = binding.etEquipmentName.text?.toString()?.trim().orEmpty()
         val qtyText = binding.etEquipmentQty.text?.toString()?.trim().orEmpty()
 
@@ -32,46 +52,116 @@ class EquipmentActivity : AppCompatActivity() {
         binding.etEquipmentQty.error = null
 
         if (itemName.isEmpty()) {
-            binding.etEquipmentName.error = "Equipment ka naam likho"
+            binding.etEquipmentName.error = "Please enter equipment name"
             binding.etEquipmentName.requestFocus()
             return
         }
 
         val qtyValue = qtyText.toIntOrNull()
         if (qtyText.isEmpty() || qtyValue == null || qtyValue <= 0) {
-            binding.etEquipmentQty.error = "Durust quantity likho"
+            binding.etEquipmentQty.error = "Please enter a valid quantity"
             binding.etEquipmentQty.requestFocus()
             return
         }
 
-        val saved = dbHelper.addEquipment(
+        binding.btnSaveEquipment.isEnabled = false
+        val savedLocally = dbHelper.addEquipment(
             name = itemName,
             qty = qtyValue.toString()
         )
 
-        if (saved) {
-            Toast.makeText(this, "Equipment save ho gaya", Toast.LENGTH_SHORT).show()
-            binding.etEquipmentName.text?.clear()
-            binding.etEquipmentQty.text?.clear()
-            binding.etEquipmentName.requestFocus()
-            refreshEquipmentList()
-        } else {
-            Toast.makeText(this, "Equipment save nahi ho saka", Toast.LENGTH_SHORT).show()
-        }
+        val academyName = getSharedPreferences("academy_prefs", Context.MODE_PRIVATE)
+            .getString("academy_name", "Universal Warrior Academy")
+            ?.trim()
+            .orEmpty()
+            .ifEmpty { "Universal Warrior Academy" }
+
+        val equipmentRecord = hashMapOf(
+            "ownerUid" to uid,
+            "academyId" to uid,
+            "academyName" to academyName,
+            "name" to itemName,
+            "qty" to qtyValue.toString(),
+            "createdAt" to FieldValue.serverTimestamp()
+        )
+
+        firestore.collection("academies")
+            .document(uid)
+            .collection("equipment")
+            .add(equipmentRecord)
+            .addOnSuccessListener {
+                if (isFinishing || isDestroyed) return@addOnSuccessListener
+                binding.btnSaveEquipment.isEnabled = true
+                Toast.makeText(this, "Equipment saved successfully", Toast.LENGTH_SHORT).show()
+                binding.etEquipmentName.text?.clear()
+                binding.etEquipmentQty.text?.clear()
+                binding.etEquipmentName.requestFocus()
+                refreshEquipmentList()
+            }
+            .addOnFailureListener { e ->
+                if (isFinishing || isDestroyed) return@addOnFailureListener
+                binding.btnSaveEquipment.isEnabled = true
+                if (savedLocally) {
+                    Toast.makeText(
+                        this,
+                        "Saved locally. Cloud sync pending: ${e.localizedMessage ?: "Network error"}",
+                        Toast.LENGTH_LONG
+                    ).show()
+                    binding.etEquipmentName.text?.clear()
+                    binding.etEquipmentQty.text?.clear()
+                    binding.etEquipmentName.requestFocus()
+                    refreshEquipmentList()
+                } else {
+                    Toast.makeText(
+                        this,
+                        "Failed to save equipment: ${e.localizedMessage ?: "Unknown error"}",
+                        Toast.LENGTH_LONG
+                    ).show()
+                }
+            }
+    }
+
+    private fun loadEquipmentFromCloud(uid: String) {
+        firestore.collection("academies")
+            .document(uid)
+            .collection("equipment")
+            .get()
+            .addOnSuccessListener { result ->
+                if (isFinishing || isDestroyed) return@addOnSuccessListener
+                if (result.isEmpty) return@addOnSuccessListener
+
+                val cloudItems = mutableListOf<String>()
+                for (doc in result) {
+                    val name = doc.getString("name")?.trim().orEmpty()
+                    val qty = doc.getString("qty")?.trim().orEmpty()
+                    if (name.isNotEmpty() || qty.isNotEmpty()) {
+                        cloudItems.add("$name | Qty: $qty")
+                    }
+                }
+                if (cloudItems.isNotEmpty()) {
+                    setListAdapter(cloudItems)
+                }
+            }
+            .addOnFailureListener {
+                // Keep local academy-isolated list on offline/error
+            }
     }
 
     private fun refreshEquipmentList() {
         val items = dbHelper.getEquipment()
         val displayList = if (items.isEmpty()) {
-            listOf("Koi Equipment Record Nahi Hai")
+            listOf("No Equipment Records Found")
         } else {
             items
         }
+        setListAdapter(displayList)
+    }
 
+    private fun setListAdapter(items: List<String>) {
         binding.listEquipment.adapter = ArrayAdapter(
             this,
             android.R.layout.simple_list_item_1,
-            displayList
+            items
         )
     }
 }
