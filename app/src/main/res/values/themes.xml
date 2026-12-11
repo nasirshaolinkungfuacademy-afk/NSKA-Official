@@ -10,7 +10,7 @@
         <item name="colorSecondaryVariant">@color/nska_crimson</item>
         <item name="colorOnSecondary">@color/nska_text_primary</item>
 
-        <item name="android:windowBackground">@color/nska_bg_dark</item>
+        <item name="android:windowBackground">@drawable/bg_dragon_screen</item>
         <item name="colorSurface">@color/nska_surface_card</item>
         <item name="colorOnSurface">@color/nska_text_primary</item>
 
