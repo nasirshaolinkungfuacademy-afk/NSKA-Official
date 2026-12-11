@@ -1,24 +1,30 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
 
-    <uses-permission android:name="android.permission.INTERNET" />
-    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <!-- Camera & Internet permissions for QR scanning and Firestore sync -->
     <uses-permission android:name="android.permission.CAMERA" />
+    <uses-permission android:name="android.permission.INTERNET" />
 
     <uses-feature
         android:name="android.hardware.camera"
         android:required="false" />
+    <uses-feature
+        android:name="android.hardware.camera.autofocus"
+        android:required="false" />
 
     <application
-        android:allowBackup="false"
-        android:icon="@drawable/app_logo"
-        android:roundIcon="@drawable/app_logo"
+        android:allowBackup="true"
+        android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
+        android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
-        android:theme="@style/Theme.NSKA">
+        android:theme="@style/Theme.NSKA"
+        tools:targetApi="31">
 
+        <!-- Launcher / Dashboard Entry -->
         <activity
-            android:name=".SplashActivity"
+            android:name=".MainActivity"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -26,53 +32,47 @@
             </intent-filter>
         </activity>
 
+        <!-- Students List (Academy Logo + Student Photo) -->
         <activity
-            android:name=".MainActivity"
+            android:name=".StudentsListActivity"
             android:exported="false" />
 
+        <!-- Student Digital QR ID Card -->
         <activity
-            android:name=".LoginActivity"
+            android:name=".StudentCardActivity"
             android:exported="false" />
 
-        <activity
-            android:name=".CreateAccountActivity"
-            android:exported="false" />
-
-        <activity
-            android:name=".UpdatesActivity"
-            android:exported="false" />
-
-        <activity
-            android:name=".StudentsActivity"
-            android:exported="false" />
-
-        <activity
-            android:name=".AddStudentActivity"
-            android:exported="false" />
-
-        <activity
-            android:name=".ViewStudentsActivity"
-            android:exported="false" />
-
-        <activity
-            android:name=".AttendanceActivity"
-            android:exported="false" />
-
-        <activity
-            android:name=".FeeActivity"
-            android:exported="false" />
-
+        <!-- QR Scanner & Check-In -->
         <activity
             android:name=".QRScannerActivity"
             android:exported="false" />
 
+        <!-- Attendance Management -->
         <activity
-            android:name=".EquipmentActivity"
+            android:name=".AttendanceActivity"
             android:exported="false" />
 
+        <!-- Fees Management -->
         <activity
-            android:name=".StudentCardActivity"
+            android:name=".FeeActivity"
             android:exported="false" />
+
+        <!-- Student Progress -->
+        <activity
+            android:name=".StudentProgressActivity"
+            android:exported="false" />
+
+        <!-- Academy Updates -->
+        <activity
+            android:name=".AcademyUpdatesActivity"
+            android:exported="false" />
+
+        <!-- ZXing CaptureActivity override for portrait orientation support -->
+        <activity
+            android:name="com.journeyapps.barcodescanner.CaptureActivity"
+            android:exported="false"
+            android:screenOrientation="portrait"
+            tools:replace="screenOrientation" />
 
     </application>
 
