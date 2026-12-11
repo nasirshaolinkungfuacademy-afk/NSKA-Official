@@ -1,12 +1,17 @@
 package com.nska.app
 
+import android.content.Context
 import android.os.Bundle
 import android.widget.ArrayAdapter
 import android.widget.Button
 import android.widget.EditText
 import android.widget.Spinner
+import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
+import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.firestore.FieldValue
+import com.google.firebase.firestore.FirebaseFirestore
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -14,12 +19,30 @@ import java.util.Locale
 class AddStudentActivity : AppCompatActivity() {
 
     private lateinit var dbHelper: DBHelper
+    private lateinit var auth: FirebaseAuth
+    private lateinit var db: FirebaseFirestore
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_add_student)
 
         dbHelper = DBHelper(this)
+        auth = FirebaseAuth.getInstance()
+        db = FirebaseFirestore.getInstance()
+
+        val currentUid = auth.currentUser?.uid
+        if (currentUid == null) {
+            Toast.makeText(this, "Session expired. Please login again.", Toast.LENGTH_SHORT).show()
+            finish()
+            return
+        }
+
+        val tvAcademySub = findViewById<TextView?>(R.id.tvAcademySub)
+        val cachedAcademy = getSharedPreferences("academy_prefs", Context.MODE_PRIVATE)
+            .getString("academy_name", "")
+            ?.trim()
+            .orEmpty()
+        tvAcademySub?.text = if (cachedAcademy.isNotEmpty()) cachedAcademy else "Universal Warrior Academy"
 
         val etName = findViewById<EditText>(R.id.etName)
         val etFather = findViewById<EditText>(R.id.etFather)
@@ -41,6 +64,12 @@ class AddStudentActivity : AppCompatActivity() {
         spinnerRank.adapter = rankAdapter
 
         btnSave.setOnClickListener {
+            val uid = auth.currentUser?.uid
+            if (uid == null) {
+                Toast.makeText(this, "Please sign in first", Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
+            }
+
             val name = etName.text.toString().trim()
             val father = etFather.text.toString().trim()
             val phone = etPhone.text.toString().trim()
@@ -53,22 +82,24 @@ class AddStudentActivity : AppCompatActivity() {
             etPhone.error = null
 
             if (name.isEmpty()) {
-                etName.error = "Name likho"
+                etName.error = "Please enter student name"
                 etName.requestFocus()
-                Toast.makeText(this, "Name likho", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, "Please enter student name", Toast.LENGTH_SHORT).show()
                 return@setOnClickListener
             }
 
             if (phone.isEmpty()) {
-                etPhone.error = "Phone number likho"
+                etPhone.error = "Please enter phone number"
                 etPhone.requestFocus()
-                Toast.makeText(this, "Phone number likho", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, "Please enter phone number", Toast.LENGTH_SHORT).show()
                 return@setOnClickListener
             }
 
+            btnSave.isEnabled = false
             val currentDate = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Date())
-            val savedInDb = dbHelper.addStudent(name, phone, belt, fee, currentDate)
+            val savedInLocalDb = dbHelper.addStudent(name, phone, belt, fee, currentDate)
 
+            // Keep in-memory helper updated safely
             DataHelper.students.add(
                 DataHelper.Student(
                     name = name,
@@ -82,12 +113,55 @@ class AddStudentActivity : AppCompatActivity() {
             )
             DataHelper.studentsMap[name] = phone
 
-            if (savedInDb) {
-                Toast.makeText(this, "Student Added!", Toast.LENGTH_SHORT).show()
-                finish()
-            } else {
-                Toast.makeText(this, "Database mein save nahi ho saka", Toast.LENGTH_SHORT).show()
-            }
+            val academyName = getSharedPreferences("academy_prefs", Context.MODE_PRIVATE)
+                .getString("academy_name", "Universal Warrior Academy")
+                ?.trim()
+                .orEmpty()
+                .ifEmpty { "Universal Warrior Academy" }
+
+            val studentRecord = hashMapOf(
+                "ownerUid" to uid,
+                "academyId" to uid,
+                "academyName" to academyName,
+                "name" to name,
+                "father" to father,
+                "phone" to phone,
+                "belt" to belt,
+                "rank" to rank,
+                "fee" to fee,
+                "paid" to paid,
+                "joinedDate" to currentDate,
+                "createdAt" to FieldValue.serverTimestamp()
+            )
+
+            db.collection("academies")
+                .document(uid)
+                .collection("students")
+                .add(studentRecord)
+                .addOnSuccessListener {
+                    if (isFinishing || isDestroyed) return@addOnSuccessListener
+                    btnSave.isEnabled = true
+                    Toast.makeText(this, "Student added successfully!", Toast.LENGTH_SHORT).show()
+                    finish()
+                }
+                .addOnFailureListener { e ->
+                    if (isFinishing || isDestroyed) return@addOnFailureListener
+                    btnSave.isEnabled = true
+                    if (savedInLocalDb) {
+                        Toast.makeText(
+                            this,
+                            "Saved locally. Cloud sync pending: ${e.localizedMessage ?: "Network error"}",
+                            Toast.LENGTH_LONG
+                        ).show()
+                        finish()
+                    } else {
+                        Toast.makeText(
+                            this,
+                            "Failed to save student: ${e.localizedMessage ?: "Unknown error"}",
+                            Toast.LENGTH_LONG
+                        ).show()
+                    }
+                }
         }
     }
 }
