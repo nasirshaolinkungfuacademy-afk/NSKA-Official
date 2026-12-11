@@ -31,63 +31,74 @@ class CreateAccountActivity : AppCompatActivity() {
             binding.etPassword.error = null
 
             if (name.isEmpty()) {
-                binding.etName.error = "Naam likho"
+                binding.etName.error = "Please enter your name"
                 binding.etName.requestFocus()
                 return@setOnClickListener
             }
 
             if (email.isEmpty()) {
-                binding.etEmail.error = "Email likho"
+                binding.etEmail.error = "Please enter your email"
                 binding.etEmail.requestFocus()
                 return@setOnClickListener
             }
 
             if (!Patterns.EMAIL_ADDRESS.matcher(email).matches()) {
-                binding.etEmail.error = "Durust email likho"
+                binding.etEmail.error = "Please enter a valid email address"
                 binding.etEmail.requestFocus()
                 return@setOnClickListener
             }
 
             if (password.length < 6) {
-                binding.etPassword.error = "Password kam az kam 6 characters ka ho"
+                binding.etPassword.error = "Password must be at least 6 characters"
                 binding.etPassword.requestFocus()
                 return@setOnClickListener
             }
 
             setLoading(true)
             auth.createUserWithEmailAndPassword(email, password)
-                .addOnCompleteListener { task ->
+                .addOnCompleteListener(this) { task ->
+                    if (isFinishing || isDestroyed) return@addOnCompleteListener
+
                     if (task.isSuccessful) {
                         val user = auth.currentUser
                         val profileUpdates = UserProfileChangeRequest.Builder()
                             .setDisplayName(name)
                             .build()
 
-                        user?.updateProfile(profileUpdates)?.addOnCompleteListener {
-                            setLoading(false)
-                            Toast.makeText(this, "Account Ban Gaya!", Toast.LENGTH_SHORT).show()
-                            startActivity(Intent(this, MainActivity::class.java))
-                            finish()
-                        } ?: run {
-                            setLoading(false)
-                            Toast.makeText(this, "Account Ban Gaya!", Toast.LENGTH_SHORT).show()
-                            startActivity(Intent(this, MainActivity::class.java))
-                            finish()
+                        if (user != null) {
+                            user.updateProfile(profileUpdates).addOnCompleteListener(this) {
+                                if (isFinishing || isDestroyed) return@addOnCompleteListener
+                                navigateToMainAfterCreate()
+                            }
+                        } else {
+                            navigateToMainAfterCreate()
                         }
                     } else {
                         setLoading(false)
-                        Toast.makeText(
-                            this,
-                            "Error: ${task.exception?.message ?: "Account nahi ban saka"}",
-                            Toast.LENGTH_LONG
-                        ).show()
+                        val errorMsg = task.exception?.localizedMessage ?: "Failed to create account"
+                        Toast.makeText(this, "Error: $errorMsg", Toast.LENGTH_LONG).show()
                     }
                 }
         }
 
         binding.tvLogin.setOnClickListener {
-            startActivity(Intent(this, LoginActivity::class.java))
+            try {
+                startActivity(Intent(this, LoginActivity::class.java))
+                finish()
+            } catch (e: Exception) {
+                Toast.makeText(this, "Unable to open login screen", Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+
+    private fun navigateToMainAfterCreate() {
+        setLoading(false)
+        Toast.makeText(this, "Account created successfully!", Toast.LENGTH_SHORT).show()
+        try {
+            startActivity(Intent(this, MainActivity::class.java))
             finish()
+        } catch (e: Exception) {
+            Toast.makeText(this, "Unable to open dashboard", Toast.LENGTH_SHORT).show()
         }
     }
 
