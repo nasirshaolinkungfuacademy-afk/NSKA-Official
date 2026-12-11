@@ -1,158 +1,98 @@
 package com.nska.app
 
 import android.os.Bundle
+import android.view.View
+import android.widget.Button
+import android.widget.EditText
+import android.widget.ImageView
+import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
-import com.google.firebase.auth.FirebaseAuth
-import com.google.firebase.firestore.FirebaseFirestore
-import com.nska.app.databinding.ActivityStudentCardBinding
 
 class StudentCardActivity : AppCompatActivity() {
 
-    private lateinit var binding: ActivityStudentCardBinding
-    private lateinit var dbHelper: DBHelper
-    private val auth = FirebaseAuth.getInstance()
-    private val firestore = FirebaseFirestore.getInstance()
+    private lateinit var etSearchStudent: EditText
+    private lateinit var btnGenerateCard: Button
+    private lateinit var cardStudentPreview: View
+    private lateinit var tvCardAcademyName: TextView
+    private lateinit var tvCardStudentName: TextView
+    private lateinit var tvCardBeltRank: TextView
+    private lateinit var tvCardPhone: TextView
+    private lateinit var tvCardStatus: TextView
+
+    private var ivStudentQr: ImageView? = null
+    private var ivCardStudentPhoto: ImageView? = null
+    private var ivCardAcademyLogo: ImageView? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        binding = ActivityStudentCardBinding.inflate(layoutInflater)
-        setContentView(binding.root)
+        setContentView(R.layout.activity_student_card)
 
-        val currentUid = auth.currentUser?.uid
-        if (currentUid == null) {
-            Toast.makeText(this, "Session expired. Please login again.", Toast.LENGTH_SHORT).show()
-            finish()
-            return
+        etSearchStudent = findViewById(R.id.etSearchStudent)
+        btnGenerateCard = findViewById(R.id.btnGenerateCard)
+        cardStudentPreview = findViewById(R.id.cardStudentPreview)
+        tvCardAcademyName = findViewById(R.id.tvCardAcademyName)
+        tvCardStudentName = findViewById(R.id.tvCardStudentName)
+        tvCardBeltRank = findViewById(R.id.tvCardBeltRank)
+        tvCardPhone = findViewById(R.id.tvCardPhone)
+        tvCardStatus = findViewById(R.id.tvCardStatus)
+
+        ivStudentQr = findViewById(R.id.ivStudentQr)
+        ivCardStudentPhoto = findViewById(R.id.ivCardStudentPhoto)
+        ivCardAcademyLogo = findViewById(R.id.ivCardAcademyLogo)
+
+        intent.getStringExtra("STUDENT_NAME")?.let {
+            etSearchStudent.setText(it)
+            loadCard()
         }
 
-        dbHelper = DBHelper(this)
-        DataHelper.ensureCurrentOwner()
-
-        DataHelper.students.firstOrNull()?.let { first ->
-            renderCard(
-                name = first.name,
-                belt = first.belt,
-                rank = first.rank,
-                phone = first.phone.ifBlank { "Not Provided" },
-                status = if (
-                    first.paid.equals("Yes", ignoreCase = true) ||
-                    first.paid.toIntOrNull()?.let { it > 0 } == true
-                ) {
-                    "ACTIVE • PAID"
-                } else {
-                    "ACTIVE MEMBER"
-                }
-            )
-        }
-
-        binding.btnGenerateCard.setOnClickListener {
-            loadStudentCard(currentUid)
-        }
+        btnGenerateCard.setOnClickListener { loadCard() }
     }
 
-    private fun loadStudentCard(uid: String) {
-        val queryName = binding.etSearchStudent.text?.toString()?.trim().orEmpty()
-        binding.etSearchStudent.error = null
-
-        if (queryName.isEmpty()) {
-            binding.etSearchStudent.error = "Please enter student name"
-            binding.etSearchStudent.requestFocus()
+    private fun loadCard() {
+        val query = etSearchStudent.text.toString().trim()
+        if (query.isEmpty()) {
+            Toast.makeText(this, "Enter student name or ID.", Toast.LENGTH_SHORT).show()
             return
         }
 
-        DataHelper.ensureCurrentOwner()
+        btnGenerateCard.isEnabled = false
+        QrIdCardRepository.findStudentForCard(
+            queryText = query,
+            onResult = { card ->
+                btnGenerateCard.isEnabled = true
+                cardStudentPreview.visibility = View.VISIBLE
 
-        val matchedStudent = DataHelper.findStudentByName(queryName)
-        if (matchedStudent != null) {
-            renderCard(
-                name = matchedStudent.name,
-                belt = matchedStudent.belt,
-                rank = matchedStudent.rank,
-                phone = matchedStudent.phone.ifBlank { "Not Provided" },
-                status = "ACTIVE MEMBER"
-            )
-            Toast.makeText(this, "Student card loaded", Toast.LENGTH_SHORT).show()
-            return
-        }
-
-        val dbMatch = dbHelper.getStudents().firstOrNull { entry ->
-            entry.split("|").firstOrNull()?.trim()?.equals(queryName, ignoreCase = true) == true
-        }
-
-        if (dbMatch != null) {
-            val parts = dbMatch.split("|").map { it.trim() }
-            val name = parts.getOrNull(0).orEmpty().ifBlank { queryName }
-            val belt = parts.getOrNull(1).orEmpty().ifBlank { "White" }
-            val fee = parts.getOrNull(2).orEmpty()
-            val phone = DataHelper.studentsMap[name].orEmpty().ifBlank { "Saved Locally" }
-            val status = if (fee.isNotBlank() && fee != "0") "FEE: $fee" else "ACTIVE MEMBER"
-
-            renderCard(
-                name = name,
-                belt = belt,
-                rank = "Academy Member",
-                phone = phone,
-                status = status
-            )
-            Toast.makeText(this, "Student card loaded", Toast.LENGTH_SHORT).show()
-            return
-        }
-
-        binding.btnGenerateCard.isEnabled = false
-        firestore.collection("academies")
-            .document(uid)
-            .collection("students")
-            .get()
-            .addOnSuccessListener { result ->
-                if (isFinishing || isDestroyed) return@addOnSuccessListener
-                binding.btnGenerateCard.isEnabled = true
-
-                val doc = result.documents.firstOrNull {
-                    it.getString("name")?.trim()?.equals(queryName, ignoreCase = true) == true
-                }
-
-                if (doc != null) {
-                    val name = doc.getString("name")?.trim().orEmpty().ifBlank { queryName }
-                    val belt = doc.getString("belt")?.trim().orEmpty().ifBlank { "White" }
-                    val rank = doc.getString("rank")?.trim().orEmpty().ifBlank { "Academy Member" }
-                    val phone = doc.getString("phone")?.trim().orEmpty().ifBlank { "Not Provided" }
-                    val fee = doc.getString("fee")?.trim().orEmpty()
-                    val status = if (fee.isNotBlank() && fee != "0") "FEE: $fee" else "ACTIVE MEMBER"
-
-                    renderCard(
-                        name = name,
-                        belt = belt,
-                        rank = rank,
-                        phone = phone,
-                        status = status
-                    )
-                    Toast.makeText(this, "Student card loaded", Toast.LENGTH_SHORT).show()
+                tvCardAcademyName.text = card.academyName.uppercase()
+                tvCardStudentName.text = card.studentName
+                tvCardBeltRank.text = card.beltRank
+                tvCardPhone.text = if (card.phone.isNotBlank()) {
+                    "Phone: ${card.phone}"
                 } else {
-                    Toast.makeText(this, "No student found with this name", Toast.LENGTH_SHORT).show()
+                    "Phone: --"
                 }
-            }
-            .addOnFailureListener { e ->
-                if (isFinishing || isDestroyed) return@addOnFailureListener
-                binding.btnGenerateCard.isEnabled = true
-                Toast.makeText(
-                    this,
-                    e.localizedMessage ?: "No student found with this name",
-                    Toast.LENGTH_SHORT
-                ).show()
-            }
-    }
+                tvCardStatus.text = "${card.status.uppercase()} MEMBER"
 
-    private fun renderCard(
-        name: String,
-        belt: String,
-        rank: String,
-        phone: String,
-        status: String
-    ) {
-        binding.tvCardStudentName.text = name
-        binding.tvCardBeltRank.text = "$belt Belt • $rank"
-        binding.tvCardPhone.text = "Phone: $phone"
-        binding.tvCardStatus.text = status
+                val qrBitmap = QrCodeGenerator.generateQrBitmap(card.toQrPayload(), 480)
+                if (qrBitmap != null) {
+                    ivStudentQr?.setImageBitmap(qrBitmap)
+                    ivStudentQr?.visibility = View.VISIBLE
+                }
+
+                val photoBitmap = StudentImageHelper.decodeBase64ToBitmap(card.photoBase64)
+                if (photoBitmap != null) {
+                    ivCardStudentPhoto?.setImageBitmap(photoBitmap)
+                }
+
+                val logoBitmap = StudentImageHelper.decodeBase64ToBitmap(card.academyLogoBase64)
+                if (logoBitmap != null) {
+                    ivCardAcademyLogo?.setImageBitmap(logoBitmap)
+                }
+            },
+            onError = { err ->
+                btnGenerateCard.isEnabled = true
+                Toast.makeText(this, err, Toast.LENGTH_SHORT).show()
+            }
+        )
     }
 }
