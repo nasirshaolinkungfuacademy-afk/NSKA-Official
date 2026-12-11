@@ -40,7 +40,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
-                    android:text="Search student to preview digital member card"
+                    android:text="Search student to preview digital member card &amp; QR pass"
                     android:textColor="@color/nska_text_secondary"
                     android:textSize="13sp" />
 
@@ -50,7 +50,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="14dp"
-                    android:hint="Enter Student Name">
+                    android:hint="Enter Student Name or ID">
 
                     <com.google.android.material.textfield.TextInputEditText
                         android:id="@+id/etSearchStudent"
@@ -88,22 +88,45 @@
                 android:orientation="vertical"
                 android:padding="20dp">
 
-                <TextView
-                    android:id="@+id/tvCardAcademyName"
-                    android:layout_width="wrap_content"
+                <!-- Top Row: Academy Logo + Academy Name -->
+                <LinearLayout
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="UNIVERSAL WARRIOR ACADEMY"
-                    android:textColor="@color/nska_crimson_bright"
-                    android:textSize="13sp"
-                    android:textStyle="bold" />
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
 
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="2dp"
-                    android:text="OFFICIAL STUDENT MEMBER PASS"
-                    android:textColor="@color/nska_text_secondary"
-                    android:textSize="11sp" />
+                    <ImageView
+                        android:id="@+id/ivCardAcademyLogo"
+                        android:layout_width="44dp"
+                        android:layout_height="44dp"
+                        android:contentDescription="Academy Logo"
+                        android:scaleType="centerCrop" />
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="12dp"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:id="@+id/tvCardAcademyName"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="UNIVERSAL WARRIOR ACADEMY"
+                            android:textColor="@color/nska_crimson_bright"
+                            android:textSize="13sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
+                            android:text="OFFICIAL STUDENT MEMBER PASS"
+                            android:textColor="@color/nska_text_secondary"
+                            android:textSize="11sp" />
+                    </LinearLayout>
+                </LinearLayout>
 
                 <View
                     android:layout_width="match_parent"
@@ -111,46 +134,102 @@
                     android:layout_marginVertical="14dp"
                     android:background="@color/nska_border_subtle" />
 
-                <TextView
-                    android:id="@+id/tvCardStudentName"
-                    android:layout_width="wrap_content"
+                <!-- Middle Row: Student Photo + Student Details -->
+                <LinearLayout
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="Student Name"
-                    android:textColor="@color/nska_text_primary"
-                    android:textSize="22sp"
-                    android:textStyle="bold" />
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
 
-                <TextView
-                    android:id="@+id/tvCardBeltRank"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp"
-                    android:text="White Belt • Rank 1"
-                    android:textColor="@color/nska_crimson_bright"
-                    android:textSize="14sp"
-                    android:textStyle="bold" />
+                    <ImageView
+                        android:id="@+id/ivCardStudentPhoto"
+                        android:layout_width="76dp"
+                        android:layout_height="76dp"
+                        android:background="@color/nska_crimson_soft"
+                        android:contentDescription="Student Photo"
+                        android:scaleType="centerCrop" />
 
-                <TextView
-                    android:id="@+id/tvCardPhone"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="10dp"
-                    android:text="Phone: --"
-                    android:textColor="@color/nska_text_secondary"
-                    android:textSize="13sp" />
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="14dp"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
 
-                <TextView
-                    android:id="@+id/tvCardStatus"
-                    android:layout_width="wrap_content"
+                        <TextView
+                            android:id="@+id/tvCardStudentName"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Student Name"
+                            android:textColor="@color/nska_text_primary"
+                            android:textSize="20sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/tvCardBeltRank"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="4dp"
+                            android:text="White Belt • Rank 1"
+                            android:textColor="@color/nska_crimson_bright"
+                            android:textSize="14sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/tvCardPhone"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="8dp"
+                            android:text="Phone: --"
+                            android:textColor="@color/nska_text_secondary"
+                            android:textSize="13sp" />
+
+                        <TextView
+                            android:id="@+id/tvCardStatus"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="10dp"
+                            android:background="@color/nska_crimson_soft"
+                            android:paddingHorizontal="10dp"
+                            android:paddingVertical="4dp"
+                            android:text="ACTIVE MEMBER"
+                            android:textColor="@color/nska_text_primary"
+                            android:textSize="11sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+                </LinearLayout>
+
+                <View
+                    android:layout_width="match_parent"
+                    android:layout_height="1dp"
+                    android:layout_marginVertical="16dp"
+                    android:background="@color/nska_border_subtle" />
+
+                <!-- Bottom Section: Student QR Code -->
+                <LinearLayout
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
-                    android:background="@color/nska_crimson_soft"
-                    android:paddingHorizontal="10dp"
-                    android:paddingVertical="4dp"
-                    android:text="ACTIVE MEMBER"
-                    android:textColor="@color/nska_text_primary"
-                    android:textSize="11sp"
-                    android:textStyle="bold" />
+                    android:gravity="center"
+                    android:orientation="vertical">
+
+                    <ImageView
+                        android:id="@+id/ivStudentQr"
+                        android:layout_width="180dp"
+                        android:layout_height="180dp"
+                        android:background="@android:color/white"
+                        android:contentDescription="Student QR Code"
+                        android:padding="8dp"
+                        android:scaleType="fitCenter" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:text="SCAN AT ACADEMY FOR VERIFICATION &amp; ATTENDANCE"
+                        android:textColor="@color/nska_text_secondary"
+                        android:textSize="11sp" />
+                </LinearLayout>
+
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
