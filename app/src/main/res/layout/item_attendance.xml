@@ -2,8 +2,27 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
+    android:background="@android:color/transparent"
+    android:gravity="center_vertical"
     android:orientation="horizontal"
-    android:padding="12dp">
-    <TextView android:id="@+id/tvAttName" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:textSize="16sp" />
-    <CheckBox android:id="@+id/cbPresent" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Present" />
+    android:paddingHorizontal="12dp"
+    android:paddingVertical="10dp">
+
+    <TextView
+        android:id="@+id/tvAttName"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:textColor="@color/nska_text_primary"
+        android:textSize="16sp"
+        android:textStyle="bold" />
+
+    <CheckBox
+        android:id="@+id/cbPresent"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:buttonTint="@color/nska_crimson_bright"
+        android:text="Present"
+        android:textColor="@color/nska_text_primary"
+        android:textSize="14sp" />
 </LinearLayout>
