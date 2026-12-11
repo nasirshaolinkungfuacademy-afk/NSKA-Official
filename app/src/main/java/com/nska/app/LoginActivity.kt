@@ -50,6 +50,7 @@ class LoginActivity : AppCompatActivity() {
             auth.signInWithEmailAndPassword(email, password)
                 .addOnSuccessListener { result ->
                     if (isFinishing || isDestroyed) return@addOnSuccessListener
+                    DataHelper.ensureCurrentOwner()
                     val uid = result.user?.uid ?: auth.currentUser?.uid
                     if (uid != null) {
                         loadAcademyAndOpenMain(uid)
@@ -91,7 +92,7 @@ class LoginActivity : AppCompatActivity() {
                 if (isFinishing || isDestroyed) return@addOnSuccessListener
                 val academyName = doc.getString("academyName")?.trim().orEmpty()
                 if (academyName.isNotEmpty()) {
-                    cacheAcademyName(academyName)
+                    cacheAcademySession(uid, academyName)
                     setLoading(false)
                     openMainScreen()
                 } else {
@@ -111,22 +112,22 @@ class LoginActivity : AppCompatActivity() {
             .addOnSuccessListener { doc ->
                 if (isFinishing || isDestroyed) return@addOnSuccessListener
                 val academyName = doc.getString("academyName")?.trim().orEmpty()
-                if (academyName.isNotEmpty()) {
-                    cacheAcademyName(academyName)
-                }
+                cacheAcademySession(uid, academyName.ifEmpty { "Universal Warrior Academy" })
                 setLoading(false)
                 openMainScreen()
             }
             .addOnFailureListener {
                 if (isFinishing || isDestroyed) return@addOnFailureListener
+                cacheAcademySession(uid, "Universal Warrior Academy")
                 setLoading(false)
                 openMainScreen()
             }
     }
 
-    private fun cacheAcademyName(academyName: String) {
+    private fun cacheAcademySession(uid: String, academyName: String) {
         getSharedPreferences("academy_prefs", Context.MODE_PRIVATE)
             .edit()
+            .putString("academy_id", uid)
             .putString("academy_name", academyName)
             .apply()
     }
@@ -177,6 +178,7 @@ class LoginActivity : AppCompatActivity() {
                 override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
                     super.onAuthenticationSucceeded(result)
                     if (isFinishing || isDestroyed) return
+                    DataHelper.ensureCurrentOwner()
                     val currentUser = auth.currentUser
                     if (currentUser != null) {
                         setLoading(true)
