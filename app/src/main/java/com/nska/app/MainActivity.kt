@@ -22,6 +22,7 @@ class MainActivity : AppCompatActivity() {
 
         auth = FirebaseAuth.getInstance()
         db = FirebaseFirestore.getInstance()
+        DataHelper.ensureCurrentOwner()
 
         val currentUser = auth.currentUser
         val displayName = currentUser?.displayName?.takeIf { it.isNotBlank() }
@@ -69,7 +70,8 @@ class MainActivity : AppCompatActivity() {
         }
 
         binding.btnLogout.setOnClickListener {
-            clearCachedAcademyName()
+            clearCachedAcademySession()
+            DataHelper.resetOwnerTracking()
             auth.signOut()
             try {
                 val intent = Intent(this, LoginActivity::class.java).apply {
@@ -86,8 +88,11 @@ class MainActivity : AppCompatActivity() {
     override fun onStart() {
         super.onStart()
         if (auth.currentUser == null) {
+            DataHelper.resetOwnerTracking()
             startActivity(Intent(this, LoginActivity::class.java))
             finish()
+        } else {
+            DataHelper.ensureCurrentOwner()
         }
     }
 
@@ -131,10 +136,11 @@ class MainActivity : AppCompatActivity() {
             .apply()
     }
 
-    private fun clearCachedAcademyName() {
+    private fun clearCachedAcademySession() {
         getSharedPreferences("academy_prefs", Context.MODE_PRIVATE)
             .edit()
             .remove("academy_name")
+            .remove("academy_id")
             .apply()
     }
 
