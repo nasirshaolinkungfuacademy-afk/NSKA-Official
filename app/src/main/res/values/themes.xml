@@ -19,7 +19,6 @@
 
         <item name="android:statusBarColor">@color/nska_bg_dark</item>
         <item name="android:navigationBarColor">@color/nska_bg_dark</item>
-        <item name="android:windowLightStatusBar">false</item>
 
         <item name="materialCardViewStyle">@style/Widget.NSKA.Card</item>
         <item name="materialButtonStyle">@style/Widget.NSKA.Button.Primary</item>
