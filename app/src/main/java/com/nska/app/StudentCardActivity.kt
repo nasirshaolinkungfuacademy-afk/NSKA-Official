@@ -89,9 +89,10 @@ class StudentCardActivity : AppCompatActivity() {
                     ivCardAcademyLogo?.setImageBitmap(logoBitmap)
                 }
             },
-            onError = { err ->
+            onError = { err: Any? ->
                 btnGenerateCard.isEnabled = true
-                Toast.makeText(this, err, Toast.LENGTH_SHORT).show()
+                val message = err?.toString()?.takeIf { it.isNotBlank() } ?: "Failed to load card."
+                Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
             }
         )
     }
