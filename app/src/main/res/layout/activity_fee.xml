@@ -38,6 +38,16 @@
                 android:text="Nasir Shaolin Kung Fu Academy"
                 android:textColor="@color/nska_text_secondary"
                 android:textSize="13sp" />
+
+            <TextView
+                android:id="@+id/txtTotalFee"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:text="Total Fee: 0 | Paid: 0 | Due: 0"
+                android:textColor="@color/nska_text_primary"
+                android:textSize="13sp"
+                android:textStyle="bold" />
         </LinearLayout>
     </com.google.android.material.card.MaterialCardView>
 
@@ -94,8 +104,19 @@
                 style="@style/Widget.NSKA.Button.Primary"
                 android:layout_width="match_parent"
                 android:layout_height="50dp"
-                android:layout_marginTop="16dp"
+                android:layout_marginTop="14dp"
                 android:text="SAVE FEE RECORD" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnSendReminder"
+                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:layout_marginTop="8dp"
+                android:text="SEND FEE REMINDER"
+                android:textColor="@color/nska_crimson_bright"
+                app:cornerRadius="10dp"
+                app:strokeColor="@color/nska_crimson" />
         </LinearLayout>
     </com.google.android.material.card.MaterialCardView>
 
@@ -121,7 +142,7 @@
         app:strokeWidth="1dp">
 
         <ListView
-            android:id="@+id/listFees"
+            android:id="@+id/listFee"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:divider="@color/nska_border_subtle"
