@@ -14,7 +14,7 @@ class FeeActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityFeeBinding
     private val db = FirebaseFirestore.getInstance()
-    private var baqayaWale = mutableListOf<String>()
+    private var dueStudents = mutableListOf<String>()
     private var totalFee = 0
     private var totalPaid = 0
 
@@ -27,17 +27,17 @@ class FeeActivity : AppCompatActivity() {
 
         val day = Calendar.getInstance().get(Calendar.DAY_OF_MONTH)
         if (day == 28) {
-            Toast.makeText(this, "Aaj Fee Reminder Ka Din Hai", Toast.LENGTH_LONG).show()
+            Toast.makeText(this, "Today is Fee Reminder Day", Toast.LENGTH_LONG).show()
         }
 
         binding.btnSendReminder.setOnClickListener {
-            if (baqayaWale.isEmpty()) {
-                Toast.makeText(this, "Koi Baqaya Nahi Hai", Toast.LENGTH_SHORT).show()
+            if (dueStudents.isEmpty()) {
+                Toast.makeText(this, "No pending fees", Toast.LENGTH_SHORT).show()
                 return@setOnClickListener
             }
-            val msg = StringBuilder("Assalam-o-Alaikum! Universal Warrior Academy Se Fee Reminder:\n\n")
-            baqayaWale.forEach { msg.append(it).append("\n") }
-            msg.append("\nBaraye Meharbani Fee Jama Karwa Dein. Shukriya!")
+            val msg = StringBuilder("Assalam-o-Alaikum! Fee Reminder from Nasir Shaolin Kung Fu Academy:\n\n")
+            dueStudents.forEach { msg.append(it).append("\n") }
+            msg.append("\nPlease clear the remaining fee at your earliest convenience. Thank you!")
             val intent = Intent(Intent.ACTION_VIEW)
             intent.data = Uri.parse("https://wa.me/?text=" + Uri.encode(msg.toString()))
             try {
@@ -53,7 +53,7 @@ class FeeActivity : AppCompatActivity() {
             .addOnSuccessListener { result ->
                 totalFee = 0
                 totalPaid = 0
-                baqayaWale.clear()
+                dueStudents.clear()
                 val items = mutableListOf<String>()
                 for (doc in result) {
                     val name = doc.getString("name") ?: ""
@@ -61,16 +61,16 @@ class FeeActivity : AppCompatActivity() {
                     val paid = doc.getString("paid")?.toIntOrNull() ?: 0
                     totalFee += fee
                     totalPaid += paid
-                    val baqaya = fee - paid
-                    if (baqaya > 0) {
-                        val line = "$name - Baqaya: $baqaya"
-                        baqayaWale.add(line)
+                    val balance = fee - paid
+                    if (balance > 0) {
+                        val line = "$name - Due: $balance"
+                        dueStudents.add(line)
                         items.add(line)
                     } else {
                         items.add("$name - Paid")
                     }
                 }
-                binding.txtTotalFee.text = "Total Fee: $totalFee | Jama: $totalPaid | Baqaya: ${totalFee - totalPaid}"
+                binding.txtTotalFee.text = "Total Fee: $totalFee | Paid: $totalPaid | Due: ${totalFee - totalPaid}"
                 binding.listFee.adapter = ArrayAdapter(this, android.R.layout.simple_list_item_1, items)
             }
             .addOnFailureListener {
