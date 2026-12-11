@@ -74,25 +74,25 @@ class MainActivity : AppCompatActivity() {
     private fun wireModuleButtons() {
         // Academy Profile Setup (Logo & Name)
         bindLaunch(
-            viewIds = listOf(R.id.btnAcademyProfile, R.id.btnProfile),
+            viewIds = listOf(R.id.btnAcademyProfile),
             targetClass = AcademyProfileActivity::class.java
         )
 
         // 1. Students List (Logo + Photo)
         bindLaunch(
-            viewIds = listOf(R.id.btnStudentsList, R.id.btnStudents),
+            viewIds = listOf(R.id.btnStudentsList),
             targetClass = StudentsListActivity::class.java
         )
 
         // 2. Student QR ID Card
         bindLaunch(
-            viewIds = listOf(R.id.btnStudentCard, R.id.btnQrIdCard, R.id.btnIdCard),
+            viewIds = listOf(R.id.btnStudentCard),
             targetClass = StudentCardActivity::class.java
         )
 
         // 3. QR Scanner & Auto Check-In
         bindLaunch(
-            viewIds = listOf(R.id.btnQrScanner, R.id.btnScanner),
+            viewIds = listOf(R.id.btnQrScanner),
             targetClass = QRScannerActivity::class.java
         )
 
@@ -104,20 +104,20 @@ class MainActivity : AppCompatActivity() {
 
         // 5. Fees Management
         bindLaunch(
-            viewIds = listOf(R.id.btnFees, R.id.btnFee),
+            viewIds = listOf(R.id.btnFees),
             targetClass = FeeActivity::class.java
         )
 
         // 6. Student Progress
         bindLaunch(
-            viewIds = listOf(R.id.btnStudentProgress, R.id.btnProgress),
+            viewIds = listOf(R.id.btnStudentProgress),
             targetClass = StudentProgressActivity::class.java
         )
 
         // 7. Academy Updates
         bindLaunch(
-            viewIds = listOf(R.id.btnAcademyUpdates, R.id.btnUpdates),
-            targetClass = AcademyUpdatesActivity::class.java
+            viewIds = listOf(R.id.btnAcademyUpdates),
+            targetClass = UpdatesActivity::class.java
         )
     }
 
