@@ -79,5 +79,77 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"
-                android:
-                
+                android:hint="Date (yyyy-MM-dd)">
+
+                <com.google.android.material.textfield.TextInputEditText
+                    android:id="@+id/etAttendanceDate"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:inputType="date"
+                    android:textColor="@color/nska_text_primary" />
+            </com.google.android.material.textfield.TextInputLayout>
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:layout_marginBottom="4dp"
+                android:text="Attendance Status"
+                android:textColor="@color/nska_text_secondary"
+                android:textSize="12sp"
+                android:textStyle="bold" />
+
+            <FrameLayout
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:background="@color/nska_surface_elevated"
+                android:paddingHorizontal="10dp">
+
+                <Spinner
+                    android:id="@+id/spinnerStatus"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:popupBackground="@color/nska_surface_elevated" />
+            </FrameLayout>
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnSaveAttendance"
+                style="@style/Widget.NSKA.Button.Primary"
+                android:layout_width="match_parent"
+                android:layout_height="50dp"
+                android:layout_marginTop="16dp"
+                android:text="SAVE ATTENDANCE" />
+        </LinearLayout>
+    </com.google.android.material.card.MaterialCardView>
+
+    <!-- Attendance History Section -->
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="16dp"
+        android:layout_marginBottom="8dp"
+        android:text="ATTENDANCE HISTORY"
+        android:textColor="@color/nska_text_secondary"
+        android:textSize="12sp"
+        android:textStyle="bold" />
+
+    <com.google.android.material.card.MaterialCardView
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        app:cardBackgroundColor="@color/nska_surface_card"
+        app:cardCornerRadius="16dp"
+        app:cardElevation="3dp"
+        app:strokeColor="@color/nska_border_subtle"
+        app:strokeWidth="1dp">
+
+        <ListView
+            android:id="@+id/listAttendance"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:divider="@color/nska_border_subtle"
+            android:dividerHeight="1dp"
+            android:padding="6dp" />
+    </com.google.android.material.card.MaterialCardView>
+
+</LinearLayout>
