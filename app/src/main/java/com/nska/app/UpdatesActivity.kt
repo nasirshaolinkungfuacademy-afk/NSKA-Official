@@ -4,6 +4,7 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.AdapterView
 import android.widget.ArrayAdapter
 import android.widget.Button
 import android.widget.EditText
@@ -52,7 +53,8 @@ class UpdatesActivity : AppCompatActivity() {
     }
 
     private fun setupSpinners() {
-        val categoryLabels = AnnouncementCategory.entries.map { it.label }
+        val categories = AnnouncementCategory.values()
+        val categoryLabels = categories.map { it.label }
         spCategory.adapter = ArrayAdapter(
             this,
             android.R.layout.simple_spinner_dropdown_item,
@@ -66,9 +68,9 @@ class UpdatesActivity : AppCompatActivity() {
             filterLabels
         )
 
-        spFilterCategory.setOnItemSelectedListener(object : android.widget.AdapterView.OnItemSelectedListener {
+        spFilterCategory.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
             override fun onItemSelected(
-                parent: android.widget.AdapterView<*>?,
+                parent: AdapterView<*>?,
                 view: View?,
                 position: Int,
                 id: Long
@@ -76,8 +78,8 @@ class UpdatesActivity : AppCompatActivity() {
                 loadUpdates()
             }
 
-            override fun onNothingSelected(parent: android.widget.AdapterView<*>?) = Unit
-        })
+            override fun onNothingSelected(parent: AdapterView<*>?) = Unit
+        }
     }
 
     private fun setupRecyclerView() {
@@ -102,7 +104,9 @@ class UpdatesActivity : AppCompatActivity() {
     }
 
     private fun publishUpdate() {
-        val selectedCategory = AnnouncementCategory.entries[spCategory.selectedItemPosition]
+        val categories = AnnouncementCategory.values()
+        val pos = spCategory.selectedItemPosition.coerceIn(0, categories.lastIndex)
+        val selectedCategory = categories[pos]
         val title = etTitle.text.toString()
         val message = etMessage.text.toString()
         val targetGroup = etTargetGroup.text.toString().ifBlank { "ALL" }
@@ -114,86 +118,5 @@ class UpdatesActivity : AppCompatActivity() {
             category = selectedCategory,
             message = message,
             targetGroup = targetGroup,
-            effectiveDate = effectiveDate,
-            onSuccess = {
-                btnPublish.isEnabled = true
-                etTitle.text.clear()
-                etEffectiveDate.text.clear()
-                etMessage.text.clear()
-                Toast.makeText(this, "Academy update posted!", Toast.LENGTH_SHORT).show()
-                loadUpdates()
-            },
-            onError = { err ->
-                btnPublish.isEnabled = true
-                Toast.makeText(this, err, Toast.LENGTH_SHORT).show()
-            }
-        )
-    }
-
-    private fun loadUpdates() {
-        val filterPos = spFilterCategory.selectedItemPosition
-        val selectedFilter = if (filterPos <= 0) {
-            null
-        } else {
-            AnnouncementCategory.entries[filterPos - 1]
-        }
-
-        AnnouncementsRepository.fetchAnnouncements(
-            categoryFilter = null,
-            onResult = { items ->
-                val filtered = if (selectedFilter == null) {
-                    items
-                } else {
-                    items.filter { it.category == selectedFilter.name }
-                }
-
-                updatesList.clear()
-                updatesList.addAll(filtered)
-                adapter.notifyDataSetChanged()
-
-                tvEmpty.visibility = if (updatesList.isEmpty()) View.VISIBLE else View.GONE
-                rvUpdates.visibility = if (updatesList.isEmpty()) View.GONE else View.VISIBLE
-            },
-            onError = { err ->
-                Toast.makeText(this, err, Toast.LENGTH_SHORT).show()
-            }
-        )
-    }
-
-    private class UpdatesAdapter(
-        private val items: List<AcademyAnnouncement>,
-        private val onDeleteClick: (AcademyAnnouncement) -> Unit
-    ) : RecyclerView.Adapter<UpdatesAdapter.UpdateViewHolder>() {
-
-        class UpdateViewHolder(view: View) : RecyclerView.ViewHolder(view) {
-            val tvBadge: TextView = view.findViewById(R.id.tvBadge)
-            val tvUpdateTitle: TextView = view.findViewById(R.id.tvUpdateTitle)
-            val tvMeta: TextView = view.findViewById(R.id.tvMeta)
-            val tvUpdateMessage: TextView = view.findViewById(R.id.tvUpdateMessage)
-            val btnDelete: Button = view.findViewById(R.id.btnDelete)
-        }
-
-        override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): UpdateViewHolder {
-            val view = LayoutInflater.from(parent.context)
-                .inflate(R.layout.item_academy_update, parent, false)
-            return UpdateViewHolder(view)
-        }
-
-        override fun onBindViewHolder(holder: UpdateViewHolder, position: Int) {
-            val item = items[position]
-            val categoryLabel = AnnouncementCategory.entries
-                .firstOrNull { it.name == item.category }?.label ?: item.category
-
-            holder.tvBadge.text = categoryLabel.uppercase()
-            holder.tvUpdateTitle.text = item.title
-
-            val datePart = if (item.effectiveDate.isNotBlank()) " • Date: ${item.effectiveDate}" else ""
-            holder.tvMeta.text = "Group: ${item.targetGroup}$datePart"
-            holder.tvUpdateMessage.text = item.message
-
-            holder.btnDelete.setOnClickListener { onDeleteClick(item) }
-        }
-
-        override fun getItemCount(): Int = items.size
-    }
-}
+            effectiveDate =
+                
