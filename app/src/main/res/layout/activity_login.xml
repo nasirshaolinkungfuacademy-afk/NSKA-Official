@@ -3,7 +3,7 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#121212"
+    android:background="@android:color/transparent"
     android:fillViewport="true">
 
     <LinearLayout
@@ -17,9 +17,10 @@
             android:id="@+id/tvAcademyTitle"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="NSKA"
-            android:textColor="#E53935"
-            android:textSize="34sp"
+            android:gravity="center"
+            android:text="UNIVERSAL WARRIOR"
+            android:textColor="@color/nska_crimson_bright"
+            android:textSize="30sp"
             android:textStyle="bold" />
 
         <TextView
@@ -28,27 +29,28 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="4dp"
             android:gravity="center"
-            android:text="Nasir Shaolin Kung Fu Academy"
-            android:textColor="#FFFFFF"
-            android:textSize="16sp"
+            android:text="GLOBAL ACADEMY PORTAL"
+            android:textColor="@color/nska_text_primary"
+            android:textSize="15sp"
             android:textStyle="bold" />
 
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="2dp"
-            android:text="Academy Management Portal"
-            android:textColor="#B0B0B0"
+            android:gravity="center"
+            android:text="Multi-Academy Management System"
+            android:textColor="@color/nska_text_secondary"
             android:textSize="13sp" />
 
         <com.google.android.material.card.MaterialCardView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="28dp"
-            app:cardBackgroundColor="#1E1E1E"
+            app:cardBackgroundColor="@color/nska_surface_card"
             app:cardCornerRadius="16dp"
             app:cardElevation="6dp"
-            app:strokeColor="#2C2C2C"
+            app:strokeColor="@color/nska_border_subtle"
             app:strokeWidth="1dp">
 
             <LinearLayout
@@ -59,75 +61,61 @@
 
                 <com.google.android.material.textfield.TextInputLayout
                     android:id="@+id/tilEmail"
-                    style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
+                    style="@style/Widget.NSKA.TextInputLayout"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:hint="Email"
-                    android:textColorHint="#B0B0B0"
-                    app:boxStrokeColor="#E53935"
-                    app:hintTextColor="#E53935">
+                    android:hint="Email">
 
                     <com.google.android.material.textfield.TextInputEditText
                         android:id="@+id/etEmail"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:inputType="textEmailAddress"
-                        android:textColor="#FFFFFF" />
+                        android:textColor="@color/nska_text_primary" />
                 </com.google.android.material.textfield.TextInputLayout>
 
                 <com.google.android.material.textfield.TextInputLayout
                     android:id="@+id/tilPassword"
-                    style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
+                    style="@style/Widget.NSKA.TextInputLayout"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="14dp"
                     android:hint="Password"
-                    android:textColorHint="#B0B0B0"
-                    app:boxStrokeColor="#E53935"
                     app:endIconMode="password_toggle"
-                    app:endIconTint="#B0B0B0"
-                    app:hintTextColor="#E53935">
+                    app:endIconTint="@color/nska_text_secondary">
 
                     <com.google.android.material.textfield.TextInputEditText
                         android:id="@+id/etPassword"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:inputType="textPassword"
-                        android:textColor="#FFFFFF" />
+                        android:textColor="@color/nska_text_primary" />
                 </com.google.android.material.textfield.TextInputLayout>
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnLogin"
+                    style="@style/Widget.NSKA.Button.Primary"
                     android:layout_width="match_parent"
                     android:layout_height="52dp"
                     android:layout_marginTop="20dp"
-                    android:text="LOGIN"
-                    android:textColor="#FFFFFF"
-                    android:textStyle="bold"
-                    app:backgroundTint="#C62828"
-                    app:cornerRadius="10dp" />
+                    android:text="LOGIN" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnCreateAccount"
-                    style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                    style="@style/Widget.NSKA.Button.Secondary"
                     android:layout_width="match_parent"
                     android:layout_height="48dp"
                     android:layout_marginTop="10dp"
                     android:text="CREATE ACCOUNT"
-                    android:textColor="#FFFFFF"
-                    app:cornerRadius="10dp"
-                    app:strokeColor="#555555" />
+                    android:textColor="@color/nska_text_primary" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnFingerprint"
-                    style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                    style="@style/Widget.NSKA.Button.Secondary"
                     android:layout_width="match_parent"
                     android:layout_height="48dp"
                     android:layout_marginTop="10dp"
-                    android:text="FINGERPRINT LOGIN"
-                    android:textColor="#E53935"
-                    app:cornerRadius="10dp"
-                    app:strokeColor="#E53935" />
+                    android:text="FINGERPRINT LOGIN" />
 
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
