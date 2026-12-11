@@ -5,12 +5,16 @@
     <color name="nska_crimson_bright">#E53935</color>
     <color name="nska_crimson_dark">#8E0000</color>
     <color name="nska_crimson_soft">#33C62828</color>
+    <color name="nska_gold">#D4AF37</color>
+    <color name="nska_gold_highlight">#E8C968</color>
 
     <!-- Surfaces & Backgrounds -->
     <color name="nska_bg_dark">#121212</color>
     <color name="nska_surface_card">#1E1E1E</color>
     <color name="nska_surface_elevated">#252525</color>
     <color name="nska_border_subtle">#2F2F2F</color>
+    <color name="nska_dragon_scrim">#990A0404</color>
+    <color name="nska_transparent">#00000000</color>
 
     <!-- Text & Icons -->
     <color name="nska_text_primary">#FFFFFF</color>
