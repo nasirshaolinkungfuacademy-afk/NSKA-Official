@@ -1,124 +1,153 @@
 package com.nska.app
 
-import android.graphics.Bitmap
-import android.graphics.Color
-import com.google.firebase.auth.FirebaseAuth
-import com.google.firebase.firestore.FirebaseFirestore
-import com.google.zxing.BarcodeFormat
-import com.google.zxing.MultiFormatWriter
+import android.content.Intent
+import android.os.Bundle
+import android.view.View
+import android.widget.Button
+import android.widget.EditText
+import android.widget.ImageView
+import android.widget.TextView
+import android.widget.Toast
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.appcompat.app.AppCompatActivity
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
-data class StudentIdCardData(
-    val academyUid: String = "",
-    val academyName: String = "UNIVERSAL WARRIOR ACADEMY",
-    val academyLogoBase64: String = "",
-    val studentId: String = "",
-    val studentName: String = "",
-    val beltRank: String = "White Belt",
-    val phone: String = "",
-    val status: String = "ACTIVE",
-    val photoBase64: String = ""
-) {
-    fun toQrPayload(): String {
-        return "NSKA|$academyUid|$studentId|$studentName"
+class QrScannerActivity : AppCompatActivity() {
+
+    private lateinit var etQrPayload: EditText
+    private lateinit var btnOpenCameraScanner: Button
+    private lateinit var btnVerifyQr: Button
+    private lateinit var cardVerifiedStudent: View
+    private lateinit var ivVerifiedPhoto: ImageView
+    private lateinit var tvVerifiedName: TextView
+    private lateinit var tvVerifiedBelt: TextView
+    private lateinit var tvVerifiedStatus: TextView
+    private lateinit var tvScanWarning: TextView
+    private lateinit var btnMarkPresentQr: Button
+
+    private var currentVerifiedStudent: VerifiedQrStudent? = null
+
+    private val externalScannerLauncher = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        if (result.resultCode == RESULT_OK) {
+            val scannedText = result.data?.getStringExtra("SCAN_RESULT")
+                ?: result.data?.getStringExtra("QR_RESULT")
+                ?: ""
+            if (scannedText.isNotBlank()) {
+                etQrPayload.setText(scannedText)
+                verifyQrCode(scannedText)
+            }
+        }
     }
-}
 
-object QrCodeGenerator {
-    fun generateQrBitmap(content: String, sizePx: Int = 512): Bitmap? {
-        if (content.isBlank()) return null
-        return try {
-            val bitMatrix = MultiFormatWriter().encode(
-                content,
-                BarcodeFormat.QR_CODE,
-                sizePx,
-                sizePx
-            )
-            val width = bitMatrix.width
-            val height = bitMatrix.height
-            val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.RGB_565)
-            for (x in 0 until width) {
-                for (y in 0 until height) {
-                    bitmap.setPixel(x, y, if (bitMatrix[x, y]) Color.BLACK else Color.WHITE)
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        setContentView(R.layout.activity_qr_scanner)
+
+        etQrPayload = findViewById(R.id.etQrPayload)
+        btnOpenCameraScanner = findViewById(R.id.btnOpenCameraScanner)
+        btnVerifyQr = findViewById(R.id.btnVerifyQr)
+        cardVerifiedStudent = findViewById(R.id.cardVerifiedStudent)
+        ivVerifiedPhoto = findViewById(R.id.ivVerifiedPhoto)
+        tvVerifiedName = findViewById(R.id.tvVerifiedName)
+        tvVerifiedBelt = findViewById(R.id.tvVerifiedBelt)
+        tvVerifiedStatus = findViewById(R.id.tvVerifiedStatus)
+        tvScanWarning = findViewById(R.id.tvScanWarning)
+        btnMarkPresentQr = findViewById(R.id.btnMarkPresentQr)
+
+        btnOpenCameraScanner.setOnClickListener {
+            launchExternalScanIntent()
+        }
+
+        btnVerifyQr.setOnClickListener {
+            verifyQrCode(etQrPayload.text.toString())
+        }
+
+        btnMarkPresentQr.setOnClickListener {
+            markVerifiedStudentPresent()
+        }
+    }
+
+    private fun launchExternalScanIntent() {
+        val scanIntent = Intent("com.google.zxing.client.android.SCAN").apply {
+            putExtra("SCAN_MODE", "QR_CODE_MODE")
+        }
+        if (scanIntent.resolveActivity(packageManager) != null) {
+            externalScannerLauncher.launch(scanIntent)
+        } else {
+            Toast.makeText(
+                this,
+                "Paste or enter QR code payload below to verify.",
+                Toast.LENGTH_SHORT
+            ).show()
+        }
+    }
+
+    private fun verifyQrCode(rawText: String) {
+        val clean = rawText.trim()
+        if (clean.isEmpty()) {
+            Toast.makeText(this, "Enter or scan a QR code first.", Toast.LENGTH_SHORT).show()
+            return
+        }
+
+        btnVerifyQr.isEnabled = false
+        QrScannerRepository.verifyStudentPass(
+            rawQrText = clean,
+            onVerified = { student, warning ->
+                btnVerifyQr.isEnabled = true
+                currentVerifiedStudent = student
+                cardVerifiedStudent.visibility = View.VISIBLE
+
+                tvVerifiedName.text = student.studentName
+                tvVerifiedBelt.text = student.beltRank
+                tvVerifiedStatus.text = "VERIFIED • ${student.status.uppercase()}"
+
+                val bitmap = StudentImageHelper.decodeBase64ToBitmap(student.photoBase64)
+                if (bitmap != null) {
+                    ivVerifiedPhoto.setImageBitmap(bitmap)
+                } else {
+                    ivVerifiedPhoto.setImageResource(android.R.drawable.ic_menu_myplaces)
                 }
+
+                if (!warning.isNullOrBlank()) {
+                    tvScanWarning.text = warning
+                    tvScanWarning.visibility = View.VISIBLE
+                } else {
+                    tvScanWarning.visibility = View.GONE
+                }
+            },
+            onError = { err ->
+                btnVerifyQr.isEnabled = true
+                currentVerifiedStudent = null
+                cardVerifiedStudent.visibility = View.GONE
+                Toast.makeText(this, err, Toast.LENGTH_SHORT).show()
             }
-            bitmap
-        } catch (_: Exception) {
-            null
-        }
+        )
     }
-}
 
-object QrIdCardRepository {
+    private fun markVerifiedStudentPresent() {
+        val student = currentVerifiedStudent ?: return
+        val today = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Date())
 
-    private fun currentOwnerUid(): String? {
-        return FirebaseAuth.getInstance().currentUser?.uid
-    }
-
-    fun findStudentForCard(
-        queryText: String,
-        db: FirebaseFirestore = FirebaseFirestore.getInstance(),
-        academyUid: String? = currentOwnerUid(),
-        onResult: (StudentIdCardData) -> Unit,
-        onError: (String) -> Unit
-    ) {
-        val uid = academyUid
-        if (uid.isNullOrBlank()) {
-            onError("Academy session not found.")
-            return
-        }
-
-        val cleanQuery = queryText.trim()
-        if (cleanQuery.isEmpty()) {
-            onError("Please enter student name or ID.")
-            return
-        }
-
-        val academyRef = db.collection("academies").document(uid)
-        academyRef.get()
-            .addOnSuccessListener { academyDoc ->
-                val academyName = academyDoc.getString("name")
-                    ?: academyDoc.getString("academyName")
-                    ?: "UNIVERSAL WARRIOR ACADEMY"
-                val academyLogo = academyDoc.getString("logoBase64")
-                    ?: academyDoc.getString("academyLogoBase64")
-                    ?: ""
-
-                academyRef.collection("students")
-                    .get()
-                    .addOnSuccessListener { snapshot ->
-                        val matchedDoc = snapshot.documents.firstOrNull { doc ->
-                            val idMatch = doc.id.equals(cleanQuery, ignoreCase = true)
-                            val name = doc.getString("name") ?: ""
-                            val nameMatch = name.equals(cleanQuery, ignoreCase = true) ||
-                                name.contains(cleanQuery, ignoreCase = true)
-                            idMatch || nameMatch
-                        }
-
-                        if (matchedDoc == null) {
-                            onError("No student found matching \"$cleanQuery\".")
-                        } else {
-                            onResult(
-                                StudentIdCardData(
-                                    academyUid = uid,
-                                    academyName = academyName,
-                                    academyLogoBase64 = matchedDoc.getString("academyLogoBase64")
-                                        ?.ifBlank { academyLogo } ?: academyLogo,
-                                    studentId = matchedDoc.id,
-                                    studentName = matchedDoc.getString("name") ?: cleanQuery,
-                                    beltRank = matchedDoc.getString("beltRank") ?: "White Belt",
-                                    phone = matchedDoc.getString("phone") ?: "",
-                                    status = matchedDoc.getString("status") ?: "ACTIVE",
-                                    photoBase64 = matchedDoc.getString("photoBase64") ?: ""
-                                )
-                            )
-                        }
-                    }
-                    .addOnFailureListener { e ->
-                        onError(e.message ?: "Failed to search student.")
-                    }
+        btnMarkPresentQr.isEnabled = false
+        QrScannerRepository.markPresentFromQr(
+            student = student,
+            date = today,
+            onSuccess = {
+                btnMarkPresentQr.isEnabled = true
+                Toast.makeText(
+                    this,
+                    "${student.studentName} marked PRESENT ($today)",
+                    Toast.LENGTH_SHORT
+                ).show()
+            },
+            onError = { err ->
+                btnMarkPresentQr.isEnabled = true
+                Toast.makeText(this, err, Toast.LENGTH_SHORT).show()
             }
-            .addOnFailureListener { e ->
-                onError(e.message ?: "Failed to load academy details.")
-            }
+        )
     }
 }
