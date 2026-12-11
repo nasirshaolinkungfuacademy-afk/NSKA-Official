@@ -26,8 +26,50 @@
             </intent-filter>
         </activity>
 
-        <activity android:name=".MainActivity" android:exported="false" />
-        <activity android:name=".LoginActivity" android:exported="false" />
-        <activity android:name=".CreateAccountActivity" android:exported="false" />
-        <activity android:name=".StudentsActivity" android:exported="false
-            
+        <activity
+            android:name=".MainActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".LoginActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".CreateAccountActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".StudentsActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".AddStudentActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".ViewStudentsActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".AttendanceActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".FeeActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".QRScannerActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".EquipmentActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".StudentCardActivity"
+            android:exported="false" />
+
+    </application>
+
+</manifest>
