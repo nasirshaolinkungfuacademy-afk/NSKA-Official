@@ -12,19 +12,34 @@ import com.nska.app.databinding.ActivityMainBinding
 class MainActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityMainBinding
-    private lateinit var auth: FirebaseAuth
-    private lateinit var db: FirebaseFirestore
+    private var auth: FirebaseAuth? = null
+    private var db: FirebaseFirestore? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        binding = ActivityMainBinding.inflate(layoutInflater)
-        setContentView(binding.root)
+        try {
+            binding = ActivityMainBinding.inflate(layoutInflater)
+            setContentView(binding.root)
+        } catch (e: Exception) {
+            Toast.makeText(this, "Dashboard layout error: ${e.localizedMessage}", Toast.LENGTH_LONG).show()
+            finish()
+            return
+        }
 
-        auth = FirebaseAuth.getInstance()
-        db = FirebaseFirestore.getInstance()
-        DataHelper.ensureCurrentOwner()
+        try {
+            auth = FirebaseAuth.getInstance()
+            db = FirebaseFirestore.getInstance()
+        } catch (e: Exception) {
+            Toast.makeText(this, "Firebase error: ${e.localizedMessage}", Toast.LENGTH_LONG).show()
+        }
 
-        val currentUser = auth.currentUser
+        try {
+            DataHelper.ensureCurrentOwner()
+        } catch (e: Exception) {
+            Toast.makeText(this, "Data init warning: ${e.localizedMessage}", Toast.LENGTH_LONG).show()
+        }
+
+        val currentUser = auth?.currentUser
         val displayName = currentUser?.displayName?.takeIf { it.isNotBlank() }
             ?: currentUser?.email
             ?: "Academy Member"
@@ -71,8 +86,11 @@ class MainActivity : AppCompatActivity() {
 
         binding.btnLogout.setOnClickListener {
             clearCachedAcademySession()
-            DataHelper.resetOwnerTracking()
-            auth.signOut()
+            try {
+                DataHelper.resetOwnerTracking()
+            } catch (_: Exception) {
+            }
+            auth?.signOut()
             try {
                 val intent = Intent(this, LoginActivity::class.java).apply {
                     flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
@@ -87,17 +105,35 @@ class MainActivity : AppCompatActivity() {
 
     override fun onStart() {
         super.onStart()
-        if (auth.currentUser == null) {
-            DataHelper.resetOwnerTracking()
-            startActivity(Intent(this, LoginActivity::class.java))
-            finish()
+        val firebaseAuth = auth ?: run {
+            try {
+                FirebaseAuth.getInstance().also { auth = it }
+            } catch (_: Exception) {
+                null
+            }
+        }
+
+        if (firebaseAuth?.currentUser == null) {
+            try {
+                DataHelper.resetOwnerTracking()
+            } catch (_: Exception) {
+            }
+            try {
+                startActivity(Intent(this, LoginActivity::class.java))
+                finish()
+            } catch (_: Exception) {
+            }
         } else {
-            DataHelper.ensureCurrentOwner()
+            try {
+                DataHelper.ensureCurrentOwner()
+            } catch (_: Exception) {
+            }
         }
     }
 
     private fun refreshAcademyNameFromFirestore(uid: String) {
-        db.collection("users")
+        val firestore = db ?: return
+        firestore.collection("users")
             .document(uid)
             .get()
             .addOnSuccessListener { doc ->
@@ -107,7 +143,7 @@ class MainActivity : AppCompatActivity() {
                     cacheAcademyName(nameFromUsers)
                     binding.tvAcademyName.text = nameFromUsers
                 } else {
-                    db.collection("academies")
+                    firestore.collection("academies")
                         .document(uid)
                         .get()
                         .addOnSuccessListener { academyDoc ->
