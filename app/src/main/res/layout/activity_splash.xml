@@ -2,7 +2,7 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#121212"
+    android:background="@android:color/transparent"
     android:gravity="center"
     android:orientation="vertical"
     android:padding="24dp">
@@ -10,32 +10,36 @@
     <ImageView
         android:layout_width="160dp"
         android:layout_height="160dp"
-        android:contentDescription="NSKA Logo"
+        android:contentDescription="Universal Warrior Logo"
         android:src="@drawable/app_logo" />
 
     <TextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginTop="20dp"
-        android:text="NASIR SHAOLIN"
+        android:gravity="center"
+        android:text="UNIVERSAL WARRIOR"
         android:textColor="#E53935"
-        android:textSize="30sp"
+        android:textSize="28sp"
         android:textStyle="bold" />
 
     <TextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="KUNG FU ACADEMY"
+        android:layout_marginTop="6dp"
+        android:gravity="center"
+        android:text="GLOBAL ACADEMY PORTAL"
         android:textColor="#FFFFFF"
-        android:textSize="16sp"
+        android:textSize="15sp"
         android:textStyle="bold" />
 
     <TextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginTop="40dp"
+        android:gravity="center"
         android:text="DISCIPLINE • POWER • RESPECT"
-        android:textColor="#B0B0B0"
+        android:textColor="#B8B8B8"
         android:textSize="12sp" />
 
 </LinearLayout>
