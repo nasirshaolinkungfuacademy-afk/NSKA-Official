@@ -3,7 +3,7 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#121212"
+    android:background="@android:color/transparent"
     android:fillViewport="true">
 
     <LinearLayout
@@ -16,10 +16,10 @@
         <com.google.android.material.card.MaterialCardView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            app:cardBackgroundColor="#1E1E1E"
+            app:cardBackgroundColor="@color/nska_surface_card"
             app:cardCornerRadius="16dp"
             app:cardElevation="4dp"
-            app:strokeColor="#C62828"
+            app:strokeColor="@color/nska_crimson"
             app:strokeWidth="1dp">
 
             <LinearLayout
@@ -31,26 +31,28 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="NSKA DASHBOARD"
-                    android:textColor="#E53935"
+                    android:text="UNIVERSAL WARRIOR"
+                    android:textColor="@color/nska_crimson_bright"
                     android:textSize="22sp"
                     android:textStyle="bold" />
 
                 <TextView
+                    android:id="@+id/tvAcademyName"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
-                    android:text="Nasir Shaolin Kung Fu Academy"
-                    android:textColor="#FFFFFF"
-                    android:textSize="14sp" />
+                    android:text="Universal Warrior Academy"
+                    android:textColor="@color/nska_text_primary"
+                    android:textSize="15sp"
+                    android:textStyle="bold" />
 
                 <TextView
                     android:id="@+id/tvWelcomeUser"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="8dp"
-                    android:text="Welcome, Sifu"
-                    android:textColor="#B0B0B0"
+                    android:text="Welcome"
+                    android:textColor="@color/nska_text_secondary"
                     android:textSize="13sp" />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
@@ -61,7 +63,7 @@
             android:layout_marginTop="20dp"
             android:layout_marginBottom="10dp"
             android:text="ACADEMY MODULES"
-            android:textColor="#B0B0B0"
+            android:textColor="@color/nska_text_secondary"
             android:textSize="12sp"
             android:textStyle="bold" />
 
@@ -73,33 +75,29 @@
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnAdd"
+                style="@style/Widget.NSKA.Button.Secondary"
                 android:layout_width="0dp"
                 android:layout_height="76dp"
                 android:layout_marginEnd="6dp"
                 android:layout_weight="1"
                 android:text="ADD STUDENT"
-                android:textColor="#FFFFFF"
+                android:textColor="@color/nska_text_primary"
                 android:textSize="13sp"
-                android:textStyle="bold"
-                app:backgroundTint="#1E1E1E"
-                app:cornerRadius="12dp"
-                app:strokeColor="#2C2C2C"
-                app:strokeWidth="1dp" />
+                app:backgroundTint="@color/nska_surface_card"
+                app:strokeColor="@color/nska_border_subtle" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnView"
+                style="@style/Widget.NSKA.Button.Secondary"
                 android:layout_width="0dp"
                 android:layout_height="76dp"
                 android:layout_marginStart="6dp"
                 android:layout_weight="1"
                 android:text="VIEW STUDENTS"
-                android:textColor="#FFFFFF"
+                android:textColor="@color/nska_text_primary"
                 android:textSize="13sp"
-                android:textStyle="bold"
-                app:backgroundTint="#1E1E1E"
-                app:cornerRadius="12dp"
-                app:strokeColor="#2C2C2C"
-                app:strokeWidth="1dp" />
+                app:backgroundTint="@color/nska_surface_card"
+                app:strokeColor="@color/nska_border_subtle" />
         </LinearLayout>
 
         <!-- Row 2: Attendance & Fee -->
@@ -111,33 +109,29 @@
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnAttendance"
+                style="@style/Widget.NSKA.Button.Secondary"
                 android:layout_width="0dp"
                 android:layout_height="76dp"
                 android:layout_marginEnd="6dp"
                 android:layout_weight="1"
                 android:text="ATTENDANCE"
-                android:textColor="#FFFFFF"
+                android:textColor="@color/nska_text_primary"
                 android:textSize="13sp"
-                android:textStyle="bold"
-                app:backgroundTint="#1E1E1E"
-                app:cornerRadius="12dp"
-                app:strokeColor="#2C2C2C"
-                app:strokeWidth="1dp" />
+                app:backgroundTint="@color/nska_surface_card"
+                app:strokeColor="@color/nska_border_subtle" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnFee"
+                style="@style/Widget.NSKA.Button.Secondary"
                 android:layout_width="0dp"
                 android:layout_height="76dp"
                 android:layout_marginStart="6dp"
                 android:layout_weight="1"
                 android:text="FEES"
-                android:textColor="#FFFFFF"
+                android:textColor="@color/nska_text_primary"
                 android:textSize="13sp"
-                android:textStyle="bold"
-                app:backgroundTint="#1E1E1E"
-                app:cornerRadius="12dp"
-                app:strokeColor="#2C2C2C"
-                app:strokeWidth="1dp" />
+                app:backgroundTint="@color/nska_surface_card"
+                app:strokeColor="@color/nska_border_subtle" />
         </LinearLayout>
 
         <!-- Row 3: Equipment & Student Card -->
@@ -149,59 +143,48 @@
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnEquipment"
+                style="@style/Widget.NSKA.Button.Secondary"
                 android:layout_width="0dp"
                 android:layout_height="76dp"
                 android:layout_marginEnd="6dp"
                 android:layout_weight="1"
                 android:text="EQUIPMENT"
-                android:textColor="#FFFFFF"
+                android:textColor="@color/nska_text_primary"
                 android:textSize="13sp"
-                android:textStyle="bold"
-                app:backgroundTint="#1E1E1E"
-                app:cornerRadius="12dp"
-                app:strokeColor="#2C2C2C"
-                app:strokeWidth="1dp" />
+                app:backgroundTint="@color/nska_surface_card"
+                app:strokeColor="@color/nska_border_subtle" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnStudentCard"
+                style="@style/Widget.NSKA.Button.Secondary"
                 android:layout_width="0dp"
                 android:layout_height="76dp"
                 android:layout_marginStart="6dp"
                 android:layout_weight="1"
                 android:text="STUDENT CARD"
-                android:textColor="#FFFFFF"
+                android:textColor="@color/nska_text_primary"
                 android:textSize="13sp"
-                android:textStyle="bold"
-                app:backgroundTint="#1E1E1E"
-                app:cornerRadius="12dp"
-                app:strokeColor="#2C2C2C"
-                app:strokeWidth="1dp" />
+                app:backgroundTint="@color/nska_surface_card"
+                app:strokeColor="@color/nska_border_subtle" />
         </LinearLayout>
 
         <!-- QR Scanner Button -->
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnQrScanner"
+            style="@style/Widget.NSKA.Button.Primary"
             android:layout_width="match_parent"
             android:layout_height="54dp"
             android:layout_marginTop="14dp"
-            android:text="QR SCANNER"
-            android:textColor="#FFFFFF"
-            android:textStyle="bold"
-            app:backgroundTint="#C62828"
-            app:cornerRadius="12dp" />
+            android:text="QR SCANNER" />
 
         <!-- Logout Button -->
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnLogout"
-            style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+            style="@style/Widget.NSKA.Button.Secondary"
             android:layout_width="match_parent"
             android:layout_height="50dp"
             android:layout_marginTop="14dp"
-            android:text="LOGOUT"
-            android:textColor="#E53935"
-            android:textStyle="bold"
-            app:cornerRadius="12dp"
-            app:strokeColor="#E53935" />
+            android:text="LOGOUT" />
 
     </LinearLayout>
 </ScrollView>
