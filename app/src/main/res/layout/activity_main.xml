@@ -68,5 +68,101 @@
         <com.google.android.material.card.MaterialCardView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="16dp
-            
+            android:layout_marginTop="16dp"
+            app:cardBackgroundColor="@color/nska_surface_card"
+            app:cardCornerRadius="16dp"
+            app:cardElevation="4dp"
+            app:strokeColor="@color/nska_border_subtle"
+            app:strokeWidth="1dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="16dp">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="ACADEMY MODULES"
+                    android:textColor="@color/nska_crimson_bright"
+                    android:textSize="15sp"
+                    android:textStyle="bold" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnAcademyProfile"
+                    style="@style/Widget.NSKA.Button.Secondary"
+                    android:layout_width="match_parent"
+                    android:layout_height="50dp"
+                    android:layout_marginTop="12dp"
+                    android:text="ACADEMY PROFILE &amp; LOGO" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnStudentsList"
+                    style="@style/Widget.NSKA.Button.Primary"
+                    android:layout_width="match_parent"
+                    android:layout_height="50dp"
+                    android:layout_marginTop="10dp"
+                    android:text="STUDENTS LIST" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnStudentCard"
+                    style="@style/Widget.NSKA.Button.Secondary"
+                    android:layout_width="match_parent"
+                    android:layout_height="50dp"
+                    android:layout_marginTop="10dp"
+                    android:text="STUDENT QR ID CARD" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnQrScanner"
+                    style="@style/Widget.NSKA.Button.Primary"
+                    android:layout_width="match_parent"
+                    android:layout_height="50dp"
+                    android:layout_marginTop="10dp"
+                    android:text="QR SCANNER &amp; CHECK-IN" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnAttendance"
+                    style="@style/Widget.NSKA.Button.Secondary"
+                    android:layout_width="match_parent"
+                    android:layout_height="50dp"
+                    android:layout_marginTop="10dp"
+                    android:text="ATTENDANCE" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnFees"
+                    style="@style/Widget.NSKA.Button.Secondary"
+                    android:layout_width="match_parent"
+                    android:layout_height="50dp"
+                    android:layout_marginTop="10dp"
+                    android:text="FEES MANAGEMENT" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnStudentProgress"
+                    style="@style/Widget.NSKA.Button.Secondary"
+                    android:layout_width="match_parent"
+                    android:layout_height="50dp"
+                    android:layout_marginTop="10dp"
+                    android:text="STUDENT PROGRESS" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnAcademyUpdates"
+                    style="@style/Widget.NSKA.Button.Secondary"
+                    android:layout_width="match_parent"
+                    android:layout_height="50dp"
+                    android:layout_marginTop="10dp"
+                    android:text="ACADEMY UPDATES" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <!-- Sign Out Action -->
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnLogout"
+            style="@style/Widget.NSKA.Button.Secondary"
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:layout_marginTop="16dp"
+            android:text="SIGN OUT" />
+
+    </LinearLayout>
+</ScrollView>
