@@ -4,14 +4,16 @@ import android.content.ContentValues
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
+import com.google.firebase.auth.FirebaseAuth
 
-class DBHelper(context: Context) : SQLiteOpenHelper(context, "NSKA.db", null, 1) {
+class DBHelper(context: Context) : SQLiteOpenHelper(context, "NSKA.db", null, 2) {
 
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL(
             """
             CREATE TABLE students(
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
+                owner_uid TEXT NOT NULL DEFAULT '',
                 name TEXT,
                 phone TEXT,
                 belt TEXT,
@@ -24,6 +26,7 @@ class DBHelper(context: Context) : SQLiteOpenHelper(context, "NSKA.db", null, 1)
             """
             CREATE TABLE fees(
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
+                owner_uid TEXT NOT NULL DEFAULT '',
                 name TEXT,
                 amount TEXT,
                 date TEXT
@@ -34,6 +37,7 @@ class DBHelper(context: Context) : SQLiteOpenHelper(context, "NSKA.db", null, 1)
             """
             CREATE TABLE attendance(
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
+                owner_uid TEXT NOT NULL DEFAULT '',
                 name TEXT,
                 date TEXT,
                 status TEXT
@@ -44,6 +48,7 @@ class DBHelper(context: Context) : SQLiteOpenHelper(context, "NSKA.db", null, 1)
             """
             CREATE TABLE equipment(
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
+                owner_uid TEXT NOT NULL DEFAULT '',
                 name TEXT,
                 qty TEXT
             )
@@ -59,9 +64,14 @@ class DBHelper(context: Context) : SQLiteOpenHelper(context, "NSKA.db", null, 1)
         onCreate(db)
     }
 
+    private fun currentOwnerUid(): String {
+        return FirebaseAuth.getInstance().currentUser?.uid ?: "guest"
+    }
+
     fun addStudent(name: String, phone: String, belt: String, fee: String, date: String): Boolean {
         val db = writableDatabase
         val values = ContentValues().apply {
+            put("owner_uid", currentOwnerUid())
             put("name", name)
             put("phone", phone)
             put("belt", belt)
@@ -74,7 +84,10 @@ class DBHelper(context: Context) : SQLiteOpenHelper(context, "NSKA.db", null, 1)
     fun getStudents(): ArrayList<String> {
         val list = ArrayList<String>()
         val db = readableDatabase
-        db.rawQuery("SELECT name, belt, fee FROM students ORDER BY id DESC", null).use { c ->
+        db.rawQuery(
+            "SELECT name, belt, fee FROM students WHERE owner_uid = ? ORDER BY id DESC",
+            arrayOf(currentOwnerUid())
+        ).use { c ->
             val nameIdx = c.getColumnIndexOrThrow("name")
             val beltIdx = c.getColumnIndexOrThrow("belt")
             val feeIdx = c.getColumnIndexOrThrow("fee")
@@ -88,6 +101,7 @@ class DBHelper(context: Context) : SQLiteOpenHelper(context, "NSKA.db", null, 1)
     fun addFee(name: String, amount: String, date: String): Boolean {
         val db = writableDatabase
         val values = ContentValues().apply {
+            put("owner_uid", currentOwnerUid())
             put("name", name)
             put("amount", amount)
             put("date", date)
@@ -98,12 +112,15 @@ class DBHelper(context: Context) : SQLiteOpenHelper(context, "NSKA.db", null, 1)
     fun getFees(): ArrayList<String> {
         val list = ArrayList<String>()
         val db = readableDatabase
-        db.rawQuery("SELECT name, amount, date FROM fees ORDER BY id DESC", null).use { c ->
+        db.rawQuery(
+            "SELECT name, amount, date FROM fees WHERE owner_uid = ? ORDER BY id DESC",
+            arrayOf(currentOwnerUid())
+        ).use { c ->
             val nameIdx = c.getColumnIndexOrThrow("name")
             val amountIdx = c.getColumnIndexOrThrow("amount")
             val dateIdx = c.getColumnIndexOrThrow("date")
             while (c.moveToNext()) {
-                list.add("${c.getString(nameIdx)} | Rs ${c.getString(amountIdx)} | ${c.getString(dateIdx)}")
+                list.add("${c.getString(nameIdx)} | ${c.getString(amountIdx)} | ${c.getString(dateIdx)}")
             }
         }
         return list
@@ -112,6 +129,7 @@ class DBHelper(context: Context) : SQLiteOpenHelper(context, "NSKA.db", null, 1)
     fun addAttendance(name: String, date: String, status: String): Boolean {
         val db = writableDatabase
         val values = ContentValues().apply {
+            put("owner_uid", currentOwnerUid())
             put("name", name)
             put("date", date)
             put("status", status)
@@ -122,7 +140,10 @@ class DBHelper(context: Context) : SQLiteOpenHelper(context, "NSKA.db", null, 1)
     fun getAttendance(): ArrayList<String> {
         val list = ArrayList<String>()
         val db = readableDatabase
-        db.rawQuery("SELECT name, date, status FROM attendance ORDER BY id DESC", null).use { c ->
+        db.rawQuery(
+            "SELECT name, date, status FROM attendance WHERE owner_uid = ? ORDER BY id DESC",
+            arrayOf(currentOwnerUid())
+        ).use { c ->
             val nameIdx = c.getColumnIndexOrThrow("name")
             val dateIdx = c.getColumnIndexOrThrow("date")
             val statusIdx = c.getColumnIndexOrThrow("status")
@@ -136,6 +157,7 @@ class DBHelper(context: Context) : SQLiteOpenHelper(context, "NSKA.db", null, 1)
     fun addEquipment(name: String, qty: String): Boolean {
         val db = writableDatabase
         val values = ContentValues().apply {
+            put("owner_uid", currentOwnerUid())
             put("name", name)
             put("qty", qty)
         }
@@ -145,7 +167,10 @@ class DBHelper(context: Context) : SQLiteOpenHelper(context, "NSKA.db", null, 1)
     fun getEquipment(): ArrayList<String> {
         val list = ArrayList<String>()
         val db = readableDatabase
-        db.rawQuery("SELECT name, qty FROM equipment ORDER BY id DESC", null).use { c ->
+        db.rawQuery(
+            "SELECT name, qty FROM equipment WHERE owner_uid = ? ORDER BY id DESC",
+            arrayOf(currentOwnerUid())
+        ).use { c ->
             val nameIdx = c.getColumnIndexOrThrow("name")
             val qtyIdx = c.getColumnIndexOrThrow("qty")
             while (c.moveToNext()) {
