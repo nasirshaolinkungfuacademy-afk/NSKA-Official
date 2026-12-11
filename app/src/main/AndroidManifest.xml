@@ -39,6 +39,10 @@
             android:exported="false" />
 
         <activity
+            android:name=".UpdatesActivity"
+            android:exported="false" />
+
+        <activity
             android:name=".StudentsActivity"
             android:exported="false" />
 
