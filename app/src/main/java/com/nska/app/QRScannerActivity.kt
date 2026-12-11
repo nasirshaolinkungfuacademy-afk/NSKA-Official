@@ -14,7 +14,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-class QrScannerActivity : AppCompatActivity() {
+class QRScannerActivity : AppCompatActivity() {
 
     private lateinit var etQrPayload: EditText
     private lateinit var btnOpenCameraScanner: Button
@@ -136,7 +136,7 @@ class QrScannerActivity : AppCompatActivity() {
         QrScannerRepository.markPresentFromQr(
             student = student,
             date = today,
-            onSuccess = {
+            onSuccess = { _ ->
                 btnMarkPresentQr.isEnabled = true
                 Toast.makeText(
                     this,
