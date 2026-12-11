@@ -3,7 +3,7 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/nska_bg_dark"
+    android:background="@android:color/transparent"
     android:orientation="vertical"
     android:padding="16dp">
 
@@ -32,10 +32,11 @@
                 android:textStyle="bold" />
 
             <TextView
+                android:id="@+id/tvFeeAcademySub"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
-                android:text="Nasir Shaolin Kung Fu Academy"
+                android:text="Universal Warrior Academy"
                 android:textColor="@color/nska_text_secondary"
                 android:textSize="13sp" />
 
@@ -89,7 +90,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"
-                android:hint="Fee Amount (PKR)">
+                android:hint="Fee Amount">
 
                 <com.google.android.material.textfield.TextInputEditText
                     android:id="@+id/etFeeAmount"
@@ -109,14 +110,11 @@
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnSendReminder"
-                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                style="@style/Widget.NSKA.Button.Secondary"
                 android:layout_width="match_parent"
                 android:layout_height="48dp"
                 android:layout_marginTop="8dp"
-                android:text="SEND FEE REMINDER"
-                android:textColor="@color/nska_crimson_bright"
-                app:cornerRadius="10dp"
-                app:strokeColor="@color/nska_crimson" />
+                android:text="SEND FEE REMINDER" />
         </LinearLayout>
     </com.google.android.material.card.MaterialCardView>
 
