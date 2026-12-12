@@ -41,7 +41,7 @@ class SupportSettingsActivity : AppCompatActivity() {
 
         val layoutId = resources.getIdentifier("activity_support_settings", "layout", packageName)
         if (layoutId == 0) {
-            Toast.makeText(this, "activity_support_settings.xml missing", Toast.LENGTH_LONG).show()
+            Toast.makeText(this, "activity_support_settings.xml is missing", Toast.LENGTH_LONG).show()
             finish()
             return
         }
@@ -90,13 +90,13 @@ class SupportSettingsActivity : AppCompatActivity() {
         etMessage?.error = null
 
         if (subject.isEmpty()) {
-            etSubject?.error = "Subject darj karein"
+            etSubject?.error = "Please enter a subject"
             etSubject?.requestFocus()
             return
         }
 
         if (message.length < 10) {
-            etMessage?.error = "Tafseel kam az kam 10 haroof ki likhein"
+            etMessage?.error = "Please enter details of at least 10 characters"
             etMessage?.requestFocus()
             return
         }
@@ -142,7 +142,7 @@ class SupportSettingsActivity : AppCompatActivity() {
                 etSubject?.text?.clear()
                 etMessage?.text?.clear()
                 tvRecentComplaintStatus?.text = "Last Ticket: $category — Submitted (#${docRef.id.take(6)})"
-                Toast.makeText(this, "Aapki complain / request submit ho gayi hai.", Toast.LENGTH_LONG).show()
+                Toast.makeText(this, "Your complaint or request has been submitted.", Toast.LENGTH_LONG).show()
             }
             .addOnFailureListener { e ->
                 if (isFinishing || isDestroyed) return@addOnFailureListener
@@ -150,7 +150,7 @@ class SupportSettingsActivity : AppCompatActivity() {
                 btnSubmitComplaint?.text = "SUBMIT COMPLAINT"
                 Toast.makeText(
                     this,
-                    e.localizedMessage ?: "Complaint submit nahi ho saki.",
+                    e.localizedMessage ?: "Failed to submit complaint.",
                     Toast.LENGTH_LONG
                 ).show()
             }
