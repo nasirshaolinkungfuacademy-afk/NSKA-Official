@@ -509,7 +509,7 @@ class AddStudentActivity : AppCompatActivity() {
                     }
                     val batch = db.batch()
                     for (document in snap.documents) {
-                        batch.delete(doc                    }
+                        batch.delete(document.reference    }
                     batch.commit()
                         .addOnSuccessListener { onDeletedSuccess() }
                         .addOnFailureListener(onDeleteFailure)
