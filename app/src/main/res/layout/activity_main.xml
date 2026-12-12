@@ -48,7 +48,7 @@
                         android:id="@+id/tvDashboardAcademyName"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="UNIVERSAL WARRIOR ACADEMY"
+                        android:text="NASIR SHAOLIN KUNG FU ACADEMY"
                         android:textColor="@color/nska_crimson_bright"
                         android:textSize="17sp"
                         android:textStyle="bold" />
@@ -152,6 +152,22 @@
                     android:layout_height="50dp"
                     android:layout_marginTop="10dp"
                     android:text="ACADEMY UPDATES" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnComplaintsInbox"
+                    style="@style/Widget.NSKA.Button.Secondary"
+                    android:layout_width="match_parent"
+                    android:layout_height="50dp"
+                    android:layout_marginTop="10dp"
+                    android:text="COMPLAINTS INBOX" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnSupport"
+                    style="@style/Widget.NSKA.Button.Secondary"
+                    android:layout_width="match_parent"
+                    android:layout_height="50dp"
+                    android:layout_marginTop="10dp"
+                    android:text="SUPPORT" />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
