@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@android:color/transparent"
+    android:orientation="vertical"
+    android:padding="16dp">
+
+    <TextView
+        android:id="@+id/tvComplaintsHeader"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="COMPLAINTS INBOX"
+        android:textColor="@color/nska_crimson_bright"
+        android:textSize="18sp"
+        android:textStyle="bold" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="10dp"
+        android:orientation="horizontal">
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnFilterAll"
+            style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+            android:layout_width="0dp"
+            android:layout_height="40dp"
+            android:layout_weight="1"
+            android:text="ALL"
+            android:textColor="@color/nska_text_primary"
+            android:textSize="12sp"
+            app:strokeColor="@color/nska_crimson" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnFilterOpen"
+            style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+            android:layout_width="0dp"
+            android:layout_height="40dp"
+            android:layout_marginStart="8dp"
+            android:layout_weight="1"
+            android:text="OPEN"
+            android:textColor="@color/nska_text_primary"
+            android:textSize="12sp"
+            app:strokeColor="@color/nska_crimson" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnFilterResolved"
+            style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+            android:layout_width="0dp"
+            android:layout_height="40dp"
+            android:layout_marginStart="8dp"
+            android:layout_weight="1"
+            android:text="RESOLVED"
+            android:textColor="@color/nska_text_primary"
+            android:textSize="12sp"
+            app:strokeColor="@color/nska_crimson" />
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/tvComplaintsEmpty"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="24dp"
+        android:gravity="center"
+        android:text="No complaints found."
+        android:textColor="@color/nska_text_secondary"
+        android:textSize="14sp"
+        android:visibility="gone" />
+
+    <androidx.recyclerview.widget.RecyclerView
+        android:id="@+id/rvComplaints"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_marginTop="12dp"
+        android:layout_weight="1" />
+
+</LinearLayout>
