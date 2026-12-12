@@ -83,6 +83,7 @@ class AttendanceActivity : AppCompatActivity() {
             status = status,
             note = note,
             onSuccess = { _ ->
+                if (isFinishing || isDestroyed) return@saveAttendance
                 btnSaveAttendance.isEnabled = true
                 etStudentId.text.clear()
                 etStudentName.text.clear()
@@ -91,6 +92,7 @@ class AttendanceActivity : AppCompatActivity() {
                 loadAttendanceForDate()
             },
             onError = { err ->
+                if (isFinishing || isDestroyed) return@saveAttendance
                 btnSaveAttendance.isEnabled = true
                 Toast.makeText(this, err, Toast.LENGTH_SHORT).show()
             }
@@ -107,6 +109,7 @@ class AttendanceActivity : AppCompatActivity() {
         AttendanceRepository.fetchAttendanceByDate(
             date = date,
             onResult = { list ->
+                if (isFinishing || isDestroyed) return@fetchAttendanceByDate
                 records.clear()
                 records.addAll(list)
                 adapter.notifyDataSetChanged()
@@ -114,6 +117,7 @@ class AttendanceActivity : AppCompatActivity() {
                 rvAttendanceList.visibility = if (records.isEmpty()) View.GONE else View.VISIBLE
             },
             onError = { err ->
+                if (isFinishing || isDestroyed) return@fetchAttendanceByDate
                 Toast.makeText(this, err, Toast.LENGTH_SHORT).show()
             }
         )
