@@ -2,7 +2,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
-    <!-- Camera & Internet permissions for QR scanning and Firestore sync -->
+    <!-- Camera & Internet permissions for QR scanning, WhatsApp/Gmail & Firestore sync -->
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-permission android:name="android.permission.INTERNET" />
 
@@ -22,9 +22,9 @@
         android:theme="@style/Theme.NSKA"
         tools:targetApi="31">
 
-        <!-- Launcher Entry -->
+        <!-- Launcher Entry: Role Selection -->
         <activity
-            android:name=".MainActivity"
+            android:name=".ui.RoleSelectionActivity"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -32,78 +32,86 @@
             </intent-filter>
         </activity>
 
-        <!-- Login & Account Creation -->
+        <!-- Portal Login & Academy/Branch Registration -->
         <activity
-            android:name=".LoginActivity"
+            android:name=".ui.PortalLoginActivity"
             android:exported="false" />
 
         <activity
-            android:name=".CreateAccountActivity"
+            android:name=".ui.RegisterBranchActivity"
             android:exported="false" />
 
         <!-- Role Dashboards -->
         <activity
-            android:name=".AcademyDashboardActivity"
+            android:name=".ui.AcademyDashboardActivity"
             android:exported="false" />
 
         <activity
-            android:name=".StudentDashboardActivity"
-            android:exported="false" />
-
-        <!-- Student Management -->
-        <activity
-            android:name=".AddStudentActivity"
+            android:name=".ui.CoachDashboardActivity"
             android:exported="false" />
 
         <activity
-            android:name=".StudentsListActivity"
+            android:name=".ui.StudentDashboardActivity"
+            android:exported="false" />
+
+        <!-- Student Directory & Attendance -->
+        <activity
+            android:name=".ui.StudentDirectoryActivity"
             android:exported="false" />
 
         <activity
-            android:name=".StudentCardActivity"
+            android:name=".ui.MarkAttendanceActivity"
             android:exported="false" />
 
         <activity
-            android:name=".StudentProgressActivity"
+            android:name=".ui.AttendanceHistoryActivity"
             android:exported="false" />
 
-        <!-- Attendance & Fees -->
+        <!-- Fee Collection, History, Dues & Equipment -->
         <activity
-            android:name=".AttendanceActivity"
-            android:exported="false" />
-
-        <activity
-            android:name=".FeeActivity"
+            android:name=".ui.FeeCollectionActivity"
             android:exported="false" />
 
         <activity
-            android:name=".QrScannerActivity"
-            android:exported="false" />
-
-        <!-- Academy Profile & Updates -->
-        <activity
-            android:name=".AcademyProfileActivity"
+            android:name=".ui.FeeHistoryActivity"
             android:exported="false" />
 
         <activity
-            android:name=".AcademyUpdatesActivity"
+            android:name=".ui.FeesDueActivity"
             android:exported="false" />
 
         <activity
-            android:name=".UpdatesActivity"
+            android:name=".ui.EquipmentDetailsActivity"
             android:exported="false" />
 
-        <!-- Support & Settings -->
+        <!-- Notice Board, Quests, Leaderboard, Belt Exam & Events -->
         <activity
-            android:name=".SupportActivity"
-            android:exported="false" />
-
-        <activity
-            android:name=".CoachComplaintsActivity"
+            android:name=".ui.NoticeBoardActivity"
             android:exported="false" />
 
         <activity
-            android:name=".FingerprintSettingsActivity"
+            android:name=".ui.DailyQuestsActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".ui.LeaderboardActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".ui.BeltExamActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".ui.TournamentCampActivity"
+            android:exported="false" />
+
+        <!-- Settings & Help Support -->
+        <activity
+            android:name=".ui.AcademySettingsActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".ui.HelpSupportActivity"
             android:exported="false" />
 
         <!-- ZXing CaptureActivity override for portrait orientation support -->
@@ -112,6 +120,17 @@
             android:exported="false"
             android:screenOrientation="portrait"
             tools:replace="screenOrientation" />
+
+        <!-- FileProvider for PDF Fee Receipt Sharing -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths" />
+        </provider>
 
     </application>
 
