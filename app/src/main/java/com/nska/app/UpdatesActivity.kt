@@ -14,6 +14,7 @@ import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
+import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.Query
 
@@ -54,7 +55,7 @@ class UpdatesActivity : AppCompatActivity() {
 
     private fun setupSpinners() {
         val categories = AnnouncementCategory.values()
-        val categoryLabels = categories.map { categoryToLabel(it) }
+        val categoryLabels = categories.map { categoryToLabel(it.name) }
         spCategory.adapter = ArrayAdapter(
             this,
             android.R.layout.simple_spinner_dropdown_item,
@@ -145,6 +146,12 @@ class UpdatesActivity : AppCompatActivity() {
     }
 
     private fun loadUpdates() {
+        val uid = FirebaseAuth.getInstance().currentUser?.uid
+        if (uid.isNullOrBlank()) {
+            Toast.makeText(this, "Please sign in to view updates.", Toast.LENGTH_SHORT).show()
+            return
+        }
+
         val filterPos = if (::spFilterCategory.isInitialized) {
             spFilterCategory.selectedItemPosition
         } else {
@@ -152,26 +159,40 @@ class UpdatesActivity : AppCompatActivity() {
         }
 
         FirebaseFirestore.getInstance()
+            .collection("academies")
+            .document(uid)
             .collection("announcements")
             .orderBy("timestamp", Query.Direction.DESCENDING)
             .get()
             .addOnSuccessListener { snap ->
                 updatesList.clear()
                 val allCategories = AnnouncementCategory.values()
+                val wantedCategory: AnnouncementCategory? =
+                    if (filterPos > 0 && filterPos - 1 < allCategories.size) {
+                        allCategories[filterPos - 1]
+                    } else {
+                        null
+                    }
+
                 for (doc in snap.documents) {
                     val rawCategory = doc.get("category")
-                    val cat = resolveCategory(rawCategory, allCategories) ?: continue
+                    val resolvedEnum = resolveCategory(rawCategory, allCategories) ?: continue
 
-                    if (filterPos > 0 && filterPos - 1 < allCategories.size) {
-                        val wanted = allCategories[filterPos - 1]
-                        if (cat != wanted) continue
+                    if (wantedCategory != null && resolvedEnum != wantedCategory) {
+                        continue
+                    }
+
+                    val categoryString = when (rawCategory) {
+                        is String -> rawCategory.trim().ifBlank { resolvedEnum.name }
+                        is AnnouncementCategory -> rawCategory.name
+                        else -> resolvedEnum.name
                     }
 
                     updatesList.add(
                         AcademyAnnouncement(
                             id = doc.id,
                             title = doc.getString("title") ?: "",
-                            category = cat,
+                            category = categoryString,
                             message = doc.getString("message") ?: "",
                             targetGroup = doc.getString("targetGroup") ?: "ALL",
                             effectiveDate = doc.getString("effectiveDate") ?: ""
@@ -195,15 +216,15 @@ class UpdatesActivity : AppCompatActivity() {
         if (text.isNotEmpty()) {
             allCategories.firstOrNull {
                 it.name.equals(text, ignoreCase = true) ||
-                    categoryToLabel(it).equals(text, ignoreCase = true)
+                    categoryToLabel(it.name).equals(text, ignoreCase = true)
             }?.let { return it }
         }
         return allCategories.firstOrNull()
     }
 }
 
-internal fun categoryToLabel(category: AnnouncementCategory): String {
-    return category.name
+internal fun categoryToLabel(category: String): String {
+    return category.trim()
         .replace('_', ' ')
         .lowercase()
         .replaceFirstChar { it.uppercase() }
