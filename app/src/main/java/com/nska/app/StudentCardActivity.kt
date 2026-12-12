@@ -59,7 +59,7 @@ class StudentCardActivity : AppCompatActivity() {
         btnGenerateCard.isEnabled = false
         QrIdCardRepository.findStudentForCard(
             queryText = query,
-            onResult = { card ->
+            onResult = { card: StudentIdCardData ->
                 btnGenerateCard.isEnabled = true
                 cardStudentPreview.visibility = View.VISIBLE
 
