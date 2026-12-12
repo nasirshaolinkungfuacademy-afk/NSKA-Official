@@ -32,6 +32,11 @@
             </intent-filter>
         </activity>
 
+        <!-- Academy / Admin / Staff Dashboard -->
+        <activity
+            android:name=".AcademyDashboardActivity"
+            android:exported="false" />
+
         <!-- Student Dashboard -->
         <activity
             android:name=".StudentDashboardActivity"
