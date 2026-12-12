@@ -81,7 +81,7 @@ class LoginActivity : AppCompatActivity() {
         }
 
         binding.btnFingerprint.setOnClickListener {
-            handleFingerprintAction()
+            checkAndShowFingerprint()
         }
     }
 
@@ -91,23 +91,11 @@ class LoginActivity : AppCompatActivity() {
     }
 
     private fun updateFingerprintButtonLabel() {
-        binding.btnFingerprint.text = if (BiometricSetupHelper.isBiometricEnabled(this)) {
+        binding.btnFingerprint.text = if (BiometricCredentialStore.isEnabled(this)) {
             "FINGERPRINT LOGIN"
         } else {
-            "FINGERPRINT LOGIN / SETUP"
+            "FINGERPRINT LOGIN (SETUP AFTER LOGIN)"
         }
-    }
-
-    private fun handleFingerprintAction() {
-        val currentUser = auth.currentUser
-        if (currentUser != null && !BiometricSetupHelper.isBiometricEnabled(this)) {
-            BiometricSetupHelper.enableFingerprintForCurrentUser(this) {
-                updateFingerprintButtonLabel()
-            }
-            return
-        }
-
-        checkAndShowFingerprint()
     }
 
     private fun routeAuthenticatedUser(uid: String) {
@@ -196,6 +184,15 @@ class LoginActivity : AppCompatActivity() {
     }
 
     private fun checkAndShowFingerprint() {
+        if (!BiometricCredentialStore.isEnabled(this)) {
+            Toast.makeText(
+                this,
+                "Sign in first, then open Fingerprint Settings to enable biometric login.",
+                Toast.LENGTH_LONG
+            ).show()
+            return
+        }
+
         val biometricManager = BiometricManager.from(this)
         val authenticators = BiometricManager.Authenticators.BIOMETRIC_STRONG or
             BiometricManager.Authenticators.DEVICE_CREDENTIAL
@@ -223,16 +220,40 @@ class LoginActivity : AppCompatActivity() {
                     super.onAuthenticationSucceeded(result)
                     if (isFinishing || isDestroyed) return
 
-                    val linkedUid = auth.currentUser?.uid
-                        ?: BiometricSetupHelper.getLinkedUid(this@LoginActivity).takeIf { it.isNotBlank() }
+                    val savedEmail = BiometricCredentialStore.getEmail(this@LoginActivity)
+                    val savedPassword = BiometricCredentialStore.getPassword(this@LoginActivity)
+                    val fallbackUid = auth.currentUser?.uid
+                        ?: BiometricCredentialStore.getUid(this@LoginActivity).takeIf { it.isNotBlank() }
 
-                    if (linkedUid != null) {
+                    if (savedEmail.isNotBlank() && savedPassword.isNotBlank()) {
                         setLoading(true)
-                        routeAuthenticatedUser(linkedUid)
+                        auth.signInWithEmailAndPassword(savedEmail, savedPassword)
+                            .addOnSuccessListener { signInResult ->
+                                if (isFinishing || isDestroyed) return@addOnSuccessListener
+                                val uid = signInResult.user?.uid ?: auth.currentUser?.uid ?: fallbackUid
+                                if (uid != null) {
+                                    routeAuthenticatedUser(uid)
+                                } else {
+                                    setLoading(false)
+                                    Toast.makeText(this@LoginActivity, "Unable to resolve user account.", Toast.LENGTH_SHORT).show()
+                                }
+                            }
+                            .addOnFailureListener { e ->
+                                if (isFinishing || isDestroyed) return@addOnFailureListener
+                                setLoading(false)
+                                Toast.makeText(
+                                    this@LoginActivity,
+                                    e.localizedMessage ?: "Biometric sign-in failed.",
+                                    Toast.LENGTH_LONG
+                                ).show()
+                            }
+                    } else if (fallbackUid != null && auth.currentUser != null) {
+                        setLoading(true)
+                        routeAuthenticatedUser(fallbackUid)
                     } else {
                         Toast.makeText(
                             this@LoginActivity,
-                            "Please sign in with email and password once to link your fingerprint",
+                            "Please sign in with email and password once to link your fingerprint.",
                             Toast.LENGTH_LONG
                         ).show()
                     }
