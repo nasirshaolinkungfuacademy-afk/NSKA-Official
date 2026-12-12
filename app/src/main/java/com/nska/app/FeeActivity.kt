@@ -12,12 +12,29 @@ import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.textfield.TextInputEditText
 import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.firestore.FirebaseFirestore
+import java.text.SimpleDateFormat
+import java.util.Date
 import java.util.Locale
+
+data class FeeRecordItem(
+    val id: String = "",
+    val studentId: String = "",
+    val studentName: String = "",
+    val billingMonth: String = "",
+    val monthlyFee: Long = 0L,
+    val paidAmount: Long = 0L,
+    val balanceAmount: Long = 0L,
+    val status: String = "Pending",
+    val nextDueDate: String = "",
+    val academyName: String = ""
+)
 
 class FeeActivity : AppCompatActivity() {
 
     private val auth by lazy { FirebaseAuth.getInstance() }
-    private val feeRepository by lazy { FeeRepository() }
+    private val db by lazy { FirebaseFirestore.getInstance() }
+    private val feeRepository by lazy { FeeRepository(db) }
 
     private lateinit var etBillingMonth: TextInputEditText
     private lateinit var etStudentId: TextInputEditText
@@ -95,26 +112,31 @@ class FeeActivity : AppCompatActivity() {
             return
         }
 
-        val studentKey = studentId.ifBlank { studentName }
         val prefs = getSharedPreferences("academy_prefs", Context.MODE_PRIVATE)
         val academyName = prefs.getString("academy_name", "")
             ?.trim()
             .orEmpty()
             .ifEmpty { "Nasir Shaolin Kung Fu Academy" }
 
+        val actionDate = try {
+            SimpleDateFormat("yyyy-MM-dd", Locale.US).parse("$month-01") ?: Date()
+        } catch (_: Exception) {
+            Date()
+        }
+
         btnSaveFee.isEnabled = false
 
-        feeRepository.saveFeeRecord(
-            academyUid = activeUid,
+        feeRepository.saveOrUpdateFeeRecord(
+            uid = activeUid,
             academyName = academyName,
-            studentKey = studentKey,
             studentId = studentId,
             studentName = studentName,
-            billingMonth = month,
-            monthlyFee = totalFee.toLong(),
-            paidAmount = paidAmount.toLong(),
-            onSuccess = { _ ->
-                if (isFinishing || isDestroyed) return@saveFeeRecord
+            monthlyFee = totalFee.toLong().toString(),
+            paidAmount = paidAmount.toLong().toString(),
+            isNewRecord = true,
+            actionDate = actionDate,
+            onSuccess = { _, _, _ ->
+                if (isFinishing || isDestroyed) return@saveOrUpdateFeeRecord
                 btnSaveFee.isEnabled = true
                 Toast.makeText(
                     this,
@@ -125,7 +147,7 @@ class FeeActivity : AppCompatActivity() {
                 loadFeeRecords()
             },
             onError = { errorMsg ->
-                if (isFinishing || isDestroyed) return@saveFeeRecord
+                if (isFinishing || isDestroyed) return@saveOrUpdateFeeRecord
                 btnSaveFee.isEnabled = true
                 Toast.makeText(
                     this,
@@ -144,22 +166,57 @@ class FeeActivity : AppCompatActivity() {
     }
 
     private fun loadFeeRecords() {
-        feeRepository.fetchFeeRecords(
-            academyUid = activeUid,
-            onResult = { records ->
-                if (isFinishing || isDestroyed) return@fetchFeeRecords
-                val sorted = records.sortedByDescending { it.billingMonth }
-                adapter.updateRecords(sorted)
-            },
-            onError = { errorMsg ->
-                if (isFinishing || isDestroyed) return@fetchFeeRecords
+        if (activeUid.isBlank()) return
+
+        db.collection("academies")
+            .document(activeUid)
+            .collection("fees")
+            .get()
+            .addOnSuccessListener { snapshot ->
+                if (isFinishing || isDestroyed) return@addOnSuccessListener
+
+                val records = snapshot.documents.map { doc ->
+                    val feeVal = doc.getLong("monthlyFee")
+                        ?: doc.getLong("totalFee")
+                        ?: doc.getDouble("totalFee")?.toLong()
+                        ?: 0L
+                    val paidVal = doc.getLong("paidAmount")
+                        ?: doc.getLong("paid")
+                        ?: doc.getDouble("paidAmount")?.toLong()
+                        ?: 0L
+                    val balanceVal = doc.getLong("balanceAmount")
+                        ?: doc.getLong("remaining")
+                        ?: (feeVal - paidVal).coerceAtLeast(0L)
+                    val statusVal = doc.getString("status")?.takeIf { it.isNotBlank() } ?: when {
+                        feeVal > 0L && balanceVal == 0L -> "Paid"
+                        paidVal > 0L -> "Partial"
+                        else -> "Unpaid"
+                    }
+
+                    FeeRecordItem(
+                        id = doc.id,
+                        studentId = doc.getString("studentId").orEmpty(),
+                        studentName = doc.getString("studentName").orEmpty(),
+                        billingMonth = doc.getString("billingMonth").orEmpty(),
+                        monthlyFee = feeVal,
+                        paidAmount = paidVal,
+                        balanceAmount = balanceVal,
+                        status = statusVal,
+                        nextDueDate = doc.getString("nextDueDate").orEmpty(),
+                        academyName = doc.getString("academyName").orEmpty()
+                    )
+                }.sortedByDescending { it.billingMonth }
+
+                adapter.updateRecords(records)
+            }
+            .addOnFailureListener { e ->
+                if (isFinishing || isDestroyed) return@addOnFailureListener
                 Toast.makeText(
                     this,
-                    "Could not load records: ${errorMsg.ifBlank { "Unknown error" }}",
+                    "Could not load records: ${e.localizedMessage ?: "Unknown error"}",
                     Toast.LENGTH_LONG
                 ).show()
             }
-        )
     }
 
     inner class FeeAdapter : RecyclerView.Adapter<FeeAdapter.FeeViewHolder>() {
