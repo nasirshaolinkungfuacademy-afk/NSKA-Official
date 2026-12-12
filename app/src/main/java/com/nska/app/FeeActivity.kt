@@ -1,24 +1,23 @@
 package com.nska.app
 
+import android.content.Context
 import android.os.Bundle
 import android.view.ViewGroup
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.ContextCompat
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.textfield.TextInputEditText
-import com.google.android.material.textfield.TextInputLayout
 import com.google.firebase.auth.FirebaseAuth
-import com.google.firebase.firestore.FieldValue
-import com.google.firebase.firestore.FirebaseFirestore
 import java.util.Locale
 
 class FeeActivity : AppCompatActivity() {
 
     private val auth by lazy { FirebaseAuth.getInstance() }
-    private val db by lazy { FirebaseFirestore.getInstance() }
+    private val feeRepository by lazy { FeeRepository() }
 
     private lateinit var etBillingMonth: TextInputEditText
     private lateinit var etStudentId: TextInputEditText
@@ -29,15 +28,18 @@ class FeeActivity : AppCompatActivity() {
     private lateinit var rvFeeRecords: RecyclerView
 
     private lateinit var adapter: FeeAdapter
+    private var activeUid: String = ""
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        if (auth.currentUser == null) {
+        val currentUser = auth.currentUser
+        if (currentUser == null) {
             Toast.makeText(this, "Please sign in first.", Toast.LENGTH_SHORT).show()
             finish()
             return
         }
+        activeUid = currentUser.uid
 
         setContentView(R.layout.activity_fee)
 
@@ -61,15 +63,12 @@ class FeeActivity : AppCompatActivity() {
     }
 
     private fun saveFeeRecord() {
+        val month = etBillingMonth.text?.toString()?.trim().orEmpty()
+        val studentId = etStudentId.text?.toString()?.trim().orEmpty()
+        val studentName = etStudentName.text?.toString()?.trim().orEmpty()
 
-        val userId = auth.currentUser?.uid ?: return
-
-        val month = etBillingMonth.text.toString().trim()
-        val studentId = etStudentId.text.toString().trim()
-        val studentName = etStudentName.text.toString().trim()
-
-        val totalFee = etTotalFee.text.toString().toDoubleOrNull()
-        val paidAmount = etPaidAmount.text.toString().toDoubleOrNull()
+        val totalFee = etTotalFee.text?.toString()?.trim()?.toDoubleOrNull()
+        val paidAmount = etPaidAmount.text?.toString()?.trim()?.toDoubleOrNull()
 
         if (!month.matches(Regex("\\d{4}-(0[1-9]|1[0-2])"))) {
             etBillingMonth.error = "Enter month as YYYY-MM"
@@ -81,12 +80,12 @@ class FeeActivity : AppCompatActivity() {
             return
         }
 
-        if (totalFee == null || totalFee <= 0) {
+        if (totalFee == null || totalFee <= 0.0) {
             etTotalFee.error = "Enter valid total fee"
             return
         }
 
-        if (paidAmount == null || paidAmount < 0) {
+        if (paidAmount == null || paidAmount < 0.0) {
             etPaidAmount.error = "Enter valid paid amount"
             return
         }
@@ -96,50 +95,45 @@ class FeeActivity : AppCompatActivity() {
             return
         }
 
-        val balance = totalFee - paidAmount
-
-        val status = when {
-            balance == 0.0 -> "Paid"
-            paidAmount > 0.0 -> "Partial"
-            else -> "Unpaid"
-        }
-
-        val feeRecord = hashMapOf(
-            "ownerId" to userId,
-            "billingMonth" to month,
-            "studentId" to studentId,
-            "studentName" to studentName,
-            "totalFee" to totalFee,
-            "paidAmount" to paidAmount,
-            "balance" to balance,
-            "status" to status,
-            "createdAt" to FieldValue.serverTimestamp()
-        )
+        val studentKey = studentId.ifBlank { studentName }
+        val prefs = getSharedPreferences("academy_prefs", Context.MODE_PRIVATE)
+        val academyName = prefs.getString("academy_name", "")
+            ?.trim()
+            .orEmpty()
+            .ifEmpty { "Nasir Shaolin Kung Fu Academy" }
 
         btnSaveFee.isEnabled = false
 
-        db.collection("fee_records")
-            .add(feeRecord)
-            .addOnSuccessListener {
+        feeRepository.saveFeeRecord(
+            academyUid = activeUid,
+            academyName = academyName,
+            studentKey = studentKey,
+            studentId = studentId,
+            studentName = studentName,
+            billingMonth = month,
+            monthlyFee = totalFee.toLong(),
+            paidAmount = paidAmount.toLong(),
+            onSuccess = { _ ->
+                if (isFinishing || isDestroyed) return@saveFeeRecord
+                btnSaveFee.isEnabled = true
                 Toast.makeText(
                     this,
                     "Fee record saved successfully.",
                     Toast.LENGTH_SHORT
                 ).show()
-
                 clearFields()
                 loadFeeRecords()
-            }
-            .addOnFailureListener { error ->
+            },
+            onError = { errorMsg ->
+                if (isFinishing || isDestroyed) return@saveFeeRecord
+                btnSaveFee.isEnabled = true
                 Toast.makeText(
                     this,
-                    "Save failed: ${error.message}",
+                    "Save failed: ${errorMsg.ifBlank { "Unknown error" }}",
                     Toast.LENGTH_LONG
                 ).show()
             }
-            .addOnCompleteListener {
-                btnSaveFee.isEnabled = true
-            }
+        )
     }
 
     private fun clearFields() {
@@ -150,51 +144,29 @@ class FeeActivity : AppCompatActivity() {
     }
 
     private fun loadFeeRecords() {
-
-        val userId = auth.currentUser?.uid ?: return
-
-        db.collection("fee_records")
-            .whereEqualTo("ownerId", userId)
-            .get()
-            .addOnSuccessListener { documents ->
-
-                val records = documents.map { document ->
-
-                    FeeRecord(
-                        month = document.getString("billingMonth") ?: "",
-                        studentName = document.getString("studentName") ?: "",
-                        totalFee = document.getDouble("totalFee") ?: 0.0,
-                        paidAmount = document.getDouble("paidAmount") ?: 0.0,
-                        balance = document.getDouble("balance") ?: 0.0,
-                        status = document.getString("status") ?: "Unpaid"
-                    )
-                }.sortedByDescending { it.month }
-
-                adapter.updateRecords(records)
-            }
-            .addOnFailureListener { error ->
+        feeRepository.fetchFeeRecords(
+            academyUid = activeUid,
+            onResult = { records ->
+                if (isFinishing || isDestroyed) return@fetchFeeRecords
+                val sorted = records.sortedByDescending { it.billingMonth }
+                adapter.updateRecords(sorted)
+            },
+            onError = { errorMsg ->
+                if (isFinishing || isDestroyed) return@fetchFeeRecords
                 Toast.makeText(
                     this,
-                    "Could not load records: ${error.message}",
+                    "Could not load records: ${errorMsg.ifBlank { "Unknown error" }}",
                     Toast.LENGTH_LONG
                 ).show()
             }
+        )
     }
-
-    data class FeeRecord(
-        val month: String,
-        val studentName: String,
-        val totalFee: Double,
-        val paidAmount: Double,
-        val balance: Double,
-        val status: String
-    )
 
     inner class FeeAdapter : RecyclerView.Adapter<FeeAdapter.FeeViewHolder>() {
 
-        private val records = mutableListOf<FeeRecord>()
+        private val records = mutableListOf<FeeRecordItem>()
 
-        fun updateRecords(newRecords: List<FeeRecord>) {
+        fun updateRecords(newRecords: List<FeeRecordItem>) {
             records.clear()
             records.addAll(newRecords)
             notifyDataSetChanged()
@@ -207,11 +179,21 @@ class FeeActivity : AppCompatActivity() {
             parent: ViewGroup,
             viewType: Int
         ): FeeViewHolder {
+            val textColorRes = parent.context.resources.getIdentifier(
+                "nska_text_primary",
+                "color",
+                parent.context.packageName
+            )
+            val resolvedColor = if (textColorRes != 0) {
+                ContextCompat.getColor(parent.context, textColorRes)
+            } else {
+                android.graphics.Color.WHITE
+            }
 
             val textView = TextView(parent.context).apply {
                 textSize = 14f
                 setPadding(24, 24, 24, 24)
-                setTextColor(android.graphics.Color.BLACK)
+                setTextColor(resolvedColor)
 
                 layoutParams = RecyclerView.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT,
@@ -228,16 +210,23 @@ class FeeActivity : AppCompatActivity() {
             holder: FeeViewHolder,
             position: Int
         ) {
-
             val record = records[position]
+            val balance = (record.monthlyFee - record.paidAmount).coerceAtLeast(0L)
+            val status = record.status.ifBlank {
+                when {
+                    balance == 0L && record.monthlyFee > 0L -> "Paid"
+                    record.paidAmount > 0L -> "Partial"
+                    else -> "Unpaid"
+                }
+            }
 
             holder.textView.text = """
                 Student: ${record.studentName}
-                Month: ${record.month}
-                Total Fee: ${formatMoney(record.totalFee)}
-                Paid: ${formatMoney(record.paidAmount)}
-                Remaining: ${formatMoney(record.balance)}
-                Status: ${record.status}
+                Month: ${record.billingMonth}
+                Total Fee: ${formatMoney(record.monthlyFee.toDouble())}
+                Paid: ${formatMoney(record.paidAmount.toDouble())}
+                Remaining: ${formatMoney(balance.toDouble())}
+                Status: $status
             """.trimIndent()
         }
 
