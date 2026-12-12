@@ -11,6 +11,9 @@ import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.SetOptions
+import java.util.Calendar
+import java.util.Locale
 
 class StudentDashboardActivity : AppCompatActivity() {
 
@@ -33,6 +36,7 @@ class StudentDashboardActivity : AppCompatActivity() {
     private var btnStudentLogout: Button? = null
 
     private var activeStudentLookupKey: String = ""
+    private var isGeneratingStudentId: Boolean = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -60,6 +64,7 @@ class StudentDashboardActivity : AppCompatActivity() {
         }
 
         bindViews()
+        bindAcademyLogo()
 
         activeStudentLookupKey = (
             intent.getStringExtra("STUDENT_ID")
@@ -90,6 +95,7 @@ class StudentDashboardActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         if (auth.currentUser != null && activeStudentLookupKey.isNotBlank()) {
+            bindAcademyLogo()
             loadStudentDashboard(activeStudentLookupKey)
         }
     }
@@ -111,6 +117,119 @@ class StudentDashboardActivity : AppCompatActivity() {
 
         btnViewFullCard = findOptionalButton("btnViewFullCard", "btnGenerateCard")
         btnStudentLogout = findOptionalButton("btnStudentLogout", "btnLogout")
+    }
+
+    private fun bindAcademyLogo() {
+        val drawableCandidates = listOf(
+            "nska_logo",
+            "academy_logo",
+            "ic_academy_logo",
+            "ic_nska_badge",
+            "logo_nska"
+        )
+        for (name in drawableCandidates) {
+            val resId = resources.getIdentifier(name, "drawable", packageName)
+            if (resId != 0) {
+                ivAcademyBadge?.setImageResource(resId)
+                return
+            }
+        }
+        val fallbackId = resources.getIdentifier("ic_launcher_foreground", "mipmap", packageName)
+        if (fallbackId != 0) {
+            ivAcademyBadge?.setImageResource(fallbackId)
+        }
+    }
+
+    private fun loadStudentDashboard(lookupKey: String) {
+        if (lookupKey.isBlank()) {
+            Toast.makeText(this, "Student profile ID is missing.", Toast.LENGTH_SHORT).show()
+            return
+        }
+
+        QrIdCardRepository.findStudentForCard(
+            queryText = lookupKey,
+            onResult = { card: StudentIdCardData ->
+                if (isFinishing || isDestroyed) return@findStudentForCard
+
+                val currentId = card.studentId.trim()
+                val needsGeneratedId = currentId.isBlank() ||
+                    (currentId == auth.currentUser?.uid && !currentId.startsWith("NSKA-", ignoreCase = true))
+
+                val displayId = if (currentId.isNotBlank()) currentId else lookupKey
+                activeStudentLookupKey = displayId
+
+                tvStudentAcademyName?.text = card.academyName.uppercase()
+                tvStudentName?.text = card.studentName.ifBlank { "Student" }
+                tvStudentId?.text = "ID: $displayId"
+                tvStudentBelt?.text = card.beltRank
+                tvStudentStatus?.text = card.status
+                tvStudentPhone?.text = card.phone
+                tvStudentFeeStatus?.text = "Fee Status: Active"
+                tvStudentAttendance?.text = "Attendance: Tracked in Records"
+                tvStudentHomeTraining?.text = "Home Training: Active"
+
+                if (needsGeneratedId && !isGeneratingStudentId) {
+                    generateAndSaveStudentId(currentId.ifBlank { auth.currentUser?.uid ?: lookupKey })
+                } else if (currentId.isNotBlank()) {
+                    getSharedPreferences("academy_prefs", Context.MODE_PRIVATE)
+                        .edit()
+                        .putString("student_id", currentId)
+                        .apply()
+                }
+            },
+            onError = { messageOrError: Any? ->
+                if (isFinishing || isDestroyed) return@findStudentForCard
+                val errorMessage = when (messageOrError) {
+                    is Throwable -> messageOrError.localizedMessage
+                    else -> messageOrError?.toString()
+                } ?: "Failed to load student dashboard"
+                Toast.makeText(this, errorMessage, Toast.LENGTH_SHORT).show()
+            }
+        )
+    }
+
+    private fun generateAndSaveStudentId(docOrLookupKey: String) {
+        if (docOrLookupKey.isBlank()) return
+        isGeneratingStudentId = true
+
+        val year = Calendar.getInstance().get(Calendar.YEAR)
+        val counterRef = db.collection("counters").document("student_id_counter_$year")
+
+        db.runTransaction { transaction ->
+            val snapshot = transaction.get(counterRef)
+            val currentSeq = (snapshot.getLong("lastSequence") ?: 0L) + 1L
+            transaction.set(
+                counterRef,
+                mapOf(
+                    "year" to year,
+                    "lastSequence" to currentSeq
+                ),
+                SetOptions.merge()
+            )
+            String.format(Locale.US, "NSKA-%d-%04d", year, currentSeq)
+        }.addOnSuccessListener { generatedId ->
+            isGeneratingStudentId = false
+            if (isFinishing || isDestroyed) return@addOnSuccessListener
+
+            activeStudentLookupKey = generatedId
+            tvStudentId?.text = "ID: $generatedId"
+            getSharedPreferences("academy_prefs", Context.MODE_PRIVATE)
+                .edit()
+                .putString("student_id", generatedId)
+                .apply()
+
+            val targetDocId = auth.currentUser?.uid?.takeIf { it.isNotBlank() } ?: docOrLookupKey
+            db.collection("students").document(targetDocId)
+                .set(
+                    mapOf(
+                        "studentId" to generatedId,
+                        "student_id" to generatedId
+                    ),
+                    SetOptions.merge()
+                )
+        }.addOnFailureListener {
+            isGeneratingStudentId = false
+        }
     }
 
     private fun findOptionalTextView(vararg viewNames: String): TextView? {
@@ -136,40 +255,5 @@ class StudentDashboardActivity : AppCompatActivity() {
             }
         }
         return null
-    }
-
-    private fun loadStudentDashboard(lookupKey: String) {
-        if (lookupKey.isBlank()) {
-            Toast.makeText(this, "Student profile ID is missing.", Toast.LENGTH_SHORT).show()
-            return
-        }
-
-        QrIdCardRepository.findStudentForCard(
-            queryText = lookupKey,
-            onResult = { card: StudentIdCardData ->
-                if (isFinishing || isDestroyed) return@findStudentForCard
-
-                val resolvedId = card.studentId.takeIf { it.isNotBlank() } ?: lookupKey
-                activeStudentLookupKey = resolvedId
-
-                tvStudentAcademyName?.text = card.academyName.uppercase()
-                tvStudentName?.text = card.studentName.ifBlank { "Student" }
-                tvStudentId?.text = "ID: $resolvedId"
-                tvStudentBelt?.text = card.beltRank
-                tvStudentStatus?.text = card.status
-                tvStudentPhone?.text = card.phone
-                tvStudentFeeStatus?.text = "Fee Status: Active"
-                tvStudentAttendance?.text = "Attendance: Tracked in Records"
-                tvStudentHomeTraining?.text = "Home Training: Active"
-            },
-            onError = { messageOrError: Any? ->
-                if (isFinishing || isDestroyed) return@findStudentForCard
-                val errorMessage = when (messageOrError) {
-                    is Throwable -> messageOrError.localizedMessage
-                    else -> messageOrError?.toString()
-                } ?: "Failed to load student dashboard"
-                Toast.makeText(this, errorMessage, Toast.LENGTH_SHORT).show()
-            }
-        )
     }
 }
