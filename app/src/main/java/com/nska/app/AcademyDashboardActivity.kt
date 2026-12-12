@@ -27,6 +27,8 @@ class AcademyDashboardActivity : AppCompatActivity() {
 
     private var btnManageStudents: Button? = null
     private var btnManageStaff: Button? = null
+    private var btnOpenFees: Button? = null
+    private var btnOpenAttendance: Button? = null
     private var btnOpenIdCard: Button? = null
     private var btnBiometricSettings: Button? = null
     private var btnAcademyLogout: Button? = null
@@ -89,6 +91,8 @@ class AcademyDashboardActivity : AppCompatActivity() {
 
         btnManageStudents = findOptionalButton("btnManageStudents", "btnGenerateCard")
         btnManageStaff = findOptionalButton("btnManageStaff", "btnStaffList")
+        btnOpenFees = findOptionalButton("btnOpenFees", "btnFees")
+        btnOpenAttendance = findOptionalButton("btnOpenAttendance", "btnAttendance")
         btnOpenIdCard = findOptionalButton("btnOpenIdCard")
         btnBiometricSettings = findOptionalButton("btnBiometricSettings")
         btnAcademyLogout = findOptionalButton("btnAcademyLogout", "btnLogout")
@@ -117,15 +121,27 @@ class AcademyDashboardActivity : AppCompatActivity() {
 
     private fun setupActions(prefs: android.content.SharedPreferences, role: String) {
         btnManageStudents?.setOnClickListener {
-            openActivityByName("ManageStudentsActivity", "StudentListActivity", "StudentDashboardActivity")
+            startActivity(Intent(this, StudentsListActivity::class.java))
         }
 
         btnManageStaff?.setOnClickListener {
             if (role != "ADMIN" && role != "ACADEMY") {
-                Toast.makeText(this, "Staff management is restricted to Admin.", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, "Only Admin can update staff & academy profile.", Toast.LENGTH_SHORT).show()
                 return@setOnClickListener
             }
-            openActivityByName("ManageStaffActivity", "StaffListActivity", "CoachDashboardActivity")
+            startActivity(Intent(this, AcademyProfileActivity::class.java))
+        }
+
+        btnOpenFees?.setOnClickListener {
+            startActivity(Intent(this, FeeActivity::class.java))
+        }
+
+        btnOpenAttendance?.setOnClickListener {
+            if (role == "ACCOUNTANT") {
+                Toast.makeText(this, "Accountant role focuses on Fees & Accounts.", Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
+            }
+            startActivity(Intent(this, AttendanceActivity::class.java))
         }
 
         btnOpenIdCard?.setOnClickListener {
@@ -149,7 +165,7 @@ class AcademyDashboardActivity : AppCompatActivity() {
 
     private fun loadAcademySummary(role: String) {
         tvAcademyTitle?.text = "NSKA ACADEMY HQ"
-        tvAcademySubtitle?.text = "Role: $role | Academy & Staff Control"
+        tvAcademySubtitle?.text = "Role: $role | Academy, Staff & Accounts"
 
         db.collection("students").get()
             .addOnSuccessListener { snapshot ->
@@ -174,19 +190,6 @@ class AcademyDashboardActivity : AppCompatActivity() {
 
         tvActiveFees?.text = "Accounts & Fee Ledger: Active"
         tvTodayAttendance?.text = "Attendance & Biometrics: Active"
-    }
-
-    private fun openActivityByName(vararg classNames: String) {
-        for (simpleName in classNames) {
-            try {
-                val clazz = Class.forName("$packageName.$simpleName")
-                startActivity(Intent(this, clazz))
-                return
-            } catch (_: ClassNotFoundException) {
-                // Try next candidate activity
-            }
-        }
-        Toast.makeText(this, "Screen not added yet.", Toast.LENGTH_SHORT).show()
     }
 
     private fun findOptionalTextView(vararg viewNames: String): TextView? {
