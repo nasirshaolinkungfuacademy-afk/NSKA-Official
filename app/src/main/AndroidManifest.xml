@@ -32,6 +32,15 @@
             </intent-filter>
         </activity>
 
+        <!-- Login & Account Creation -->
+        <activity
+            android:name=".LoginActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".CreateAccountActivity"
+            android:exported="false" />
+
         <!-- Academy Profile Setup (Logo & Name) -->
         <activity
             android:name=".AcademyProfileActivity"
@@ -49,7 +58,7 @@
 
         <!-- QR Scanner & Check-In -->
         <activity
-            android:name=".QRScannerActivity"
+            android:name=".QrScannerActivity"
             android:exported="false" />
 
         <!-- Attendance Management -->
