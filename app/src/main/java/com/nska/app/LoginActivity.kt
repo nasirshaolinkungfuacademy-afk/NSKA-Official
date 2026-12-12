@@ -28,7 +28,6 @@ class LoginActivity : AppCompatActivity() {
         auth = FirebaseAuth.getInstance()
         db = FirebaseFirestore.getInstance()
 
-        // If a session already exists on launch, route immediately
         val existingUser = auth.currentUser
         if (existingUser != null) {
             routeAuthenticatedUser(existingUser.uid)
@@ -62,11 +61,12 @@ class LoginActivity : AppCompatActivity() {
                     if (isFinishing || isDestroyed) return@addOnSuccessListener
                     val uid = result.user?.uid ?: auth.currentUser?.uid
                     if (uid != null) {
+                        saveCredentialsForBiometricIfPossible(email, password, uid)
                         routeAuthenticatedUser(uid)
                     } else {
                         setLoading(false)
                         Toast.makeText(this, "Login successful", Toast.LENGTH_SHORT).show()
-                        openFallbackMainScreen()
+                        openFallbackAcademyScreen()
                     }
                 }
                 .addOnFailureListener { e ->
@@ -98,9 +98,24 @@ class LoginActivity : AppCompatActivity() {
         updateFingerprintButtonLabel()
     }
 
+    private fun saveCredentialsForBiometricIfPossible(email: String, password: String, uid: String) {
+        try {
+            BiometricCredentialStore.saveUid(this, uid)
+            if (BiometricCredentialStore.isEnabled(this)) {
+                BiometricCredentialStore.saveCredentials(this, email, password)
+            }
+        } catch (_: Exception) {
+            // Ignore if helper method signature differs
+        }
+    }
+
     private fun updateFingerprintButtonLabel() {
-        binding.btnFingerprint.text = if (BiometricCredentialStore.isEnabled(this)) {
+        val hasStoredAccount = BiometricCredentialStore.getEmail(this).isNotBlank() &&
+            BiometricCredentialStore.getPassword(this).isNotBlank()
+        binding.btnFingerprint.text = if (BiometricCredentialStore.isEnabled(this) && hasStoredAccount) {
             "FINGERPRINT LOGIN"
+        } else if (BiometricCredentialStore.isEnabled(this)) {
+            "FINGERPRINT LOGIN (LINK ACCOUNT)"
         } else {
             "FINGERPRINT LOGIN (SETUP AFTER LOGIN)"
         }
@@ -135,44 +150,23 @@ class LoginActivity : AppCompatActivity() {
                     .apply()
 
                 setLoading(false)
-                if (role == "student") {
-                    openFallbackStudentScreen()
-                } else if (academyName.isNotEmpty()) {
-                    cacheFallbackSession(academyId, academyName)
-                    openFallbackMainScreen()
-                } else {
-                    loadFromAcademiesFallback(uid, academyId)
+                when (role) {
+                    "student" -> openFallbackStudentScreen()
+                    "coach", "instructor", "sifu" -> {
+                        cacheFallbackSession(academyId, academyName.ifEmpty { "Nasir Shaolin Kung Fu Academy" })
+                        openFallbackCoachScreen()
+                    }
+                    else -> {
+                        cacheFallbackSession(academyId, academyName.ifEmpty { "Nasir Shaolin Kung Fu Academy" })
+                        openFallbackAcademyScreen()
+                    }
                 }
             }
             .addOnFailureListener {
                 if (isFinishing || isDestroyed) return@addOnFailureListener
-                loadFromAcademiesFallback(uid, uid)
-            }
-    }
-
-    private fun loadFromAcademiesFallback(uid: String, academyId: String) {
-        val resolvedAcademyId = academyId.ifBlank { uid }
-        db.collection("academies")
-            .document(resolvedAcademyId)
-            .get()
-            .addOnSuccessListener { doc ->
-                if (isFinishing || isDestroyed) return@addOnSuccessListener
-                val academyName = doc.getString("academyName")?.trim().orEmpty()
-                cacheFallbackSession(
-                    academyId = resolvedAcademyId,
-                    academyName = academyName.ifEmpty { "Nasir Shaolin Kung Fu Academy" }
-                )
+                cacheFallbackSession(uid, "Nasir Shaolin Kung Fu Academy")
                 setLoading(false)
-                openFallbackMainScreen()
-            }
-            .addOnFailureListener {
-                if (isFinishing || isDestroyed) return@addOnFailureListener
-                cacheFallbackSession(
-                    academyId = resolvedAcademyId,
-                    academyName = "Nasir Shaolin Kung Fu Academy"
-                )
-                setLoading(false)
-                openFallbackMainScreen()
+                openFallbackAcademyScreen()
             }
     }
 
@@ -203,7 +197,7 @@ class LoginActivity : AppCompatActivity() {
         }
     }
 
-    private fun openFallbackMainScreen() {
+    private fun openFallbackCoachScreen() {
         try {
             val intent = Intent(this, MainActivity::class.java).apply {
                 flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
@@ -211,25 +205,39 @@ class LoginActivity : AppCompatActivity() {
             startActivity(intent)
             finish()
         } catch (e: Exception) {
-            Toast.makeText(this, "Unable to open dashboard", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "Unable to open coach dashboard", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    private fun openFallbackAcademyScreen() {
+        try {
+            val intent = Intent(this, AcademyDashboardActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+            }
+            startActivity(intent)
+            finish()
+        } catch (e: Exception) {
+            Toast.makeText(this, "Unable to open academy dashboard", Toast.LENGTH_SHORT).show()
         }
     }
 
     private fun checkAndShowFingerprint() {
-        if (!BiometricCredentialStore.isEnabled(this)) {
-            Toast.makeText(
-                this,
-                "Sign in first, then open Fingerprint Settings to enable biometric login.",
-                Toast.LENGTH_LONG
-            ).show()
-            return
-        }
-
         val biometricManager = BiometricManager.from(this)
-        val authenticators = BiometricManager.Authenticators.BIOMETRIC_STRONG
+        val authenticators = BiometricManager.Authenticators.BIOMETRIC_STRONG or
+            BiometricManager.Authenticators.BIOMETRIC_WEAK
 
         when (biometricManager.canAuthenticate(authenticators)) {
-            BiometricManager.BIOMETRIC_SUCCESS -> showFingerprintPrompt(authenticators)
+            BiometricManager.BIOMETRIC_SUCCESS -> {
+                if (!BiometricCredentialStore.isEnabled(this)) {
+                    Toast.makeText(
+                        this,
+                        "Sign in with email & password first, then enable Fingerprint in Settings.",
+                        Toast.LENGTH_LONG
+                    ).show()
+                    return
+                }
+                showFingerprintPrompt(authenticators)
+            }
             BiometricManager.BIOMETRIC_ERROR_NO_HARDWARE ->
                 Toast.makeText(this, "No fingerprint sensor found on this device", Toast.LENGTH_SHORT).show()
             BiometricManager.BIOMETRIC_ERROR_HW_UNAVAILABLE ->
