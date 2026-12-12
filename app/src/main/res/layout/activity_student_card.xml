@@ -166,6 +166,16 @@
                             android:textStyle="bold" />
 
                         <TextView
+                            android:id="@+id/tvCardStudentId"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
+                            android:text="ID: --"
+                            android:textColor="@color/nska_text_secondary"
+                            android:textSize="12sp"
+                            android:textStyle="bold" />
+
+                        <TextView
                             android:id="@+id/tvCardBeltRank"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
