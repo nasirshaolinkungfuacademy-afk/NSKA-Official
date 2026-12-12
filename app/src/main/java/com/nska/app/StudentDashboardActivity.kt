@@ -162,13 +162,13 @@ class StudentDashboardActivity : AppCompatActivity() {
                 tvStudentAttendance?.text = "Attendance: Tracked in Records"
                 tvStudentHomeTraining?.text = "Home Training: Active"
             },
-            onError = { error: Throwable ->
+            onError = { messageOrError: Any? ->
                 if (isFinishing || isDestroyed) return@findStudentForCard
-                Toast.makeText(
-                    this,
-                    error.localizedMessage ?: "Failed to load student dashboard",
-                    Toast.LENGTH_SHORT
-                ).show()
+                val errorMessage = when (messageOrError) {
+                    is Throwable -> messageOrError.localizedMessage
+                    else -> messageOrError?.toString()
+                } ?: "Failed to load student dashboard"
+                Toast.makeText(this, errorMessage, Toast.LENGTH_SHORT).show()
             }
         )
     }
