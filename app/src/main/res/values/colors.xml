@@ -1,28 +1,30 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Brand & Accents -->
-    <color name="nska_crimson">#C62828</color>
-    <color name="nska_crimson_bright">#E53935</color>
-    <color name="nska_crimson_dark">#8E0000</color>
-    <color name="nska_crimson_soft">#33C62828</color>
-    <color name="nska_gold">#D4AF37</color>
-    <color name="nska_gold_highlight">#E8C968</color>
+    <!-- Primary Red Palette (Universal Warrior Crimson) -->
+    <color name="nska_red_primary">#D90429</color>
+    <color name="nska_red_dark">#9B001C</color>
+    <color name="nska_red_bright">#FF1E42</color>
+    <color name="nska_red_glow">#26D90429</color>
+    <color name="nska_red_stroke">#59D90429</color>
 
-    <!-- Surfaces & Backgrounds -->
-    <color name="nska_bg_dark">#121212</color>
-    <color name="nska_surface_card">#1E1E1E</color>
-    <color name="nska_surface_elevated">#252525</color>
-    <color name="nska_border_subtle">#2F2F2F</color>
-    <color name="nska_dragon_scrim">#990A0404</color>
-    <color name="nska_transparent">#00000000</color>
+    <!-- Obsidian Black & Charcoal Surfaces -->
+    <color name="nska_bg_black">#09090B</color>
+    <color name="nska_surface_dark">#121216</color>
+    <color name="nska_card_dark">#18181E</color>
+    <color name="nska_card_elevated">#202028</color>
+    <color name="nska_border_subtle">#2A2A35</color>
 
-    <!-- Text & Icons -->
-    <color name="nska_text_primary">#FFFFFF</color>
-    <color name="nska_text_secondary">#B8B8B8</color>
-    <color name="nska_text_muted">#7E7E7E</color>
+    <!-- Text Hierarchy -->
+    <color name="nska_text_primary">#F8FAFC</color>
+    <color name="nska_text_secondary">#A1A1AA</color>
+    <color name="nska_text_muted">#71717A</color>
 
-    <!-- Status Indicators -->
-    <color name="nska_success">#2E7D32</color>
-    <color name="nska_warning">#EF6C00</color>
-    <color name="nska_error">#D32F2F</color>
+    <!-- Status & Rank Accents -->
+    <color name="nska_green_success">#10B981</color>
+    <color name="nska_green_bg">#1F10B981</color>
+    <color name="nska_amber_warning">#F59E0B</color>
+    <color name="nska_amber_bg">#1FF59E0B</color>
+    <color name="nska_gold_champion">#FBBF24</color>
+    <color name="nska_silver_rank">#CBD5E1</color>
+    <color name="nska_bronze_rank">#D97706</color>
 </resources>
