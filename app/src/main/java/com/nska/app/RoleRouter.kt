@@ -1,0 +1,63 @@
+package com.nska.app
+
+import android.content.Context
+import android.content.Intent
+import com.google.firebase.firestore.FirebaseFirestore
+
+enum class UserRole(val value: String) {
+    ACADEMY_REGISTRATION("academy_registration"),
+    COACH("coach"),
+    STUDENT("student");
+
+    companion object {
+        fun fromValue(raw: String?): UserRole = when (raw?.trim()?.lowercase()) {
+            "academy_registration", "registration" -> ACADEMY_REGISTRATION
+            "student" -> STUDENT
+            else -> COACH
+        }
+    }
+}
+
+object RoleRouter {
+    private const val PREFS_NAME = "academy_prefs"
+
+    fun routeUser(
+        context: Context,
+        uid: String,
+        db: FirebaseFirestore = FirebaseFirestore.getInstance(),
+        onComplete: ((Boolean) -> Unit)? = null
+    ) {
+        db.collection("users").document(uid).get()
+            .addOnSuccessListener { doc ->
+                val role = UserRole.fromValue(doc.getString("role"))
+                val academyId = doc.getString("academyId")?.trim().orEmpty().ifEmpty { uid }
+                val studentId = doc.getString("studentId")?.trim().orEmpty()
+
+                context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                    .edit()
+                    .putString("user_role", role.value)
+                    .putString("academy_id", academyId)
+                    .putString("student_id", studentId)
+                    .apply()
+
+                val targetIntent = when (role) {
+                    UserRole.ACADEMY_REGISTRATION ->
+                        Intent(context, AcademyProfileActivity::class.java)
+                    UserRole.COACH ->
+                        Intent(context, MainActivity::class.java)
+                    UserRole.STUDENT ->
+                        Intent(context, StudentCardActivity::class.java).apply {
+                            putExtra("STUDENT_ID", studentId)
+                        }
+                }.apply {
+                    flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+                }
+
+                context.startActivity(targetIntent)
+                onComplete?.invoke(true)
+            }
+            .addOnFailureListener {
+                onComplete?.invoke(false)
+            }
+    }
+}
