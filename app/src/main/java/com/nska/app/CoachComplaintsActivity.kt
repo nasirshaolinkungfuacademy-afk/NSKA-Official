@@ -14,7 +14,6 @@ import androidx.recyclerview.widget.RecyclerView
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
-import com.google.firebase.firestore.Query
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -24,7 +23,7 @@ data class ComplaintTicket(
     val category: String = "",
     val subject: String = "",
     val message: String = "",
-    val status: String = "open",
+    val status: String = "OPEN",
     val role: String = "",
     val studentId: String = "",
     val uid: String = "",
@@ -103,6 +102,13 @@ class CoachComplaintsActivity : AppCompatActivity() {
         return auth.currentUser?.uid.orEmpty().trim()
     }
 
+    private fun normalizeStatus(raw: String?): String {
+        return when (raw?.trim()?.uppercase(Locale.US)) {
+            "RESOLVED" -> "RESOLVED"
+            else -> "OPEN"
+        }
+    }
+
     private fun loadComplaints() {
         val academyId = resolveAcademyId()
         if (academyId.isEmpty()) {
@@ -117,27 +123,26 @@ class CoachComplaintsActivity : AppCompatActivity() {
         db.collection("academies")
             .document(academyId)
             .collection("complaints")
-            .orderBy("createdAt", Query.Direction.DESCENDING)
             .get()
             .addOnSuccessListener { snapshot ->
                 if (isFinishing || isDestroyed) return@addOnSuccessListener
                 allTickets.clear()
 
-                for (doc in snapshot.documents) {
-                    val ticket = ComplaintTicket(
+                val parsed = snapshot.documents.map { doc ->
+                    ComplaintTicket(
                         id = doc.id,
                         category = doc.getString("category").orEmpty().ifBlank { "General" },
                         subject = doc.getString("subject").orEmpty().ifBlank { "No Subject" },
                         message = doc.getString("message").orEmpty(),
-                        status = doc.getString("status").orEmpty().lowercase(Locale.US).ifBlank { "open" },
+                        status = normalizeStatus(doc.getString("status")),
                         role = doc.getString("role").orEmpty(),
                         studentId = doc.getString("studentId").orEmpty(),
                         uid = doc.getString("uid").orEmpty(),
                         createdAt = doc.getDate("createdAt")
                     )
-                    allTickets.add(ticket)
-                }
+                }.sortedByDescending { it.createdAt?.time ?: Long.MAX_VALUE }
 
+                allTickets.addAll(parsed)
                 applyFilter()
             }
             .addOnFailureListener { e ->
@@ -154,8 +159,8 @@ class CoachComplaintsActivity : AppCompatActivity() {
 
     private fun applyFilter() {
         val filtered = when (activeFilter) {
-            "OPEN" -> allTickets.filter { it.status != "resolved" }
-            "RESOLVED" -> allTickets.filter { it.status == "resolved" }
+            "OPEN" -> allTickets.filter { it.status == "OPEN" }
+            "RESOLVED" -> allTickets.filter { it.status == "RESOLVED" }
             else -> allTickets.toList()
         }
 
@@ -172,7 +177,7 @@ class CoachComplaintsActivity : AppCompatActivity() {
 
         val coachUid = auth.currentUser?.uid.orEmpty()
         val updates = mapOf(
-            "status" to "resolved",
+            "status" to "RESOLVED",
             "resolvedBy" to coachUid,
             "resolvedAt" to FieldValue.serverTimestamp()
         )
@@ -191,11 +196,14 @@ class CoachComplaintsActivity : AppCompatActivity() {
                         .collection("complaints")
                         .document(ticket.id)
                         .update(updates)
+                        .addOnFailureListener {
+                            // Ignore if user subcollection rule restricts cross-user update
+                        }
                 }
 
                 val index = allTickets.indexOfFirst { it.id == ticket.id }
                 if (index != -1) {
-                    allTickets[index] = allTickets[index].copy(status = "resolved")
+                    allTickets[index] = allTickets[index].copy(status = "RESOLVED")
                 }
                 applyFilter()
                 Toast.makeText(this, "Complaint marked as resolved.", Toast.LENGTH_SHORT).show()
@@ -248,7 +256,7 @@ class CoachComplaintsActivity : AppCompatActivity() {
                 formatter: SimpleDateFormat,
                 onResolveClick: (ComplaintTicket) -> Unit
             ) {
-                val isResolved = ticket.status == "resolved"
+                val isResolved = ticket.status == "RESOLVED"
                 tvStatusBadge.text = if (isResolved) "RESOLVED" else "OPEN"
                 tvCategory.text = ticket.category.uppercase(Locale.US)
                 tvSubject.text = ticket.subject
