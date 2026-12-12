@@ -23,7 +23,7 @@ class MainActivity : AppCompatActivity() {
 
         val currentUser = auth.currentUser
         if (currentUser == null) {
-            Toast.makeText(this, "Please sign in to access your academy.", Toast.LENGTH_SHORT).show()
+            startActivity(Intent(this, LoginActivity::class.java))
             finish()
             return
         }
@@ -42,6 +42,7 @@ class MainActivity : AppCompatActivity() {
         btnLogout?.setOnClickListener {
             auth.signOut()
             Toast.makeText(this, "Signed out.", Toast.LENGTH_SHORT).show()
+            startActivity(Intent(this, LoginActivity::class.java))
             finish()
         }
     }
