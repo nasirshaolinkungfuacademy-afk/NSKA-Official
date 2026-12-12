@@ -6,14 +6,20 @@ import com.google.firebase.firestore.FirebaseFirestore
 
 enum class UserRole(val value: String) {
     ACADEMY_REGISTRATION("academy_registration"),
+    ACADEMY("academy"),
+    ACCOUNTANT("accountant"),
+    STAFF("staff"),
     COACH("coach"),
     STUDENT("student");
 
     companion object {
         fun fromValue(raw: String?): UserRole = when (raw?.trim()?.lowercase()) {
             "academy_registration", "registration" -> ACADEMY_REGISTRATION
+            "academy", "admin", "academy_admin", "owner", "hq" -> ACADEMY
+            "accountant", "accounts", "finance" -> ACCOUNTANT
+            "staff", "reception", "desk" -> STAFF
             "student" -> STUDENT
-            "coach", "admin", "academy_admin", "owner" -> COACH
+            "coach", "instructor", "sifu" -> COACH
             else -> COACH
         }
     }
@@ -45,11 +51,15 @@ object RoleRouter {
                 val targetIntent = when (role) {
                     UserRole.ACADEMY_REGISTRATION ->
                         Intent(context, AcademyProfileActivity::class.java)
+                    UserRole.ACADEMY,
+                    UserRole.ACCOUNTANT,
+                    UserRole.STAFF ->
+                        Intent(context, AcademyDashboardActivity::class.java)
                     UserRole.COACH ->
                         Intent(context, MainActivity::class.java)
                     UserRole.STUDENT ->
                         Intent(context, StudentDashboardActivity::class.java).apply {
-                            putExtra("STUDENT_ID", studentId)
+                            putExtra("STUDENT_ID", studentId.ifEmpty { uid })
                         }
                 }.apply {
                     flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
