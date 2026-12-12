@@ -57,10 +57,9 @@ object RoleRouter {
         saveRole(context, normalizedRole, resolvedAcademy)
 
         val targetClass = when (normalizedRole) {
-            ROLE_ADMIN -> CoachDashboardActivity::class.java
-            ROLE_COACH -> CoachDashboardActivity::class.java
-            ROLE_STUDENT -> AcademyUpdatesActivity::class.java
-            else -> AcademyUpdatesActivity::class.java
+            ROLE_ADMIN, ROLE_COACH -> AcademyDashboardActivity::class.java
+            ROLE_STUDENT -> StudentDashboardActivity::class.java
+            else -> StudentDashboardActivity::class.java
         }
 
         val intent = Intent(context, targetClass).apply {
