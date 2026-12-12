@@ -1,0 +1,25 @@
+package com.nska.app
+
+import java.text.SimpleDateFormat
+import java.util.Calendar
+import java.util.Date
+import java.util.Locale
+
+object FeeDateHelper {
+
+    fun formatDate(date: Date = Date()): String {
+        return SimpleDateFormat("yyyy-MM-dd", Locale.US).format(date)
+    }
+
+    fun formatBillingMonth(date: Date = Date()): String {
+        return SimpleDateFormat("yyyy-MM", Locale.US).format(date)
+    }
+
+    fun nextDueDate(baseDate: Date = Date(), daysAhead: Int = 30): String {
+        val calendar = Calendar.getInstance().apply {
+            time = baseDate
+            add(Calendar.DAY_OF_YEAR, daysAhead)
+        }
+        return formatDate(calendar.time)
+    }
+}
