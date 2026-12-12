@@ -3,6 +3,7 @@ package com.nska.app
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
+import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.biometric.BiometricManager
@@ -80,7 +81,7 @@ class LoginActivity : AppCompatActivity() {
                 }
         }
 
-        binding.tvForgotPassword.setOnClickListener {
+        findViewById<TextView?>(R.id.tvForgotPassword)?.setOnClickListener {
             handleForgotPassword()
         }
 
@@ -214,7 +215,7 @@ class LoginActivity : AppCompatActivity() {
         binding.btnLogin.isEnabled = !isLoading
         binding.btnCreateAccount.isEnabled = !isLoading
         binding.btnFingerprint.isEnabled = !isLoading
-        binding.tvForgotPassword.isEnabled = !isLoading
+        findViewById<TextView?>(R.id.tvForgotPassword)?.isEnabled = !isLoading
         binding.btnLogin.text = if (isLoading) "LOGGING IN..." else "LOGIN"
     }
 
