@@ -18,7 +18,8 @@ class MainActivity : AppCompatActivity() {
     private var ivDashboardLogo: ImageView? = null
     private var tvDashboardAcademyName: TextView? = null
     private var btnComplaintsInbox: Button? = null
-    private var btnSupportSettings: Button? = null
+    private var btnSupport: Button? = null
+    private var btnFingerprintSettings: Button? = null
     private var btnLogout: Button? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -48,7 +49,8 @@ class MainActivity : AppCompatActivity() {
         ivDashboardLogo = findViewById(R.id.ivDashboardLogo)
         tvDashboardAcademyName = findViewById(R.id.tvDashboardAcademyName)
         btnComplaintsInbox = findOptionalButton("btnComplaintsInbox", "btnCoachComplaints", "btnComplaints")
-        btnSupportSettings = findOptionalButton("btnSupportSettings", "btnSupport", "btnSettings")
+        btnSupport = findOptionalButton("btnSupport", "btnSupportTicket", "btnSupportSettings")
+        btnFingerprintSettings = findOptionalButton("btnFingerprintSettings", "btnSettings")
         btnLogout = findViewById(R.id.btnLogout)
 
         loadAcademyHeader()
@@ -58,7 +60,11 @@ class MainActivity : AppCompatActivity() {
             startActivity(Intent(this, CoachComplaintsActivity::class.java))
         }
 
-        btnSupportSettings?.setOnClickListener {
+        btnSupport?.setOnClickListener {
+            startActivity(Intent(this, SupportActivity::class.java))
+        }
+
+        btnFingerprintSettings?.setOnClickListener {
             startActivity(Intent(this, SupportSettingsActivity::class.java))
         }
 
