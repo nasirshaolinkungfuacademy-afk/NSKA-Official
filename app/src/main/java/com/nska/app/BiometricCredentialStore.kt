@@ -29,6 +29,12 @@ object BiometricCredentialStore {
         return prefs(context).getString(KEY_PASSWORD, "").orEmpty()
     }
 
+    fun saveUid(context: Context, uid: String) {
+        prefs(context).edit()
+            .putString(KEY_UID, uid.trim())
+            .apply()
+    }
+
     fun saveCredentials(
         context: Context,
         uid: String,
