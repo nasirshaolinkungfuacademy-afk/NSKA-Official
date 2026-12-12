@@ -126,4 +126,50 @@ class StudentDashboardActivity : AppCompatActivity() {
     }
 
     private inline fun <reified T : View> findOptionalView(vararg viewNames: String): T? {
-        
+        for (name in viewNames) {
+            val id = resources.getIdentifier(name, "id", packageName)
+            if (id != 0) {
+                val view = findViewById<View>(id)
+                if (view is T) {
+                    return view
+                }
+            }
+        }
+        return null
+    }
+
+    private fun loadStudentDashboard(lookupKey: String) {
+        if (lookupKey.isBlank()) {
+            Toast.makeText(this, "Student profile ID is missing.", Toast.LENGTH_SHORT).show()
+            return
+        }
+
+        QrIdCardRepository.findStudentForCard(
+            queryText = lookupKey,
+            onResult = { card: StudentIdCardData ->
+                if (isFinishing || isDestroyed) return@findStudentForCard
+
+                val resolvedId = card.studentId.takeIf { it.isNotBlank() } ?: lookupKey
+                activeStudentLookupKey = resolvedId
+
+                tvStudentAcademyName?.text = card.academyName.uppercase()
+                tvStudentName?.text = card.studentName.ifBlank { "Student" }
+                tvStudentId?.text = "ID: $resolvedId"
+                tvStudentBelt?.text = card.beltRank
+                tvStudentStatus?.text = card.status
+                tvStudentPhone?.text = card.phone
+                tvStudentFeeStatus?.text = "Fee Status: Active"
+                tvStudentAttendance?.text = "Attendance: Tracked in Records"
+                tvStudentHomeTraining?.text = "Home Training: Active"
+            },
+            onError = { error: Throwable ->
+                if (isFinishing || isDestroyed) return@findStudentForCard
+                Toast.makeText(
+                    this,
+                    error.localizedMessage ?: "Failed to load student dashboard",
+                    Toast.LENGTH_SHORT
+                ).show()
+            }
+        )
+    }
+}
