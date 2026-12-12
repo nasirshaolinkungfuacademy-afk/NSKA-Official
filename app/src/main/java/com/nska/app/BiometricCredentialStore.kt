@@ -1,57 +1,284 @@
 package com.nska.app
 
 import android.content.Context
-import android.content.SharedPreferences
-import androidx.security.crypto.EncryptedSharedPreferences
-import androidx.security.crypto.MasterKey
+import android.content.Intent
+import android.os.Bundle
+import android.widget.Toast
+import androidx.appcompat.app.AppCompatActivity
+import androidx.biometric.BiometricManager
+import androidx.biometric.BiometricPrompt
+import androidx.core.content.ContextCompat
+import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.firestore.FirebaseFirestore
+import com.nska.app.databinding.ActivityLoginBinding
+import java.util.concurrent.Executor
 
-object BiometricCredentialStore {
+class LoginActivity : AppCompatActivity() {
 
-    private const val FILE_NAME = "nska_secure_biometric_prefs"
-    private const val KEY_ENABLED = "fp_enabled"
-    private const val KEY_UID = "fp_uid"
-    private const val KEY_EMAIL = "fp_email"
-    private const val KEY_PASSWORD = "fp_password"
+    private lateinit var binding: ActivityLoginBinding
+    private lateinit var auth: FirebaseAuth
+    private lateinit var db: FirebaseFirestore
 
-    private fun prefs(context: Context): SharedPreferences {
-        return try {
-            val masterKey = MasterKey.Builder(context.applicationContext)
-                .setKeyScheme(MasterKey.KeyScheme.AES256_GCM)
-                .build()
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        binding = ActivityLoginBinding.inflate(layoutInflater)
+        setContentView(binding.root)
 
-            EncryptedSharedPreferences.create(
-                context.applicationContext,
-                FILE_NAME,
-                masterKey,
-                EncryptedSharedPreferences.PrefKeyEncryptionScheme.AES256_SIV,
-                EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM
-            )
-        } catch (_: Exception) {
-            context.applicationContext.getSharedPreferences(FILE_NAME, Context.MODE_PRIVATE)
+        auth = FirebaseAuth.getInstance()
+        db = FirebaseFirestore.getInstance()
+
+        updateFingerprintButtonLabel()
+
+        binding.btnLogin.setOnClickListener {
+            val email = binding.etEmail.text?.toString()?.trim().orEmpty()
+            val password = binding.etPassword.text?.toString()?.trim().orEmpty()
+
+            binding.tilEmail.error = null
+            binding.tilPassword.error = null
+
+            if (email.isEmpty()) {
+                binding.tilEmail.error = "Please enter your email"
+                binding.etEmail.requestFocus()
+                return@setOnClickListener
+            }
+
+            if (password.isEmpty()) {
+                binding.tilPassword.error = "Please enter your password"
+                binding.etPassword.requestFocus()
+                return@setOnClickListener
+            }
+
+            setLoading(true)
+            auth.signInWithEmailAndPassword(email, password)
+                .addOnSuccessListener { result ->
+                    if (isFinishing || isDestroyed) return@addOnSuccessListener
+                    val uid = result.user?.uid ?: auth.currentUser?.uid
+                    if (uid != null) {
+                        routeAuthenticatedUser(uid)
+                    } else {
+                        setLoading(false)
+                        Toast.makeText(this, "Login successful", Toast.LENGTH_SHORT).show()
+                        openFallbackMainScreen()
+                    }
+                }
+                .addOnFailureListener { e ->
+                    if (isFinishing || isDestroyed) return@addOnFailureListener
+                    setLoading(false)
+                    Toast.makeText(
+                        this,
+                        e.localizedMessage ?: "Login failed",
+                        Toast.LENGTH_LONG
+                    ).show()
+                }
+        }
+
+        binding.btnCreateAccount.setOnClickListener {
+            try {
+                startActivity(Intent(this, CreateAccountActivity::class.java))
+            } catch (e: Exception) {
+                Toast.makeText(this, "Unable to open registration screen", Toast.LENGTH_SHORT).show()
+            }
+        }
+
+        binding.btnFingerprint.setOnClickListener {
+            checkAndShowFingerprint()
         }
     }
 
-    fun saveCredentials(context: Context, uid: String, email: String, password: String) {
-        prefs(context).edit()
-            .putBoolean(KEY_ENABLED, true)
-            .putString(KEY_UID, uid.trim())
-            .putString(KEY_EMAIL, email.trim())
-            .putString(KEY_PASSWORD, password)
+    override fun onResume() {
+        super.onResume()
+        updateFingerprintButtonLabel()
+    }
+
+    private fun updateFingerprintButtonLabel() {
+        binding.btnFingerprint.text = if (BiometricCredentialStore.isEnabled(this)) {
+            "FINGERPRINT LOGIN"
+        } else {
+            "FINGERPRINT LOGIN (SETUP AFTER LOGIN)"
+        }
+    }
+
+    private fun routeAuthenticatedUser(uid: String) {
+        RoleRouter.routeUser(this, uid, db) { success ->
+            if (isFinishing || isDestroyed) return@routeUser
+            if (success) {
+                setLoading(false)
+                return@routeUser
+            }
+            loadFallbackSessionAndOpenMain(uid)
+        }
+    }
+
+    private fun loadFallbackSessionAndOpenMain(uid: String) {
+        db.collection("users")
+            .document(uid)
+            .get()
+            .addOnSuccessListener { doc ->
+                if (isFinishing || isDestroyed) return@addOnSuccessListener
+                val academyId = doc.getString("academyId")?.trim().orEmpty().ifEmpty { uid }
+                val academyName = doc.getString("academyName")?.trim().orEmpty()
+                if (academyName.isNotEmpty()) {
+                    cacheFallbackSession(academyId, academyName)
+                    setLoading(false)
+                    openFallbackMainScreen()
+                } else {
+                    loadFromAcademiesFallback(uid, academyId)
+                }
+            }
+            .addOnFailureListener {
+                if (isFinishing || isDestroyed) return@addOnFailureListener
+                loadFromAcademiesFallback(uid, uid)
+            }
+    }
+
+    private fun loadFromAcademiesFallback(uid: String, academyId: String) {
+        db.collection("academies")
+            .document(academyId.ifBlank { uid })
+            .get()
+            .addOnSuccessListener { doc ->
+                if (isFinishing || isDestroyed) return@addOnSuccessListener
+                val academyName = doc.getString("academyName")?.trim().orEmpty()
+                cacheFallbackSession(
+                    academyId = academyId.ifBlank { uid },
+                    academyName = academyName.ifEmpty { "Nasir Shaolin Kung Fu Academy" }
+                )
+                setLoading(false)
+                openFallbackMainScreen()
+            }
+            .addOnFailureListener {
+                if (isFinishing || isDestroyed) return@addOnFailureListener
+                cacheFallbackSession(
+                    academyId = academyId.ifBlank { uid },
+                    academyName = "Nasir Shaolin Kung Fu Academy"
+                )
+                setLoading(false)
+                openFallbackMainScreen()
+            }
+    }
+
+    private fun cacheFallbackSession(academyId: String, academyName: String) {
+        getSharedPreferences("academy_prefs", Context.MODE_PRIVATE)
+            .edit()
+            .putString("academy_id", academyId)
+            .putString("academy_name", academyName)
             .apply()
     }
 
-    fun isEnabled(context: Context): Boolean {
-        val p = prefs(context)
-        return p.getBoolean(KEY_ENABLED, false) &&
-            !p.getString(KEY_EMAIL, "").isNullOrBlank() &&
-            !p.getString(KEY_PASSWORD, "").isNullOrBlank()
+    private fun setLoading(isLoading: Boolean) {
+        binding.btnLogin.isEnabled = !isLoading
+        binding.btnCreateAccount.isEnabled = !isLoading
+        binding.btnFingerprint.isEnabled = !isLoading
+        binding.btnLogin.text = if (isLoading) "LOGGING IN..." else "LOGIN"
     }
 
-    fun getUid(context: Context): String = prefs(context).getString(KEY_UID, "").orEmpty()
-    fun getEmail(context: Context): String = prefs(context).getString(KEY_EMAIL, "").orEmpty()
-    fun getPassword(context: Context): String = prefs(context).getString(KEY_PASSWORD, "").orEmpty()
+    private fun openFallbackMainScreen() {
+        try {
+            val intent = Intent(this, MainActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+            }
+            startActivity(intent)
+            finish()
+        } catch (e: Exception) {
+            Toast.makeText(this, "Unable to open dashboard", Toast.LENGTH_SHORT).show()
+        }
+    }
 
-    fun clear(context: Context) {
-        prefs(context).edit().clear().apply()
+    private fun checkAndShowFingerprint() {
+        if (!BiometricCredentialStore.isEnabled(this)) {
+            Toast.makeText(
+                this,
+                "Sign in first, then open Fingerprint Settings to enable biometric login.",
+                Toast.LENGTH_LONG
+            ).show()
+            return
+        }
+
+        val biometricManager = BiometricManager.from(this)
+        val authenticators = BiometricManager.Authenticators.BIOMETRIC_STRONG or
+            BiometricManager.Authenticators.DEVICE_CREDENTIAL
+
+        when (biometricManager.canAuthenticate(authenticators)) {
+            BiometricManager.BIOMETRIC_SUCCESS -> showFingerprintPrompt(authenticators)
+            BiometricManager.BIOMETRIC_ERROR_NO_HARDWARE ->
+                Toast.makeText(this, "No fingerprint sensor found on this device", Toast.LENGTH_SHORT).show()
+            BiometricManager.BIOMETRIC_ERROR_HW_UNAVAILABLE ->
+                Toast.makeText(this, "Fingerprint sensor is currently unavailable", Toast.LENGTH_SHORT).show()
+            BiometricManager.BIOMETRIC_ERROR_NONE_ENROLLED ->
+                Toast.makeText(this, "Please enroll a fingerprint in device settings first", Toast.LENGTH_LONG).show()
+            else ->
+                Toast.makeText(this, "Biometric login is currently unavailable", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    private fun showFingerprintPrompt(authenticators: Int) {
+        val executor: Executor = ContextCompat.getMainExecutor(this)
+        val prompt = BiometricPrompt(
+            this,
+            executor,
+            object : BiometricPrompt.AuthenticationCallback() {
+                override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
+                    super.onAuthenticationSucceeded(result)
+                    if (isFinishing || isDestroyed) return
+
+                    val savedEmail = BiometricCredentialStore.getEmail(this@LoginActivity)
+                    val savedPassword = BiometricCredentialStore.getPassword(this@LoginActivity)
+                    val fallbackUid = auth.currentUser?.uid
+                        ?: BiometricCredentialStore.getUid(this@LoginActivity).takeIf { it.isNotBlank() }
+
+                    if (savedEmail.isNotBlank() && savedPassword.isNotBlank()) {
+                        setLoading(true)
+                        auth.signInWithEmailAndPassword(savedEmail, savedPassword)
+                            .addOnSuccessListener { signInResult ->
+                                if (isFinishing || isDestroyed) return@addOnSuccessListener
+                                val uid = signInResult.user?.uid ?: auth.currentUser?.uid ?: fallbackUid
+                                if (uid != null) {
+                                    routeAuthenticatedUser(uid)
+                                } else {
+                                    setLoading(false)
+                                    Toast.makeText(this@LoginActivity, "Unable to resolve user account.", Toast.LENGTH_SHORT).show()
+                                }
+                            }
+                            .addOnFailureListener { e ->
+                                if (isFinishing || isDestroyed) return@addOnFailureListener
+                                setLoading(false)
+                                Toast.makeText(
+                                    this@LoginActivity,
+                                    e.localizedMessage ?: "Biometric sign-in failed.",
+                                    Toast.LENGTH_LONG
+                                ).show()
+                            }
+                    } else if (fallbackUid != null && auth.currentUser != null) {
+                        setLoading(true)
+                        routeAuthenticatedUser(fallbackUid)
+                    } else {
+                        Toast.makeText(
+                            this@LoginActivity,
+                            "Please sign in with email and password once to link your fingerprint.",
+                            Toast.LENGTH_LONG
+                        ).show()
+                    }
+                }
+
+                override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
+                    super.onAuthenticationError(errorCode, errString)
+                    if (isFinishing || isDestroyed) return
+                    Toast.makeText(this@LoginActivity, errString, Toast.LENGTH_SHORT).show()
+                }
+
+                override fun onAuthenticationFailed() {
+                    super.onAuthenticationFailed()
+                    if (isFinishing || isDestroyed) return
+                    Toast.makeText(this@LoginActivity, "Fingerprint not recognized", Toast.LENGTH_SHORT).show()
+                }
+            }
+        )
+
+        val promptInfo = BiometricPrompt.PromptInfo.Builder()
+            .setTitle("NSKA Biometric Login")
+            .setSubtitle("Touch the sensor to access your dashboard")
+            .setAllowedAuthenticators(authenticators)
+            .build()
+
+        prompt.authenticate(promptInfo)
     }
 }
