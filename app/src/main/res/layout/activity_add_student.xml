@@ -31,7 +31,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="ADD NEW STUDENT"
+                    android:text="STUDENT MANAGEMENT"
                     android:textColor="@color/nska_crimson_bright"
                     android:textSize="20sp"
                     android:textStyle="bold" />
@@ -64,11 +64,80 @@
                 android:orientation="vertical"
                 android:padding="16dp">
 
+                <!-- Student Photo Picker -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <ImageView
+                        android:id="@+id/ivStudentPhoto"
+                        android:layout_width="84dp"
+                        android:layout_height="84dp"
+                        android:background="@color/nska_surface_elevated"
+                        android:contentDescription="Student Photo"
+                        android:scaleType="centerCrop"
+                        android:src="@mipmap/ic_launcher" />
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="12dp"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnSelectPhoto"
+                            style="@style/Widget.NSKA.Button.Secondary"
+                            android:layout_width="match_parent"
+                            android:layout_height="44dp"
+                            android:text="SELECT PHOTO"
+                            android:textColor="@color/nska_text_primary" />
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnRemovePhoto"
+                            style="@style/Widget.NSKA.Button.Secondary"
+                            android:layout_width="match_parent"
+                            android:layout_height="42dp"
+                            android:layout_marginTop="6dp"
+                            android:text="REMOVE PHOTO"
+                            android:textColor="@color/nska_text_secondary" />
+                    </LinearLayout>
+                </LinearLayout>
+
+                <!-- Student ID & Load for Edit -->
+                <com.google.android.material.textfield.TextInputLayout
+                    android:id="@+id/tilStudentId"
+                    style="@style/Widget.NSKA.TextInputLayout"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="14dp"
+                    android:hint="Student ID (Auto-generated if blank)">
+
+                    <com.google.android.material.textfield.TextInputEditText
+                        android:id="@+id/etStudentId"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:inputType="textCapCharacters"
+                        android:textColor="@color/nska_text_primary" />
+                </com.google.android.material.textfield.TextInputLayout>
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnLoadStudent"
+                    style="@style/Widget.NSKA.Button.Secondary"
+                    android:layout_width="match_parent"
+                    android:layout_height="46dp"
+                    android:layout_marginTop="8dp"
+                    android:text="LOAD STUDENT TO EDIT"
+                    android:textColor="@color/nska_text_primary" />
+
                 <com.google.android.material.textfield.TextInputLayout
                     android:id="@+id/tilName"
                     style="@style/Widget.NSKA.TextInputLayout"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
                     android:hint="Student Name">
 
                     <com.google.android.material.textfield.TextInputEditText
@@ -196,8 +265,37 @@
                     android:layout_height="50dp"
                     android:layout_marginTop="16dp"
                     android:text="SAVE STUDENT" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnClearForm"
+                    style="@style/Widget.NSKA.Button.Secondary"
+                    android:layout_width="match_parent"
+                    android:layout_height="46dp"
+                    android:layout_marginTop="10dp"
+                    android:text="CLEAR FORM"
+                    android:textColor="@color/nska_text_primary" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnDeleteStudent"
+                    style="@style/Widget.NSKA.Button.Secondary"
+                    android:layout_width="match_parent"
+                    android:layout_height="46dp"
+                    android:layout_marginTop="10dp"
+                    android:text="DELETE STUDENT"
+                    android:textColor="@color/nska_crimson_bright" />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center_horizontal"
+            android:layout_marginTop="16dp"
+            android:text="Powered by NSKA"
+            android:textColor="@color/nska_text_secondary"
+            android:textSize="12sp"
+            android:textStyle="bold" />
+
     </LinearLayout>
 </ScrollView>
+    
