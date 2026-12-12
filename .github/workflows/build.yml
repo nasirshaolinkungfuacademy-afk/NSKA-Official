@@ -21,6 +21,11 @@ jobs:
           gradle-version: '8.7'
           cache-disabled: true
 
+      - name: Add google-services.json from secret
+        if: ${{ secrets.GOOGLE_SERVICES_JSON != '' }}
+        run: |
+          echo "${{ secrets.GOOGLE_SERVICES_JSON }}" > app/google-services.json
+
       - name: Build APK
         run: |
           if [ -f "./gradlew" ]; then
