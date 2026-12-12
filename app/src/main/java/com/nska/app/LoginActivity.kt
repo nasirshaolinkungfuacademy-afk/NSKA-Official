@@ -80,6 +80,10 @@ class LoginActivity : AppCompatActivity() {
                 }
         }
 
+        binding.tvForgotPassword.setOnClickListener {
+            handleForgotPassword()
+        }
+
         binding.btnCreateAccount.setOnClickListener {
             try {
                 startActivity(Intent(this, CreateAccountActivity::class.java))
@@ -96,6 +100,38 @@ class LoginActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         updateFingerprintButtonLabel()
+    }
+
+    private fun handleForgotPassword() {
+        val email = binding.etEmail.text?.toString()?.trim().orEmpty()
+        binding.tilEmail.error = null
+
+        if (email.isEmpty()) {
+            binding.tilEmail.error = "Enter your email first to reset password"
+            binding.etEmail.requestFocus()
+            return
+        }
+
+        setLoading(true)
+        auth.sendPasswordResetEmail(email)
+            .addOnSuccessListener {
+                if (isFinishing || isDestroyed) return@addOnSuccessListener
+                setLoading(false)
+                Toast.makeText(
+                    this,
+                    "Password reset link sent to $email. Check inbox or spam.",
+                    Toast.LENGTH_LONG
+                ).show()
+            }
+            .addOnFailureListener { e ->
+                if (isFinishing || isDestroyed) return@addOnFailureListener
+                setLoading(false)
+                Toast.makeText(
+                    this,
+                    e.localizedMessage ?: "Failed to send reset email",
+                    Toast.LENGTH_LONG
+                ).show()
+            }
     }
 
     private fun saveCredentialsForBiometricIfPossible(email: String, password: String, uid: String) {
@@ -178,6 +214,7 @@ class LoginActivity : AppCompatActivity() {
         binding.btnLogin.isEnabled = !isLoading
         binding.btnCreateAccount.isEnabled = !isLoading
         binding.btnFingerprint.isEnabled = !isLoading
+        binding.tvForgotPassword.isEnabled = !isLoading
         binding.btnLogin.text = if (isLoading) "LOGGING IN..." else "LOGIN"
     }
 
