@@ -93,7 +93,7 @@ class MainActivity : AppCompatActivity() {
         // 3. QR Scanner & Auto Check-In
         bindLaunch(
             viewIds = listOf(R.id.btnQrScanner),
-            targetClass = QRScannerActivity::class.java
+            targetClass = QrScannerActivity::class.java
         )
 
         // 4. Attendance
