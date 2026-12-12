@@ -54,7 +54,14 @@ class AcademyUpdatesActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContentView(R.layout.activity_academy_updates)
+
+        val layoutResId = resolveUpdatesLayoutResId()
+        if (layoutResId == 0) {
+            Toast.makeText(this, "Updates layout not found.", Toast.LENGTH_LONG).show()
+            finish()
+            return
+        }
+        setContentView(layoutResId)
 
         val uid = auth.currentUser?.uid
         if (uid == null) {
@@ -76,6 +83,19 @@ class AcademyUpdatesActivity : AppCompatActivity() {
         setupSingleFilter()
         wirePublishAction()
         loadUpdates()
+    }
+
+    private fun resolveUpdatesLayoutResId(): Int {
+        val candidates = listOf(
+            "activity_academy_updates",
+            "activity_academy_update",
+            "activity_updates"
+        )
+        for (name in candidates) {
+            val id = resources.getIdentifier(name, "layout", packageName)
+            if (id != 0) return id
+        }
+        return 0
     }
 
     private fun bindViews() {
