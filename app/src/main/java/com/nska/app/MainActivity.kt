@@ -17,6 +17,7 @@ class MainActivity : AppCompatActivity() {
 
     private var ivDashboardLogo: ImageView? = null
     private var tvDashboardAcademyName: TextView? = null
+    private var btnComplaintsInbox: Button? = null
     private var btnSupportSettings: Button? = null
     private var btnLogout: Button? = null
 
@@ -46,11 +47,16 @@ class MainActivity : AppCompatActivity() {
 
         ivDashboardLogo = findViewById(R.id.ivDashboardLogo)
         tvDashboardAcademyName = findViewById(R.id.tvDashboardAcademyName)
+        btnComplaintsInbox = findOptionalButton("btnComplaintsInbox", "btnCoachComplaints", "btnComplaints")
         btnSupportSettings = findOptionalButton("btnSupportSettings", "btnSupport", "btnSettings")
         btnLogout = findViewById(R.id.btnLogout)
 
         loadAcademyHeader()
         wireModuleButtons()
+
+        btnComplaintsInbox?.setOnClickListener {
+            startActivity(Intent(this, CoachComplaintsActivity::class.java))
+        }
 
         btnSupportSettings?.setOnClickListener {
             startActivity(Intent(this, SupportSettingsActivity::class.java))
