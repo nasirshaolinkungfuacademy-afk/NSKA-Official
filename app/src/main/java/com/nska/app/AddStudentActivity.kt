@@ -190,7 +190,6 @@ class AddStudentActivity : AppCompatActivity() {
             confirmDeleteStudent()
         }
     }
-
     private fun loadStudent(uid: String, lookupKey: String) {
         setLoading(true)
         val studentsRef = db.collection("academies").document(uid).collection("students")
@@ -509,7 +508,8 @@ class AddStudentActivity : AppCompatActivity() {
                     }
                     val batch = db.batch()
                     for (document in snap.documents) {
-                        batch.delete(document.reference    }
+                        batch.delete(document.reference)
+                    }
                     batch.commit()
                         .addOnSuccessListener { onDeletedSuccess() }
                         .addOnFailureListener(onDeleteFailure)
@@ -517,18 +517,19 @@ class AddStudentActivity : AppCompatActivity() {
                 .addOnFailureListener(onDeleteFailure)
         }
     }
-
+    
+    
     private fun resetForm() {
         editingDocId = null
         originalStudentName = null
         selectedPhotoUri = ""
         selectedPhotoBase64 = ""
-        etStudentId.text?.clear()
-        etName.text?.clear()
-        etFather.text?.clear()
-        etPhone.text?.clear()
-        etFee.text?.clear()
-        etPaid.text?.clear()
+        etStudentId.text.clear()
+        etName.text.clear()
+        etFather.text.clear()
+        etPhone.text.clear()
+        etFee.text.clear()
+        etPaid.text.clear()
         spinnerBelt.setSelection(0)
         spinnerRank.setSelection(0)
         ivStudentPhoto.setImageResource(R.mipmap.ic_launcher)
@@ -541,30 +542,28 @@ class AddStudentActivity : AppCompatActivity() {
         btnDeleteStudent.visibility = if (isEditing) View.VISIBLE else View.GONE
     }
 
-    private fun setLoading(loading: Boolean) {
-        btnSave.isEnabled = !loading
-        btnLoadStudent.isEnabled = !loading
-        btnClearForm.isEnabled = !loading
-        btnDeleteStudent.isEnabled = !loading
-        btnSelectPhoto.isEnabled = !loading
-        btnRemovePhoto.isEnabled = !loading
+    private fun setLoading(isLoading: Boolean) {
+        btnSave.isEnabled = !isLoading
+        btnLoadStudent.isEnabled = !isLoading
+        btnClearForm.isEnabled = !isLoading
+        btnDeleteStudent.isEnabled = !isLoading
+        btnSelectPhoto.isEnabled = !isLoading
+        btnRemovePhoto.isEnabled = !isLoading
     }
 
-    private fun decodeAndResizeBitmap(uri: Uri): Bitmap? {
+    private fun decodeAndResizeBitmap(uri: Uri, maxDim: Int = 512): Bitmap? {
         return try {
+            val boundsOpts = BitmapFactory.Options().apply { inJustDecodeBounds = true }
             contentResolver.openInputStream(uri)?.use { stream ->
-                val original = BitmapFactory.decodeStream(stream) ?: return null
-                val maxSide = 600
-                val width = original.width
-                val height = original.height
-                if (width <= maxSide && height <= maxSide) {
-                    original
-                } else {
-                    val ratio = width.toFloat() / height.toFloat()
-                    val targetW = if (ratio >= 1f) maxSide else (maxSide * ratio).toInt().coerceAtLeast(1)
-                    val targetH = if (ratio >= 1f) (maxSide / ratio).toInt().coerceAtLeast(1) else maxSide
-                    Bitmap.createScaledBitmap(original, targetW, targetH, true)
-                }
+                BitmapFactory.decodeStream(stream, null, boundsOpts)
+            }
+            var sampleSize = 1
+            while (boundsOpts.outWidth / sampleSize > maxDim || boundsOpts.outHeight / sampleSize > maxDim) {
+                sampleSize *= 2
+            }
+            val decodeOpts = BitmapFactory.Options().apply { inSampleSize = sampleSize }
+            contentResolver.openInputStream(uri)?.use { stream ->
+                BitmapFactory.decodeStream(stream, null, decodeOpts)
             }
         } catch (_: Exception) {
             null
@@ -572,13 +571,9 @@ class AddStudentActivity : AppCompatActivity() {
     }
 
     private fun encodeBitmapToBase64(bitmap: Bitmap): String {
-        return try {
-            val output = ByteArrayOutputStream()
-            bitmap.compress(Bitmap.CompressFormat.JPEG, 70, output)
-            Base64.encodeToString(output.toByteArray(), Base64.NO_WRAP)
-        } catch (_: Exception) {
-            ""
-        }
+        val out = ByteArrayOutputStream()
+        bitmap.compress(Bitmap.CompressFormat.JPEG, 80, out)
+        return Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP)
     }
 
     private fun decodeBase64ToBitmap(base64Str: String): Bitmap? {
@@ -589,5 +584,4 @@ class AddStudentActivity : AppCompatActivity() {
             null
         }
     }
-                                     }
-                                     
+}
