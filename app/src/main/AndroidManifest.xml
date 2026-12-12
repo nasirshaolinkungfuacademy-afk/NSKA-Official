@@ -22,7 +22,7 @@
         android:theme="@style/Theme.NSKA"
         tools:targetApi="31">
 
-        <!-- Launcher / Coach Dashboard Entry -->
+        <!-- Launcher Entry -->
         <activity
             android:name=".MainActivity"
             android:exported="true">
@@ -31,31 +31,6 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
-
-        <!-- Academy / Admin / Staff Dashboard -->
-        <activity
-            android:name=".AcademyDashboardActivity"
-            android:exported="false" />
-
-        <!-- Student Dashboard -->
-        <activity
-            android:name=".StudentDashboardActivity"
-            android:exported="false" />
-
-        <!-- Support & Complaints Screen -->
-        <activity
-            android:name=".SupportActivity"
-            android:exported="false" />
-
-        <!-- Coach Complaints Inbox -->
-        <activity
-            android:name=".CoachComplaintsActivity"
-            android:exported="false" />
-
-        <!-- Fingerprint Biometric Settings -->
-        <activity
-            android:name=".FingerprintSettingsActivity"
-            android:exported="false" />
 
         <!-- Login & Account Creation -->
         <activity
@@ -66,48 +41,69 @@
             android:name=".CreateAccountActivity"
             android:exported="false" />
 
-        <!-- Academy Profile Setup (Logo & Name) -->
+        <!-- Role Dashboards -->
         <activity
-            android:name=".AcademyProfileActivity"
+            android:name=".AcademyDashboardActivity"
             android:exported="false" />
 
-        <!-- Students List (Academy Logo + Student Photo) -->
+        <activity
+            android:name=".StudentDashboardActivity"
+            android:exported="false" />
+
+        <!-- Student Management -->
+        <activity
+            android:name=".AddStudentActivity"
+            android:exported="false" />
+
         <activity
             android:name=".StudentsListActivity"
             android:exported="false" />
 
-        <!-- Student Digital QR ID Card -->
         <activity
             android:name=".StudentCardActivity"
             android:exported="false" />
 
-        <!-- QR Scanner & Check-In -->
-        <activity
-            android:name=".QrScannerActivity"
-            android:exported="false" />
-
-        <!-- Attendance Management -->
-        <activity
-            android:name=".AttendanceActivity"
-            android:exported="false" />
-
-        <!-- Fees Management -->
-        <activity
-            android:name=".FeeActivity"
-            android:exported="false" />
-
-        <!-- Student Progress -->
         <activity
             android:name=".StudentProgressActivity"
             android:exported="false" />
 
-        <!-- Academy Updates -->
+        <!-- Attendance & Fees -->
         <activity
-            android:name=".UpdatesActivity"
+            android:name=".AttendanceActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".FeeActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".QrScannerActivity"
+            android:exported="false" />
+
+        <!-- Academy Profile & Updates -->
+        <activity
+            android:name=".AcademyProfileActivity"
             android:exported="false" />
 
         <activity
             android:name=".AcademyUpdatesActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".UpdatesActivity"
+            android:exported="false" />
+
+        <!-- Support & Settings -->
+        <activity
+            android:name=".SupportActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".CoachComplaintsActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".FingerprintSettingsActivity"
             android:exported="false" />
 
         <!-- ZXing CaptureActivity override for portrait orientation support -->
