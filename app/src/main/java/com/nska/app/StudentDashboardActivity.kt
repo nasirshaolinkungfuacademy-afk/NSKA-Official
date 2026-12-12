@@ -121,5 +121,8 @@ class StudentDashboardActivity : AppCompatActivity() {
         return findOptionalView<ImageView>(*viewNames)
     }
 
-    private fun findOptionalButton(vararg viewNames: String): Button
-    
+    private fun findOptionalButton(vararg viewNames: String): Button? {
+        return findOptionalView<Button>(*viewNames)
+    }
+
+    private inline fun <reified T : View> findOptionalView(
