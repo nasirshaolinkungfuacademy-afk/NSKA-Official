@@ -144,6 +144,12 @@ class SupportActivity : AppCompatActivity() {
     }
 
     private fun submitComplaint() {
+        val currentUser = auth.currentUser
+        if (currentUser == null) {
+            Toast.makeText(this, "Please sign in before submitting a support ticket.", Toast.LENGTH_LONG).show()
+            return
+        }
+
         val subject = etSubject?.text?.toString()?.trim().orEmpty()
         val message = etMessage?.text?.toString()?.trim().orEmpty()
         val category = spinnerCategory?.selectedItem?.toString().orEmpty().ifBlank { "General Complaint" }
@@ -163,22 +169,23 @@ class SupportActivity : AppCompatActivity() {
             return
         }
 
-        val currentUser = auth.currentUser
+        val uid = currentUser.uid
         val prefs = getSharedPreferences("academy_prefs", Context.MODE_PRIVATE)
-        val uid = currentUser?.uid.orEmpty().ifBlank { "guest" }
-        val role = prefs.getString("user_role", "student").orEmpty()
-        val academyId = prefs.getString("academy_id", "").orEmpty().ifBlank { uid }
-        val studentId = prefs.getString("student_id", "").orEmpty()
+        val role = UserRole.fromValue(prefs.getString("user_role", null)).value
+        val academyId = prefs.getString("academy_id", "").orEmpty().trim().ifEmpty { uid }
+        val studentId = prefs.getString("student_id", "").orEmpty().trim()
 
         val complaintData = hashMapOf(
             "uid" to uid,
+            "submittedByUid" to uid,
+            "submittedByEmail" to (currentUser.email ?: ""),
             "role" to role,
             "academyId" to academyId,
             "studentId" to studentId,
             "category" to category,
             "subject" to subject,
             "message" to message,
-            "status" to "open",
+            "status" to "OPEN",
             "createdAt" to FieldValue.serverTimestamp()
         )
 
@@ -191,13 +198,12 @@ class SupportActivity : AppCompatActivity() {
             .add(complaintData)
             .addOnSuccessListener { docRef ->
                 if (isFinishing || isDestroyed) return@addOnSuccessListener
-                if (uid != "guest") {
-                    db.collection("users")
-                        .document(uid)
-                        .collection("complaints")
-                        .document(docRef.id)
-                        .set(complaintData)
-                }
+
+                db.collection("users")
+                    .document(uid)
+                    .collection("complaints")
+                    .document(docRef.id)
+                    .set(complaintData)
 
                 btnSubmitComplaint?.isEnabled = true
                 btnSubmitComplaint?.text = "SUBMIT COMPLAINT"
