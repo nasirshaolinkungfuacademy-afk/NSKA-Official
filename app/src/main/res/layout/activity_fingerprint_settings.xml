@@ -3,55 +3,105 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@android:color/transparent"
+    android:background="@drawable/bg_dragon_screen"
     android:fillViewport="true">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:padding="16dp">
+        android:padding="20dp">
 
         <com.google.android.material.card.MaterialCardView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             app:cardBackgroundColor="@color/nska_surface_card"
             app:cardCornerRadius="16dp"
-            app:cardElevation="4dp"
-            app:strokeColor="@color/nska_crimson"
-            app:strokeWidth="1.5dp">
+            app:cardElevation="6dp"
+            app:strokeColor="@color/nska_border_subtle"
+            app:strokeWidth="1dp">
 
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
-                android:padding="18dp">
+                android:padding="20dp">
 
                 <TextView
+                    android:id="@+id/tvFingerprintTitle"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="FINGERPRINT LOGIN SETTINGS"
+                    android:text="FINGERPRINT SETTINGS"
                     android:textColor="@color/nska_crimson_bright"
-                    android:textSize="18sp"
+                    android:textSize="22sp"
                     android:textStyle="bold" />
 
                 <TextView
-                    android:id="@+id/tvFingerprintStatus"
+                    android:id="@+id/tvFingerprintSubtitle"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="10dp"
-                    android:text="Status: DISABLED"
-                    android:textColor="@color/nska_text_primary"
-                    android:textSize="14sp" />
+                    android:layout_marginTop="6dp"
+                    android:text="Enable or link your fingerprint to sign in faster on this device."
+                    android:textColor="@color/nska_text_secondary"
+                    android:textSize="13sp" />
 
-                <com.google.android.material.textfield.TextInputLayout
+                <TextView
+                    android:id="@+id/tvBiometricStatus"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="14dp"
-                    android:hint="Confirm Account Password to Link">
+                    android:text="Status: Checking fingerprint availability..."
+                    android:textColor="@color/nska_text_primary"
+                    android:textSize="14sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tvLinkedAccount"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:text="Linked Account: None"
+                    android:textColor="@color/nska_text_secondary"
+                    android:textSize="13sp" />
+
+                <com.google.android.material.switchmaterial.SwitchMaterial
+                    android:id="@+id/switchFingerprintEnabled"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="16dp"
+                    android:text="Enable Fingerprint Login"
+                    android:textColor="@color/nska_text_primary"
+                    android:textSize="15sp"
+                    android:textStyle="bold" />
+
+                <com.google.android.material.textfield.TextInputLayout
+                    android:id="@+id/tilLinkEmail"
+                    style="@style/Widget.NSKA.TextInputLayout"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="16dp"
+                    android:hint="Account Email">
 
                     <com.google.android.material.textfield.TextInputEditText
-                        android:id="@+id/etFpConfirmPassword"
+                        android:id="@+id/etLinkEmail"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:inputType="textEmailAddress"
+                        android:textColor="@color/nska_text_primary" />
+                </com.google.android.material.textfield.TextInputLayout>
+
+                <com.google.android.material.textfield.TextInputLayout
+                    android:id="@+id/tilLinkPassword"
+                    style="@style/Widget.NSKA.TextInputLayout"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:hint="Account Password"
+                    app:endIconMode="password_toggle"
+                    app:endIconTint="@color/nska_text_secondary">
+
+                    <com.google.android.material.textfield.TextInputEditText
+                        android:id="@+id/etLinkPassword"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:inputType="textPassword"
@@ -59,42 +109,43 @@
                 </com.google.android.material.textfield.TextInputLayout>
 
                 <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btnEnableFingerprint"
+                    android:id="@+id/btnLinkFingerprintAccount"
                     style="@style/Widget.NSKA.Button.Primary"
                     android:layout_width="match_parent"
+                    android:layout_height="50dp"
+                    android:layout_marginTop="18dp"
+                    android:text="VERIFY &amp; LINK FINGERPRINT" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnUnlinkFingerprint"
+                    style="@style/Widget.NSKA.Button.Secondary"
+                    android:layout_width="match_parent"
                     android:layout_height="48dp"
-                    android:layout_marginTop="14dp"
-                    android:text="ENABLE / UPDATE FINGERPRINT" />
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btnTestFingerprint"
-                    style="@style/Widget.MaterialComponents.Button.OutlinedButton"
-                    android:layout_width="match_parent"
-                    android:layout_height="46dp"
                     android:layout_marginTop="10dp"
-                    android:text="TEST FINGERPRINT SCAN"
-                    android:textColor="@color/nska_text_primary"
-                    app:strokeColor="@color/nska_crimson" />
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btnDisableFingerprint"
-                    style="@style/Widget.MaterialComponents.Button.OutlinedButton"
-                    android:layout_width="match_parent"
-                    android:layout_height="46dp"
-                    android:layout_marginTop="10dp"
-                    android:text="DISABLE FINGERPRINT LOGIN"
-                    android:textColor="@color/nska_text_secondary"
-                    app:strokeColor="@color/nska_border_subtle" />
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btnOpenDeviceSettings"
-                    style="@style/Widget.MaterialComponents.Button.TextButton"
-                    android:layout_width="match_parent"
-                    android:layout_height="44dp"
-                    android:layout_marginTop="6dp"
-                    android:text="DEVICE BIOMETRIC SETTINGS"
+                    android:text="UNLINK &amp; DISABLE FINGERPRINT"
                     android:textColor="@color/nska_crimson_bright" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnBackFromFingerprint"
+                    style="@style/Widget.NSKA.Button.Secondary"
+                    android:layout_width="match_parent"
+                    android:layout_height="48dp"
+                    android:layout_marginTop="10dp"
+                    android:text="BACK"
+                    android:textColor="@color/nska_text_primary" />
+
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center_horizontal"
+            android:layout_marginTop="20dp"
+            android:text="Powered by NSKA"
+            android:textColor="@color/nska_text_secondary"
+            android:textSize="12sp"
+            android:textStyle="bold" />
+
     </LinearLayout>
 </ScrollView>
