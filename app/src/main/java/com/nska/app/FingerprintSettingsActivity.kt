@@ -1,9 +1,6 @@
 package com.nska.app
 
-import android.content.Intent
-import android.os.Build
 import android.os.Bundle
-import android.provider.Settings
 import android.widget.Button
 import android.widget.TextView
 import android.widget.Toast
@@ -11,7 +8,9 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricPrompt
 import androidx.core.content.ContextCompat
+import com.google.android.material.switchmaterial.SwitchMaterial
 import com.google.android.material.textfield.TextInputEditText
+import com.google.android.material.textfield.TextInputLayout
 import com.google.firebase.auth.FirebaseAuth
 import java.util.concurrent.Executor
 
@@ -19,229 +18,306 @@ class FingerprintSettingsActivity : AppCompatActivity() {
 
     private val auth: FirebaseAuth by lazy { FirebaseAuth.getInstance() }
 
-    private var tvStatus: TextView? = null
-    private var etConfirmPassword: TextInputEditText? = null
-    private var btnEnableFingerprint: Button? = null
-    private var btnTestFingerprint: Button? = null
-    private var btnDisableFingerprint: Button? = null
-    private var btnOpenDeviceSettings: Button? = null
+    private lateinit var tvBiometricStatus: TextView
+    private lateinit var tvLinkedAccount: TextView
+    private lateinit var switchFingerprintEnabled: SwitchMaterial
+    private lateinit var tilLinkEmail: TextInputLayout
+    private lateinit var etLinkEmail: TextInputEditText
+    private lateinit var tilLinkPassword: TextInputLayout
+    private lateinit var etLinkPassword: TextInputEditText
+    private lateinit var btnLinkFingerprintAccount: Button
+    private lateinit var btnUnlinkFingerprint: Button
+    private lateinit var btnBackFromFingerprint: Button
+
+    private var isUpdatingSwitchProgrammatically: Boolean = false
+    private val authenticators: Int =
+        BiometricManager.Authenticators.BIOMETRIC_STRONG or
+            BiometricManager.Authenticators.BIOMETRIC_WEAK
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-
-        val layoutId = resources.getIdentifier("activity_fingerprint_settings", "layout", packageName)
-        if (layoutId == 0) {
-            Toast.makeText(this, "activity_fingerprint_settings.xml missing", Toast.LENGTH_LONG).show()
-            finish()
-            return
-        }
-        setContentView(layoutId)
+        setContentView(R.layout.activity_fingerprint_settings)
 
         bindViews()
-        refreshUi()
-
-        btnEnableFingerprint?.setOnClickListener {
-            enableFingerprintWithCurrentSession()
-        }
-
-        btnTestFingerprint?.setOnClickListener {
-            runBiometricCheck(
-                title = "Test Fingerprint",
-                subtitle = "Apna fingerprint scan kar ke test karein"
-            ) {
-                Toast.makeText(this, "Fingerprint test successful!", Toast.LENGTH_SHORT).show()
-            }
-        }
-
-        btnDisableFingerprint?.setOnClickListener {
-            BiometricCredentialStore.clear(this)
-            refreshUi()
-            Toast.makeText(this, "Fingerprint login disable ho gaya.", Toast.LENGTH_SHORT).show()
-        }
-
-        btnOpenDeviceSettings?.setOnClickListener {
-            openDeviceBiometricSettings()
-        }
+        prefillKnownEmail()
+        refreshUiState()
+        wireListeners()
     }
 
     override fun onResume() {
         super.onResume()
-        refreshUi()
+        refreshUiState()
     }
 
     private fun bindViews() {
-        tvStatus = findViewById(resources.getIdentifier("tvFingerprintStatus", "id", packageName))
-        etConfirmPassword = findViewById(resources.getIdentifier("etFpConfirmPassword", "id", packageName))
-        btnEnableFingerprint = findViewById(resources.getIdentifier("btnEnableFingerprint", "id", packageName))
-        btnTestFingerprint = findViewById(resources.getIdentifier("btnTestFingerprint", "id", packageName))
-        btnDisableFingerprint = findViewById(resources.getIdentifier("btnDisableFingerprint", "id", packageName))
-        btnOpenDeviceSettings = findViewById(resources.getIdentifier("btnOpenDeviceSettings", "id", packageName))
+        tvBiometricStatus = findViewById(R.id.tvBiometricStatus)
+        tvLinkedAccount = findViewById(R.id.tvLinkedAccount)
+        switchFingerprintEnabled = findViewById(R.id.switchFingerprintEnabled)
+        tilLinkEmail = findViewById(R.id.tilLinkEmail)
+        etLinkEmail = findViewById(R.id.etLinkEmail)
+        tilLinkPassword = findViewById(R.id.tilLinkPassword)
+        etLinkPassword = findViewById(R.id.etLinkPassword)
+        btnLinkFingerprintAccount = findViewById(R.id.btnLinkFingerprintAccount)
+        btnUnlinkFingerprint = findViewById(R.id.btnUnlinkFingerprint)
+        btnBackFromFingerprint = findViewById(R.id.btnBackFromFingerprint)
     }
 
-    private fun refreshUi() {
-        val enabled = BiometricCredentialStore.isEnabled(this)
-        val linkedEmail = BiometricCredentialStore.getEmail(this)
-        val sensorState = getSensorStatusText()
-
-        val activeText = if (enabled) {
-            "Status: ENABLED (${linkedEmail.ifBlank { "Linked Account" }})"
-        } else {
-            "Status: DISABLED"
-        }
-
-        tvStatus?.text = "$activeText\nDevice:$sensorState"
-        btnDisableFingerprint?.isEnabled = enabled
-    }
-
-    private fun getSensorStatusText(): String {
-        val manager = BiometricManager.from(this)
-        val authenticators = BiometricManager.Authenticators.BIOMETRIC_STRONG or
-            BiometricManager.Authenticators.DEVICE_CREDENTIAL
-
-        return when (manager.canAuthenticate(authenticators)) {
-            BiometricManager.BIOMETRIC_SUCCESS -> "Fingerprint ready"
-            BiometricManager.BIOMETRIC_ERROR_NONE_ENROLLED -> "No fingerprint enrolled on device"
-            BiometricManager.BIOMETRIC_ERROR_NO_HARDWARE -> "No biometric sensor"
-            BiometricManager.BIOMETRIC_ERROR_HW_UNAVAILABLE -> "Sensor unavailable"
-            else -> "Check device security settings"
+    private fun prefillKnownEmail() {
+        val currentEmail = auth.currentUser?.email?.trim().orEmpty()
+        val storedEmail = BiometricCredentialStore.getEmail(this).trim()
+        val initialEmail = currentEmail.ifBlank { storedEmail }
+        if (initialEmail.isNotBlank() && etLinkEmail.text.isNullOrBlank()) {
+            etLinkEmail.setText(initialEmail)
         }
     }
 
-    private fun enableFingerprintWithCurrentSession() {
-        val user = auth.currentUser
-        val email = user?.email?.trim().orEmpty().ifEmpty { BiometricCredentialStore.getEmail(this) }
-        val password = etConfirmPassword?.text?.toString()?.trim().orEmpty()
+    private fun wireListeners() {
+        switchFingerprintEnabled.setOnCheckedChangeListener { _, isChecked ->
+            if (isUpdatingSwitchProgrammatically) return@setOnCheckedChangeListener
 
-        if (user == null || email.isEmpty()) {
-            Toast.makeText(
-                this,
-                "Pehle email aur password se login karein.",
-                Toast.LENGTH_LONG
-            ).show()
-            return
-        }
-
-        if (password.length < 6) {
-            etConfirmPassword?.error = "Password darj karein (min 6 chars)"
-            etConfirmPassword?.requestFocus()
-            return
-        }
-
-        runBiometricCheck(
-            title = "Set Up Fingerprint Login",
-            subtitle = "Fingerprint verify kar ke account link karein"
-        ) {
-            BiometricCredentialStore.saveCredentials(
-                context = this,
-                uid = user.uid,
-                email = email,
-                password = password
-            )
-            etConfirmPassword?.text?.clear()
-            refreshUi()
-            Toast.makeText(this, "Fingerprint login set ho gaya!", Toast.LENGTH_SHORT).show()
-        }
-    }
-
-    private fun runBiometricCheck(
-        title: String,
-        subtitle: String,
-        onVerified: () -> Unit
-    ) {
-        val manager = BiometricManager.from(this)
-        val authenticators = BiometricManager.Authenticators.BIOMETRIC_STRONG or
-            BiometricManager.Authenticators.DEVICE_CREDENTIAL
-
-        when (manager.canAuthenticate(authenticators)) {
-            BiometricManager.BIOMETRIC_SUCCESS -> {
-                val executor: Executor = ContextCompat.getMainExecutor(this)
-                val prompt = BiometricPrompt(
-                    this,
-                    executor,
-                    object : BiometricPrompt.AuthenticationCallback() {
-                        override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
-                            super.onAuthenticationSucceeded(result)
-                            if (isFinishing || isDestroyed) return
-                            onVerified()
-                        }
-
-                        override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
-                            super.onAuthenticationError(errorCode, errString)
-                            if (isFinishing || isDestroyed) return
-                            Toast.makeText(this@FingerprintSettingsActivity, errString, Toast.LENGTH_SHORT).show()
-                        }
-
-                        override fun onAuthenticationFailed() {
-                            super.onAuthenticationFailed()
-                            if (isFinishing || isDestroyed) return
-                            Toast.makeText(this@FingerprintSettingsActivity, "Fingerprint match nahi hua.", Toast.LENGTH_SHORT).show()
-                        }
-                    }
-                )
-
-                val promptInfoBuilder = BiometricPrompt.PromptInfo.Builder()
-                    .setTitle(title)
-                    .setSubtitle(subtitle)
-
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                    promptInfoBuilder.setAllowedAuthenticators(authenticators)
-                } else {
-                    promptInfoBuilder.setDeviceCredentialAllowed(true)
+            if (isChecked) {
+                if (!canUseBiometrics(showToastIfUnavailable = true)) {
+                    setSwitchSilently(false)
+                    return@setOnCheckedChangeListener
                 }
 
-                prompt.authenticate(promptInfoBuilder.build())
-            }
+                val hasLinkedCredentials = BiometricCredentialStore.getEmail(this).isNotBlank() &&
+                    BiometricCredentialStore.getPassword(this).isNotBlank()
 
-            BiometricManager.BIOMETRIC_ERROR_NONE_ENROLLED -> {
+                if (!hasLinkedCredentials) {
+                    setSwitchSilently(false)
+                    Toast.makeText(
+                        this,
+                        "Enter your account email and password below, then tap Verify & Link Fingerprint.",
+                        Toast.LENGTH_LONG
+                    ).show()
+                    return@setOnCheckedChangeListener
+                }
+
+                promptFingerprintVerification(
+                    title = "Confirm Fingerprint",
+                    subtitle = "Verify your fingerprint to enable biometric login",
+                    onVerified = {
+                        BiometricCredentialStore.setEnabled(this, true)
+                        refreshUiState()
+                        Toast.makeText(this, "Fingerprint login enabled.", Toast.LENGTH_SHORT).show()
+                    },
+                    onCancelOrError = {
+                        setSwitchSilently(false)
+                        refreshUiState()
+                    }
+                )
+            } else {
+                BiometricCredentialStore.setEnabled(this, false)
+                refreshUiState()
+                Toast.makeText(this, "Fingerprint login disabled.", Toast.LENGTH_SHORT).show()
+            }
+        }
+
+        btnLinkFingerprintAccount.setOnClickListener {
+            verifyCredentialsAndLinkFingerprint()
+        }
+
+        btnUnlinkFingerprint.setOnClickListener {
+            clearStoredCredentials()
+            BiometricCredentialStore.setEnabled(this, false)
+            etLinkPassword.text?.clear()
+            refreshUiState()
+            Toast.makeText(this, "Fingerprint account unlinked and disabled.", Toast.LENGTH_SHORT).show()
+        }
+
+        btnBackFromFingerprint.setOnClickListener {
+            finish()
+        }
+    }
+
+    private fun verifyCredentialsAndLinkFingerprint() {
+        tilLinkEmail.error = null
+        tilLinkPassword.error = null
+
+        val email = etLinkEmail.text?.toString()?.trim().orEmpty()
+        val password = etLinkPassword.text?.toString()?.trim().orEmpty()
+
+        if (email.isEmpty()) {
+            tilLinkEmail.error = "Please enter your account email"
+            etLinkEmail.requestFocus()
+            return
+        }
+
+        if (password.isEmpty()) {
+            tilLinkPassword.error = "Please enter your account password"
+            etLinkPassword.requestFocus()
+            return
+        }
+
+        if (!canUseBiometrics(showToastIfUnavailable = true)) {
+            return
+        }
+
+        setLoading(true)
+        auth.signInWithEmailAndPassword(email, password)
+            .addOnSuccessListener { result ->
+                if (isFinishing || isDestroyed) return@addOnSuccessListener
+                setLoading(false)
+
+                val uid = result.user?.uid ?: auth.currentUser?.uid
+                if (uid.isNullOrBlank()) {
+                    Toast.makeText(this, "Unable to verify account user ID.", Toast.LENGTH_SHORT).show()
+                    return@addOnSuccessListener
+                }
+
+                promptFingerprintVerification(
+                    title = "Link Fingerprint to Account",
+                    subtitle = "Scan your fingerprint to link $email",
+                    onVerified = {
+                        BiometricCredentialStore.saveUid(this, uid)
+                        BiometricCredentialStore.saveCredentials(this, uid, email, password)
+                        BiometricCredentialStore.setEnabled(this, true)
+                        etLinkPassword.text?.clear()
+                        refreshUiState()
+                        Toast.makeText(
+                            this,
+                            "Fingerprint linked to $email.",
+                            Toast.LENGTH_LONG
+                        ).show()
+                    },
+                    onCancelOrError = {
+                        refreshUiState()
+                    }
+                )
+            }
+            .addOnFailureListener { e ->
+                if (isFinishing || isDestroyed) return@addOnFailureListener
+                setLoading(false)
                 Toast.makeText(
                     this,
-                    "Device mein pehle fingerprint enroll karein.",
+                    e.localizedMessage ?: "Account verification failed.",
                     Toast.LENGTH_LONG
                 ).show()
-                openDeviceBiometricSettings()
             }
+    }
 
+    private fun promptFingerprintVerification(
+        title: String,
+        subtitle: String,
+        onVerified: () -> Unit,
+        onCancelOrError: () -> Unit
+    ) {
+        val executor: Executor = ContextCompat.getMainExecutor(this)
+        val prompt = BiometricPrompt(
+            this,
+            executor,
+            object : BiometricPrompt.AuthenticationCallback() {
+                override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
+                    super.onAuthenticationSucceeded(result)
+                    if (isFinishing || isDestroyed) return
+                    onVerified()
+                }
+
+                override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
+                    super.onAuthenticationError(errorCode, errString)
+                    if (isFinishing || isDestroyed) return
+                    onCancelOrError()
+                    Toast.makeText(this@FingerprintSettingsActivity, errString, Toast.LENGTH_SHORT).show()
+                }
+
+                override fun onAuthenticationFailed() {
+                    super.onAuthenticationFailed()
+                    if (isFinishing || isDestroyed) return
+                    Toast.makeText(
+                        this@FingerprintSettingsActivity,
+                        "Fingerprint not recognized. Try again.",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                }
+            }
+        )
+
+        val promptInfo = BiometricPrompt.PromptInfo.Builder()
+            .setTitle(title)
+            .setSubtitle(subtitle)
+            .setAllowedAuthenticators(authenticators)
+            .build()
+
+        prompt.authenticate(promptInfo)
+    }
+
+    private fun canUseBiometrics(showToastIfUnavailable: Boolean): Boolean {
+        val biometricManager = BiometricManager.from(this)
+        return when (biometricManager.canAuthenticate(authenticators)) {
+            BiometricManager.BIOMETRIC_SUCCESS -> true
             BiometricManager.BIOMETRIC_ERROR_NO_HARDWARE -> {
-                Toast.makeText(
-                    this,
-                    "Is device par biometric sensor mojood nahi hai.",
-                    Toast.LENGTH_LONG
-                ).show()
+                if (showToastIfUnavailable) {
+                    Toast.makeText(this, "No fingerprint sensor found on this device.", Toast.LENGTH_SHORT).show()
+                }
+                false
             }
-
             BiometricManager.BIOMETRIC_ERROR_HW_UNAVAILABLE -> {
-                Toast.makeText(
-                    this,
-                    "Biometric sensor abhi available nahi hai.",
-                    Toast.LENGTH_LONG
-                ).show()
+                if (showToastIfUnavailable) {
+                    Toast.makeText(this, "Fingerprint sensor is currently unavailable.", Toast.LENGTH_SHORT).show()
+                }
+                false
             }
-
+            BiometricManager.BIOMETRIC_ERROR_NONE_ENROLLED -> {
+                if (showToastIfUnavailable) {
+                    Toast.makeText(
+                        this,
+                        "Please enroll a fingerprint in device settings first.",
+                        Toast.LENGTH_LONG
+                    ).show()
+                }
+                false
+            }
             else -> {
-                Toast.makeText(
-                    this,
-                    "Device security settings check karein.",
-                    Toast.LENGTH_LONG
-                ).show()
+                if (showToastIfUnavailable) {
+                    Toast.makeText(this, "Biometric authentication is unavailable.", Toast.LENGTH_SHORT).show()
+                }
+                false
             }
         }
     }
 
-    private fun openDeviceBiometricSettings() {
-        val intents = listOf(
-            Intent(Settings.ACTION_BIOMETRIC_ENROLL),
-            Intent(Settings.ACTION_FINGERPRINT_ENROLL),
-            Intent(Settings.ACTION_SECURITY_SETTINGS),
-            Intent(Settings.ACTION_SETTINGS)
-        )
-
-        for (intent in intents) {
-            try {
-                startActivity(intent)
-                return
-            } catch (_: Exception) {
-                // Try next fallback settings intent
-            }
+    private fun refreshUiState() {
+        val biometricManager = BiometricManager.from(this)
+        val statusText = when (biometricManager.canAuthenticate(authenticators)) {
+            BiometricManager.BIOMETRIC_SUCCESS -> "Status: Fingerprint sensor ready"
+            BiometricManager.BIOMETRIC_ERROR_NO_HARDWARE -> "Status: No fingerprint sensor on device"
+            BiometricManager.BIOMETRIC_ERROR_HW_UNAVAILABLE -> "Status: Fingerprint sensor unavailable"
+            BiometricManager.BIOMETRIC_ERROR_NONE_ENROLLED -> "Status: No fingerprint enrolled in device settings"
+            else -> "Status: Biometric authentication unavailable"
         }
+        tvBiometricStatus.text = statusText
+
+        val linkedEmail = BiometricCredentialStore.getEmail(this).trim()
+        val hasPassword = BiometricCredentialStore.getPassword(this).isNotBlank()
+        tvLinkedAccount.text = if (linkedEmail.isNotBlank() && hasPassword) {
+            "Linked Account: $linkedEmail"
+        } else if (linkedEmail.isNotBlank()) {
+            "Linked Account: $linkedEmail (password missing - re-link required)"
+        } else {
+            "Linked Account: None"
+        }
+
+        val enabled = BiometricCredentialStore.isEnabled(this) && linkedEmail.isNotBlank() && hasPassword
+        setSwitchSilently(enabled)
+    }
+
+    private fun setSwitchSilently(checked: Boolean) {
+        isUpdatingSwitchProgrammatically = true
+        switchFingerprintEnabled.isChecked = checked
+        isUpdatingSwitchProgrammatically = false
+    }
+
+    private fun clearStoredCredentials() {
+        val uid = BiometricCredentialStore.getUid(this)
+        BiometricCredentialStore.saveCredentials(this, uid, "", "")
+    }
+
+    private fun setLoading(isLoading: Boolean) {
+        btnLinkFingerprintAccount.isEnabled = !isLoading
+        btnUnlinkFingerprint.isEnabled = !isLoading
+        btnBackFromFingerprint.isEnabled = !isLoading
+        switchFingerprintEnabled.isEnabled = !isLoading
+        btnLinkFingerprintAccount.text = if (isLoading) "VERIFYING..." else "VERIFY & LINK FINGERPRINT"
     }
 }
