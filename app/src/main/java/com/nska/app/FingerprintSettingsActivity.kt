@@ -89,7 +89,7 @@ class FingerprintSettingsActivity : AppCompatActivity() {
             "Status: DISABLED"
         }
 
-        tvStatus?.text = "$activeText\nDevice: $sensorState"
+        tvStatus?.text = "$activeText\nDevice:$sensorState"
         btnDisableFingerprint?.isEnabled = enabled
     }
 
@@ -174,52 +174,5 @@ class FingerprintSettingsActivity : AppCompatActivity() {
                         override fun onAuthenticationFailed() {
                             super.onAuthenticationFailed()
                             if (isFinishing || isDestroyed) return
-                            Toast.makeText(this@FingerprintSettingsActivity, "Fingerprint match nahi hua.", Toast.LENGTH_SHORT).show()
-                        }
-                    }
-                )
-
-                val info = BiometricPrompt.PromptInfo.Builder()
-                    .setTitle(title)
-                    .setSubtitle(subtitle)
-                    .setAllowedAuthenticators(authenticators)
-                    .build()
-
-                prompt.authenticate(info)
-            }
-
-            BiometricManager.BIOMETRIC_ERROR_NONE_ENROLLED -> {
-                Toast.makeText(this, "Pehle device mein fingerprint enroll karein.", Toast.LENGTH_LONG).show()
-                openDeviceBiometricSettings()
-            }
-
-            BiometricManager.BIOMETRIC_ERROR_NO_HARDWARE ->
-                Toast.makeText(this, "Is device mein fingerprint sensor nahi hai.", Toast.LENGTH_SHORT).show()
-
-            BiometricManager.BIOMETRIC_ERROR_HW_UNAVAILABLE ->
-                Toast.makeText(this, "Fingerprint sensor is waqt available nahi hai.", Toast.LENGTH_SHORT).show()
-
-            else ->
-                Toast.makeText(this, "Biometric available nahi hai.", Toast.LENGTH_SHORT).show()
-        }
-    }
-
-    private fun openDeviceBiometricSettings() {
-        try {
-            val intent = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                Intent(Settings.ACTION_BIOMETRIC_ENROLL).apply {
-                    putExtra(
-                        Settings.EXTRA_BIOMETRIC_AUTHENTICATORS_ALLOWED,
-                        BiometricManager.Authenticators.BIOMETRIC_STRONG or
-                            BiometricManager.Authenticators.DEVICE_CREDENTIAL
-                    )
-                }
-            } else {
-                Intent(Settings.ACTION_SECURITY_SETTINGS)
-            }
-            startActivity(intent)
-        } catch (_: Exception) {
-            Toast.makeText(this, "Device Settings > Security open karein.", Toast.LENGTH_LONG).show()
-        }
-    }
-}
+                            Toast.makeText(this@FingerprintSettingsActivity, "Fingerprint match nahi hua.", Toast
+                                           
