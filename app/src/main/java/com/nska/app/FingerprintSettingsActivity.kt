@@ -174,5 +174,74 @@ class FingerprintSettingsActivity : AppCompatActivity() {
                         override fun onAuthenticationFailed() {
                             super.onAuthenticationFailed()
                             if (isFinishing || isDestroyed) return
-                            Toast.makeText(this@FingerprintSettingsActivity, "Fingerprint match nahi hua.", Toast
-                                           
+                            Toast.makeText(this@FingerprintSettingsActivity, "Fingerprint match nahi hua.", Toast.LENGTH_SHORT).show()
+                        }
+                    }
+                )
+
+                val promptInfoBuilder = BiometricPrompt.PromptInfo.Builder()
+                    .setTitle(title)
+                    .setSubtitle(subtitle)
+
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                    promptInfoBuilder.setAllowedAuthenticators(authenticators)
+                } else {
+                    promptInfoBuilder.setDeviceCredentialAllowed(true)
+                }
+
+                prompt.authenticate(promptInfoBuilder.build())
+            }
+
+            BiometricManager.BIOMETRIC_ERROR_NONE_ENROLLED -> {
+                Toast.makeText(
+                    this,
+                    "Device mein pehle fingerprint enroll karein.",
+                    Toast.LENGTH_LONG
+                ).show()
+                openDeviceBiometricSettings()
+            }
+
+            BiometricManager.BIOMETRIC_ERROR_NO_HARDWARE -> {
+                Toast.makeText(
+                    this,
+                    "Is device par biometric sensor mojood nahi hai.",
+                    Toast.LENGTH_LONG
+                ).show()
+            }
+
+            BiometricManager.BIOMETRIC_ERROR_HW_UNAVAILABLE -> {
+                Toast.makeText(
+                    this,
+                    "Biometric sensor abhi available nahi hai.",
+                    Toast.LENGTH_LONG
+                ).show()
+            }
+
+            else -> {
+                Toast.makeText(
+                    this,
+                    "Device security settings check karein.",
+                    Toast.LENGTH_LONG
+                ).show()
+            }
+        }
+    }
+
+    private fun openDeviceBiometricSettings() {
+        val intents = listOf(
+            Intent(Settings.ACTION_BIOMETRIC_ENROLL),
+            Intent(Settings.ACTION_FINGERPRINT_ENROLL),
+            Intent(Settings.ACTION_SECURITY_SETTINGS),
+            Intent(Settings.ACTION_SETTINGS)
+        )
+
+        for (intent in intents) {
+            try {
+                startActivity(intent)
+                return
+            } catch (_: Exception) {
+                // Try next fallback settings intent
+            }
+        }
+    }
+}
