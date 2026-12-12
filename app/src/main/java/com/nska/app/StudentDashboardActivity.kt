@@ -43,18 +43,22 @@ class StudentDashboardActivity : AppCompatActivity() {
 
         val currentUser = auth.currentUser
         if (currentUser == null) {
-            startActivity(Intent(this, LoginActivity::class.java))
+            startActivity(Intent(this, LoginActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+            })
             finish()
             return
         }
 
         val prefs = getSharedPreferences("academy_prefs", Context.MODE_PRIVATE)
         val cachedRole = UserRole.fromValue(prefs.getString("user_role", null))
-        if (cachedRole != UserRole.STUDENT) {
+        if (cachedRole != null && cachedRole != UserRole.STUDENT) {
             RoleRouter.routeUser(this, currentUser.uid)
             finish()
             return
         }
+
+        prefs.edit().putString("user_role", UserRole.STUDENT.name.lowercase(Locale.US)).apply()
 
         val layoutRes = resources.getIdentifier("activity_student_dashboard", "layout", packageName)
         if (layoutRes != 0) {
@@ -158,7 +162,7 @@ class StudentDashboardActivity : AppCompatActivity() {
                 val displayId = if (currentId.isNotBlank()) currentId else lookupKey
                 activeStudentLookupKey = displayId
 
-                tvStudentAcademyName?.text = card.academyName.uppercase()
+                tvStudentAcademyName?.text = card.academyName.uppercase(Locale.US)
                 tvStudentName?.text = card.studentName.ifBlank { "Student" }
                 tvStudentId?.text = "ID: $displayId"
                 tvStudentBelt?.text = card.beltRank
@@ -183,6 +187,9 @@ class StudentDashboardActivity : AppCompatActivity() {
                     is Throwable -> messageOrError.localizedMessage
                     else -> messageOrError?.toString()
                 } ?: "Failed to load student dashboard"
+
+                tvStudentName?.text = auth.currentUser?.email ?: "Student"
+                tvStudentId?.text = "ID: $lookupKey"
                 Toast.makeText(this, errorMessage, Toast.LENGTH_SHORT).show()
             }
         )
