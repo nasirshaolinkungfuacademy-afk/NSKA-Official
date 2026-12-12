@@ -11,6 +11,7 @@ import androidx.core.content.ContextCompat
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import com.nska.app.databinding.ActivityLoginBinding
+import java.util.Locale
 import java.util.concurrent.Executor
 
 class LoginActivity : AppCompatActivity() {
@@ -26,6 +27,13 @@ class LoginActivity : AppCompatActivity() {
 
         auth = FirebaseAuth.getInstance()
         db = FirebaseFirestore.getInstance()
+
+        // If a session already exists on launch, route immediately
+        val existingUser = auth.currentUser
+        if (existingUser != null) {
+            routeAuthenticatedUser(existingUser.uid)
+            return
+        }
 
         updateFingerprintButtonLabel()
 
@@ -102,24 +110,35 @@ class LoginActivity : AppCompatActivity() {
         RoleRouter.routeUser(this, uid, db) { success ->
             if (isFinishing || isDestroyed) return@routeUser
             if (success) {
-                setLoading(false)
                 return@routeUser
             }
-            loadFallbackSessionAndOpenMain(uid)
+            loadFallbackSessionAndOpenDashboard(uid)
         }
     }
 
-    private fun loadFallbackSessionAndOpenMain(uid: String) {
+    private fun loadFallbackSessionAndOpenDashboard(uid: String) {
         db.collection("users")
             .document(uid)
             .get()
             .addOnSuccessListener { doc ->
                 if (isFinishing || isDestroyed) return@addOnSuccessListener
+                val role = doc.getString("role")?.trim()?.lowercase(Locale.US).orEmpty()
                 val academyId = doc.getString("academyId")?.trim().orEmpty().ifEmpty { uid }
                 val academyName = doc.getString("academyName")?.trim().orEmpty()
-                if (academyName.isNotEmpty()) {
+                val studentId = doc.getString("studentId")?.trim().orEmpty()
+
+                getSharedPreferences("academy_prefs", Context.MODE_PRIVATE)
+                    .edit()
+                    .putString("academy_id", academyId)
+                    .putString("user_role", role)
+                    .putString("student_id", studentId)
+                    .apply()
+
+                setLoading(false)
+                if (role == "student") {
+                    openFallbackStudentScreen()
+                } else if (academyName.isNotEmpty()) {
                     cacheFallbackSession(academyId, academyName)
-                    setLoading(false)
                     openFallbackMainScreen()
                 } else {
                     loadFromAcademiesFallback(uid, academyId)
@@ -132,14 +151,15 @@ class LoginActivity : AppCompatActivity() {
     }
 
     private fun loadFromAcademiesFallback(uid: String, academyId: String) {
+        val resolvedAcademyId = academyId.ifBlank { uid }
         db.collection("academies")
-            .document(academyId.ifBlank { uid })
+            .document(resolvedAcademyId)
             .get()
             .addOnSuccessListener { doc ->
                 if (isFinishing || isDestroyed) return@addOnSuccessListener
                 val academyName = doc.getString("academyName")?.trim().orEmpty()
                 cacheFallbackSession(
-                    academyId = academyId.ifBlank { uid },
+                    academyId = resolvedAcademyId,
                     academyName = academyName.ifEmpty { "Nasir Shaolin Kung Fu Academy" }
                 )
                 setLoading(false)
@@ -148,7 +168,7 @@ class LoginActivity : AppCompatActivity() {
             .addOnFailureListener {
                 if (isFinishing || isDestroyed) return@addOnFailureListener
                 cacheFallbackSession(
-                    academyId = academyId.ifBlank { uid },
+                    academyId = resolvedAcademyId,
                     academyName = "Nasir Shaolin Kung Fu Academy"
                 )
                 setLoading(false)
@@ -169,6 +189,18 @@ class LoginActivity : AppCompatActivity() {
         binding.btnCreateAccount.isEnabled = !isLoading
         binding.btnFingerprint.isEnabled = !isLoading
         binding.btnLogin.text = if (isLoading) "LOGGING IN..." else "LOGIN"
+    }
+
+    private fun openFallbackStudentScreen() {
+        try {
+            val intent = Intent(this, StudentDashboardActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+            }
+            startActivity(intent)
+            finish()
+        } catch (e: Exception) {
+            Toast.makeText(this, "Unable to open student dashboard", Toast.LENGTH_SHORT).show()
+        }
     }
 
     private fun openFallbackMainScreen() {
@@ -194,8 +226,7 @@ class LoginActivity : AppCompatActivity() {
         }
 
         val biometricManager = BiometricManager.from(this)
-        val authenticators = BiometricManager.Authenticators.BIOMETRIC_STRONG or
-            BiometricManager.Authenticators.DEVICE_CREDENTIAL
+        val authenticators = BiometricManager.Authenticators.BIOMETRIC_STRONG
 
         when (biometricManager.canAuthenticate(authenticators)) {
             BiometricManager.BIOMETRIC_SUCCESS -> showFingerprintPrompt(authenticators)
@@ -274,8 +305,8 @@ class LoginActivity : AppCompatActivity() {
         )
 
         val promptInfo = BiometricPrompt.PromptInfo.Builder()
-            .setTitle("NSKA Biometric Login")
-            .setSubtitle("Touch the sensor to access your dashboard")
+            .setTitle("NSKA Fingerprint Login")
+            .setSubtitle("Use your fingerprint to access your dashboard")
             .setAllowedAuthenticators(authenticators)
             .build()
 
