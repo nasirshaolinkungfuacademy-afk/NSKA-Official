@@ -25,6 +25,7 @@ class StudentDashboardActivity : AppCompatActivity() {
     private var ivStudentAvatar: ImageView? = null
     private var ivAcademyBadge: ImageView? = null
     private var btnViewFullCard: Button? = null
+    private var btnSupportSettings: Button? = null
     private var btnStudentLogout: Button? = null
 
     private var activeStudentLookupKey: String = ""
@@ -68,6 +69,10 @@ class StudentDashboardActivity : AppCompatActivity() {
             })
         }
 
+        btnSupportSettings?.setOnClickListener {
+            startActivity(Intent(this, SupportSettingsActivity::class.java))
+        }
+
         btnStudentLogout?.setOnClickListener {
             auth.signOut()
             prefs.edit().clear().apply()
@@ -101,12 +106,13 @@ class StudentDashboardActivity : AppCompatActivity() {
         ivAcademyBadge = findOptionalImageView("ivAcademyBadge", "ivCardAcademyLogo")
 
         btnViewFullCard = findOptionalButton("btnViewFullCard", "btnGenerateCard")
+        btnSupportSettings = findOptionalButton("btnSupportSettings", "btnSupport", "btnSettings")
         btnStudentLogout = findOptionalButton("btnStudentLogout", "btnLogout")
     }
 
     private fun loadStudentDashboard(lookupKey: String) {
         if (lookupKey.isBlank()) {
-            Toast.makeText(this, "Student profile ID missing.", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "Student profile ID is missing.", Toast.LENGTH_SHORT).show()
             return
         }
 
@@ -137,7 +143,7 @@ class StudentDashboardActivity : AppCompatActivity() {
                 } else {
                     ivStudentQrPass?.setImageDrawable(null)
                     ivStudentQrPass?.visibility = View.GONE
-                    Toast.makeText(this, "QR pass generate nahi ho saka.", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this, "Unable to generate QR pass.", Toast.LENGTH_SHORT).show()
                 }
 
                 StudentImageHelper.decodeBase64ToBitmap(card.photoBase64)?.let { photo ->
@@ -151,7 +157,7 @@ class StudentDashboardActivity : AppCompatActivity() {
             onError = { err: Any? ->
                 if (isFinishing || isDestroyed) return@findStudentForCard
                 val message = err?.toString()?.takeIf { it.isNotBlank() }
-                    ?: "Student record load nahi ho saka."
+                    ?: "Unable to load student record."
                 Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
             }
         )
