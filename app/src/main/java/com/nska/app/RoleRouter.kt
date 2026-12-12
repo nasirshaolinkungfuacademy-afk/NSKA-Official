@@ -13,6 +13,7 @@ enum class UserRole(val value: String) {
         fun fromValue(raw: String?): UserRole = when (raw?.trim()?.lowercase()) {
             "academy_registration", "registration" -> ACADEMY_REGISTRATION
             "student" -> STUDENT
+            "coach", "admin", "academy_admin", "owner" -> COACH
             else -> COACH
         }
     }
@@ -29,7 +30,8 @@ object RoleRouter {
     ) {
         db.collection("users").document(uid).get()
             .addOnSuccessListener { doc ->
-                val role = UserRole.fromValue(doc.getString("role"))
+                val rawRole = doc.getString("role")?.trim()?.lowercase()
+                val role = UserRole.fromValue(rawRole)
                 val academyId = doc.getString("academyId")?.trim().orEmpty().ifEmpty { uid }
                 val studentId = doc.getString("studentId")?.trim().orEmpty()
 
@@ -46,7 +48,7 @@ object RoleRouter {
                     UserRole.COACH ->
                         Intent(context, MainActivity::class.java)
                     UserRole.STUDENT ->
-                        Intent(context, StudentCardActivity::class.java).apply {
+                        Intent(context, StudentDashboardActivity::class.java).apply {
                             putExtra("STUDENT_ID", studentId)
                         }
                 }.apply {
