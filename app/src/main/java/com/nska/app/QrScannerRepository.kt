@@ -14,7 +14,10 @@ data class StudentIdCardData(
     val academyLogoBase64: String? = null
 ) {
     fun toQrPayload(): String {
-        return "NSKA|ID:$studentId|NAME:$studentName|STATUS:${status.uppercase()}"
+        val cleanId = studentId.trim().ifEmpty { "UNKNOWN" }
+        val cleanName = studentName.trim().ifEmpty { "STUDENT" }
+        val cleanStatus = status.trim().uppercase().ifEmpty { "ACTIVE" }
+        return "NSKA|ID:$cleanId|NAME:$cleanName|STATUS:$cleanStatus"
     }
 }
 
@@ -46,12 +49,10 @@ object QrIdCardRepository {
                 .addOnSuccessListener { snapshot ->
                     val matchedDoc = snapshot.documents.firstOrNull { doc ->
                         val docIdMatch = doc.id.equals(trimmed, ignoreCase = true)
-                        val studentIdField = (doc.getString("studentId")
-                            ?: doc.getString("id")
-                            ?: "").equals(trimmed, ignoreCase = true)
-                        val nameField = (doc.getString("name")
-                            ?: doc.getString("studentName")
-                            ?: "").contains(trimmed, ignoreCase = true)
+                        val studentIdField = ((doc.get("studentId") ?: doc.get("id"))?.toString()?.trim() ?: "")
+                            .equals(trimmed, ignoreCase = true)
+                        val nameField = ((doc.get("name") ?: doc.get("studentName"))?.toString()?.trim() ?: "")
+                            .contains(trimmed, ignoreCase = true)
                         docIdMatch || studentIdField || nameField
                     }
 
@@ -61,20 +62,25 @@ object QrIdCardRepository {
                     }
 
                     val data = matchedDoc.data.orEmpty()
+                    val resolvedId = (data["studentId"] ?: data["id"])?.toString()?.trim()
+                        ?.takeIf { it.isNotEmpty() } ?: matchedDoc.id
+                    val resolvedName = (data["name"] ?: data["studentName"])?.toString()?.trim()
+                        ?.takeIf { it.isNotEmpty() } ?: trimmed
+                    val resolvedBelt = (data["beltRank"] ?: data["belt"])?.toString()?.trim()
+                        ?.takeIf { it.isNotEmpty() } ?: "White Belt"
+                    val resolvedPhone = (data["phone"] ?: data["phoneNumber"])?.toString()?.trim() ?: ""
+                    val resolvedStatus = data["status"]?.toString()?.trim()
+                        ?.takeIf { it.isNotEmpty() } ?: "ACTIVE"
+                    val resolvedPhoto = (data["photoBase64"] ?: data["imageBase64"]) as? String
+
                     val card = StudentIdCardData(
-                        studentId = (data["studentId"] as? String)?.takeIf { it.isNotBlank() } ?: matchedDoc.id,
-                        studentName = (data["name"] as? String)
-                            ?: (data["studentName"] as? String)
-                            ?: trimmed,
+                        studentId = resolvedId,
+                        studentName = resolvedName,
                         academyName = resolvedAcademy,
-                        beltRank = (data["beltRank"] as? String)
-                            ?: (data["belt"] as? String)
-                            ?: "White Belt",
-                        phone = (data["phone"] as? String)
-                            ?: (data["phoneNumber"] as? String)
-                            ?: "",
-                        status = (data["status"] as? String) ?: "ACTIVE",
-                        photoBase64 = (data["photoBase64"] as? String) ?: (data["imageBase64"] as? String),
+                        beltRank = resolvedBelt,
+                        phone = resolvedPhone,
+                        status = resolvedStatus,
+                        photoBase64 = resolvedPhoto,
                         academyLogoBase64 = logoBase64
                     )
                     onResult(card)
