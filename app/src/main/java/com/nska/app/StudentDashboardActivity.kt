@@ -125,4 +125,5 @@ class StudentDashboardActivity : AppCompatActivity() {
         return findOptionalView<Button>(*viewNames)
     }
 
-    private inline fun <reified T : View> findOptionalView(
+    private inline fun <reified T : View> findOptionalView(vararg viewNames: String): T? {
+        
