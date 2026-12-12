@@ -7,6 +7,7 @@ import android.graphics.BitmapFactory
 import android.net.Uri
 import android.os.Bundle
 import android.util.Base64
+import android.view.View
 import android.widget.ArrayAdapter
 import android.widget.Button
 import android.widget.EditText
@@ -105,7 +106,7 @@ class AddStudentActivity : AppCompatActivity() {
             .getString("academy_name", "")
             ?.trim()
             .orEmpty()
-        tvAcademySub?.text = if (cachedAcademy.isNotEmpty()) cachedAcademy else "Universal Warrior Academy"
+        tvAcademySub?.text = if (cachedAcademy.isNotEmpty()) cachedAcademy else "Nasir Shaolin Kung Fu Academy"
 
         bindViews()
         setupSpinners()
@@ -349,10 +350,10 @@ class AddStudentActivity : AppCompatActivity() {
         DataHelper.studentsMap[name] = phone
 
         val academyName = getSharedPreferences("academy_prefs", Context.MODE_PRIVATE)
-            .getString("academy_name", "Universal Warrior Academy")
+            .getString("academy_name", "Nasir Shaolin Kung Fu Academy")
             ?.trim()
             .orEmpty()
-            .ifEmpty { "Universal Warrior Academy" }
+            .ifEmpty { "Nasir Shaolin Kung Fu Academy" }
 
         val studentRecord = hashMapOf<String, Any>(
             "studentId" to studentId,
@@ -508,26 +509,7 @@ class AddStudentActivity : AppCompatActivity() {
                     }
                     val batch = db.batch()
                     for (document in snap.documents) {
-                        batch.delete(document.reference)
-                                                batch.delete(document.reference)
-                    }
-                    batch.commit()
-                        .addOnSuccessListener { onDeletedSuccess() }
-                        .addOnFailureListener(onDeleteFailure)
-                }
-                .addOnFailureListener(onDeleteFailure)
-        } else {
-            studentsRef.whereEqualTo("name", studentName)
-                .get()
-                .addOnSuccessListener { snap ->
-                    if (snap.isEmpty) {
-                        onDeletedSuccess()
-                        return@addOnSuccessListener
-                    }
-                    val batch = db.batch()
-                    for (document in snap.documents) {
-                        batch.delete(document.reference)
-                    }
+                        batch.delete(doc                    }
                     batch.commit()
                         .addOnSuccessListener { onDeletedSuccess() }
                         .addOnFailureListener(onDeleteFailure)
@@ -541,9 +523,6 @@ class AddStudentActivity : AppCompatActivity() {
         originalStudentName = null
         selectedPhotoUri = ""
         selectedPhotoBase64 = ""
-        etStudentId.error = null
-        etName.error = null
-        etPhone.error = null
         etStudentId.text?.clear()
         etName.text?.clear()
         etFather.text?.clear()
@@ -559,31 +538,33 @@ class AddStudentActivity : AppCompatActivity() {
     private fun updateActionButtons() {
         val isEditing = editingDocId != null
         btnSave.text = if (isEditing) "UPDATE STUDENT" else "SAVE STUDENT"
-        btnDeleteStudent.isEnabled = isEditing || etStudentId.text.isNotBlank() || etName.text.isNotBlank()
+        btnDeleteStudent.visibility = if (isEditing) View.VISIBLE else View.GONE
     }
 
     private fun setLoading(loading: Boolean) {
+        btnSave.isEnabled = !loading
+        btnLoadStudent.isEnabled = !loading
+        btnClearForm.isEnabled = !loading
+        btnDeleteStudent.isEnabled = !loading
         btnSelectPhoto.isEnabled = !loading
         btnRemovePhoto.isEnabled = !loading
-        btnLoadStudent.isEnabled = !loading
-        btnSave.isEnabled = !loading
-        btnClearForm.isEnabled = !loading
-        btnDeleteStudent.isEnabled = !loading && (editingDocId != null || etStudentId.text.isNotBlank() || etName.text.isNotBlank())
     }
 
     private fun decodeAndResizeBitmap(uri: Uri): Bitmap? {
         return try {
-            contentResolver.openInputStream(uri)?.use { inputStream ->
-                val decoded = BitmapFactory.decodeStream(inputStream) ?: return null
-                val maxDimension = 480
-                val scale = minOf(
-                    maxDimension.toFloat() / decoded.width.coerceAtLeast(1),
-                    maxDimension.toFloat() / decoded.height.coerceAtLeast(1),
-                    1f
-                )
-                val width = (decoded.width * scale).toInt().coerceAtLeast(1)
-                val height = (decoded.height * scale).toInt().coerceAtLeast(1)
-                Bitmap.createScaledBitmap(decoded, width, height, true)
+            contentResolver.openInputStream(uri)?.use { stream ->
+                val original = BitmapFactory.decodeStream(stream) ?: return null
+                val maxSide = 600
+                val width = original.width
+                val height = original.height
+                if (width <= maxSide && height <= maxSide) {
+                    original
+                } else {
+                    val ratio = width.toFloat() / height.toFloat()
+                    val targetW = if (ratio >= 1f) maxSide else (maxSide * ratio).toInt().coerceAtLeast(1)
+                    val targetH = if (ratio >= 1f) (maxSide / ratio).toInt().coerceAtLeast(1) else maxSide
+                    Bitmap.createScaledBitmap(original, targetW, targetH, true)
+                }
             }
         } catch (_: Exception) {
             null
@@ -591,20 +572,22 @@ class AddStudentActivity : AppCompatActivity() {
     }
 
     private fun encodeBitmapToBase64(bitmap: Bitmap): String {
-        val output = ByteArrayOutputStream()
-        bitmap.compress(Bitmap.CompressFormat.JPEG, 75, output)
-        return Base64.encodeToString(output.toByteArray(), Base64.NO_WRAP)
+        return try {
+            val output = ByteArrayOutputStream()
+            bitmap.compress(Bitmap.CompressFormat.JPEG, 70, output)
+            Base64.encodeToString(output.toByteArray(), Base64.NO_WRAP)
+        } catch (_: Exception) {
+            ""
+        }
     }
 
-    private fun decodeBase64ToBitmap(base64: String): Bitmap? {
+    private fun decodeBase64ToBitmap(base64Str: String): Bitmap? {
         return try {
-            val bytes = Base64.decode(base64, Base64.DEFAULT)
+            val bytes = Base64.decode(base64Str, Base64.DEFAULT)
             BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
         } catch (_: Exception) {
             null
         }
     }
-}
-
-                        
-                    
+                                     }
+                                     
