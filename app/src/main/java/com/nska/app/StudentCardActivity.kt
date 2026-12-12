@@ -38,7 +38,6 @@ class StudentCardActivity : AppCompatActivity() {
         tvCardPhone = findViewById(R.id.tvCardPhone)
         tvCardStatus = findViewById(R.id.tvCardStatus)
 
-        // Optional: agar layout mein tvCardStudentId maujood ho to bind ho jayega
         val idRes = resources.getIdentifier("tvCardStudentId", "id", packageName)
         if (idRes != 0) {
             tvCardStudentId = findViewById(idRes)
