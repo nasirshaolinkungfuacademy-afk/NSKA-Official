@@ -118,8 +118,8 @@ class CreateAccountActivity : AppCompatActivity() {
                             saveAcademyProfile(user.uid, name, academyName, email)
                         }
                     } else {
-                        cacheAcademyName(academyName)
-                        navigateToMainAfterCreate()
+                        cacheAcademyPrefs(academyId = "", academyName = academyName, role = UserRole.COACH.value)
+                        navigateAfterCreate(uid = null)
                     }
                 } else {
                     setLoading(false)
@@ -135,16 +135,19 @@ class CreateAccountActivity : AppCompatActivity() {
         academyName: String,
         email: String
     ) {
-        cacheAcademyName(academyName)
+        val assignedRole = UserRole.COACH.value
+        cacheAcademyPrefs(academyId = uid, academyName = academyName, role = assignedRole)
 
         val firestore = db
         if (firestore == null) {
-            navigateToMainAfterCreate()
+            navigateAfterCreate(uid)
             return
         }
 
         val userProfileData = hashMapOf(
             "uid" to uid,
+            "role" to assignedRole,
+            "academyId" to uid,
             "ownerName" to ownerName,
             "academyName" to academyName,
             "email" to email,
@@ -161,6 +164,7 @@ class CreateAccountActivity : AppCompatActivity() {
                     .document(uid)
                     .set(
                         hashMapOf(
+                            "academyId" to uid,
                             "academyName" to academyName,
                             "ownerName" to ownerName,
                             "ownerUid" to uid,
@@ -169,20 +173,39 @@ class CreateAccountActivity : AppCompatActivity() {
                     )
                     .addOnCompleteListener(this) {
                         if (isFinishing || isDestroyed) return@addOnCompleteListener
-                        navigateToMainAfterCreate()
+                        navigateAfterCreate(uid)
                     }
             }
     }
 
-    private fun cacheAcademyName(academyName: String) {
+    private fun cacheAcademyPrefs(academyId: String, academyName: String, role: String) {
         getSharedPreferences("academy_prefs", Context.MODE_PRIVATE)
             .edit()
+            .putString("academy_id", academyId)
             .putString("academy_name", academyName)
+            .putString("user_role", role)
             .apply()
     }
 
-    private fun navigateToMainAfterCreate() {
-        setLoading(false)
+    private fun navigateAfterCreate(uid: String?) {
+        val firestore = db
+        if (!uid.isNullOrBlank() && firestore != null) {
+            RoleRouter.routeUser(this, uid, firestore) { success ->
+                if (isFinishing || isDestroyed) return@routeUser
+                setLoading(false)
+                if (success) {
+                    Toast.makeText(this, "Account created successfully!", Toast.LENGTH_SHORT).show()
+                } else {
+                    fallbackToMain()
+                }
+            }
+        } else {
+            setLoading(false)
+            fallbackToMain()
+        }
+    }
+
+    private fun fallbackToMain() {
         Toast.makeText(this, "Account created successfully!", Toast.LENGTH_SHORT).show()
         try {
             startActivity(Intent(this, MainActivity::class.java))
