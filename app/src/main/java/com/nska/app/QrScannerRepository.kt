@@ -1,5 +1,7 @@
 package com.nska.app
 
+import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.firestore.CollectionReference
 import com.google.firebase.firestore.FirebaseFirestore
 
 data class VerifiedQrStudent(
@@ -11,20 +13,51 @@ data class VerifiedQrStudent(
 )
 
 object QrScannerRepository {
-    private val db = FirebaseFirestore.getInstance()
+
+    private val auth: FirebaseAuth by lazy { FirebaseAuth.getInstance() }
+    private val db: FirebaseFirestore by lazy { FirebaseFirestore.getInstance() }
+
+    private fun academyCollection(subCollection: String, onError: (String) -> Unit): CollectionReference? {
+        val uid = auth.currentUser?.uid
+        if (uid.isNullOrBlank()) {
+            onError("Please sign in first.")
+            return null
+        }
+        return db.collection("academies")
+            .document(uid)
+            .collection(subCollection)
+    }
+
+    private fun extractStudentKey(rawQrText: String): String {
+        val clean = rawQrText.trim()
+        // Supports formats like "NSKA|ID:101|NAME:Ali|STATUS:ACTIVE" or "ID:101" or "101"
+        val idPart = clean.split("|")
+            .firstOrNull { it.startsWith("ID:", ignoreCase = true) }
+            ?.substringAfter(":", "")
+            ?.trim()
+
+        if (!idPart.isNullOrEmpty()) return idPart
+
+        return clean
+            .substringAfter(":", clean)
+            .substringAfter("=", clean)
+            .substringBefore("|")
+            .trim()
+    }
 
     fun verifyStudentPass(
         rawQrText: String,
         onVerified: (VerifiedQrStudent, String?) -> Unit,
         onError: (String) -> Unit
     ) {
-        val clean = rawQrText.trim()
-        val studentId = clean.substringAfter(":", clean).substringAfter("=", clean).trim()
-        if (studentId.isEmpty()) {
+        val studentsRef = academyCollection("students", onError) ?: return
+        val studentKey = extractStudentKey(rawQrText)
+        if (studentKey.isEmpty()) {
             onError("Invalid QR code.")
             return
         }
-        db.collection("students").document(studentId).get()
+
+        studentsRef.document(studentKey).get()
             .addOnSuccessListener { doc ->
                 if (doc.exists()) {
                     val student = VerifiedQrStudent(
@@ -36,20 +69,36 @@ object QrScannerRepository {
                     )
                     onVerified(student, null)
                 } else {
-                    db.collection("students").whereEqualTo("studentName", studentId).limit(1).get()
-                        .addOnSuccessListener { snap ->
-                            val d = snap.documents.firstOrNull()
-                            if (d != null) {
+                    studentsRef.whereEqualTo("studentId", studentKey).limit(1).get()
+                        .addOnSuccessListener { idSnap ->
+                            val byIdDoc = idSnap.documents.firstOrNull()
+                            if (byIdDoc != null) {
                                 val student = VerifiedQrStudent(
-                                    studentId = d.id,
-                                    studentName = d.getString("studentName") ?: d.getString("name") ?: "Student",
-                                    beltRank = d.getString("beltRank") ?: d.getString("belt") ?: "",
-                                    status = d.getString("status") ?: "ACTIVE",
-                                    photoBase64 = d.getString("photoBase64") ?: d.getString("photo")
+                                    studentId = byIdDoc.id,
+                                    studentName = byIdDoc.getString("studentName") ?: byIdDoc.getString("name") ?: "Student",
+                                    beltRank = byIdDoc.getString("beltRank") ?: byIdDoc.getString("belt") ?: "",
+                                    status = byIdDoc.getString("status") ?: "ACTIVE",
+                                    photoBase64 = byIdDoc.getString("photoBase64") ?: byIdDoc.getString("photo")
                                 )
                                 onVerified(student, null)
                             } else {
-                                onError("Student not found for this QR.")
+                                studentsRef.whereEqualTo("studentName", studentKey).limit(1).get()
+                                    .addOnSuccessListener { nameSnap ->
+                                        val nameDoc = nameSnap.documents.firstOrNull()
+                                        if (nameDoc != null) {
+                                            val student = VerifiedQrStudent(
+                                                studentId = nameDoc.id,
+                                                studentName = nameDoc.getString("studentName") ?: nameDoc.getString("name") ?: "Student",
+                                                beltRank = nameDoc.getString("beltRank") ?: nameDoc.getString("belt") ?: "",
+                                                status = nameDoc.getString("status") ?: "ACTIVE",
+                                                photoBase64 = nameDoc.getString("photoBase64") ?: nameDoc.getString("photo")
+                                            )
+                                            onVerified(student, null)
+                                        } else {
+                                            onError("Student not found for this QR.")
+                                        }
+                                    }
+                                    .addOnFailureListener { onError(it.message ?: "Student lookup failed.") }
                             }
                         }
                         .addOnFailureListener { onError(it.message ?: "Student lookup failed.") }
@@ -64,6 +113,7 @@ object QrScannerRepository {
         onSuccess: (String) -> Unit,
         onError: (String) -> Unit
     ) {
+        val attendanceRef = academyCollection("attendance", onError) ?: return
         val data = mapOf(
             "studentId" to student.studentId,
             "studentName" to student.studentName,
@@ -72,7 +122,7 @@ object QrScannerRepository {
             "markedVia" to "QR",
             "timestamp" to System.currentTimeMillis()
         )
-        db.collection("attendance").document("${date}_${student.studentId}").set(data)
+        attendanceRef.document("${date}_${student.studentId}").set(data)
             .addOnSuccessListener { onSuccess("Marked present") }
             .addOnFailureListener { onError(it.message ?: "Failed to mark present.") }
     }
