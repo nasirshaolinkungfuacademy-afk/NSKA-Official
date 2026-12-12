@@ -42,6 +42,11 @@
             android:name=".SupportActivity"
             android:exported="false" />
 
+        <!-- Coach Complaints Inbox -->
+        <activity
+            android:name=".CoachComplaintsActivity"
+            android:exported="false" />
+
         <!-- Fingerprint Biometric Settings -->
         <activity
             android:name=".FingerprintSettingsActivity"
