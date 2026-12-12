@@ -22,7 +22,7 @@
         android:theme="@style/Theme.NSKA"
         tools:targetApi="31">
 
-        <!-- Launcher / Dashboard Entry -->
+        <!-- Launcher / Coach Dashboard Entry -->
         <activity
             android:name=".MainActivity"
             android:exported="true">
@@ -31,6 +31,21 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- Student Dashboard -->
+        <activity
+            android:name=".StudentDashboardActivity"
+            android:exported="false" />
+
+        <!-- Support & Complaints Screen -->
+        <activity
+            android:name=".SupportActivity"
+            android:exported="false" />
+
+        <!-- Fingerprint Biometric Settings -->
+        <activity
+            android:name=".FingerprintSettingsActivity"
+            android:exported="false" />
 
         <!-- Login & Account Creation -->
         <activity
