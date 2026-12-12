@@ -99,13 +99,9 @@ class LoginActivity : AppCompatActivity() {
     }
 
     private fun saveCredentialsForBiometricIfPossible(email: String, password: String, uid: String) {
-        try {
-            BiometricCredentialStore.saveUid(this, uid)
-            if (BiometricCredentialStore.isEnabled(this)) {
-                BiometricCredentialStore.saveCredentials(this, email, password)
-            }
-        } catch (_: Exception) {
-            // Ignore if helper method signature differs
+        BiometricCredentialStore.saveUid(this, uid)
+        if (BiometricCredentialStore.isEnabled(this)) {
+            BiometricCredentialStore.saveCredentials(this, uid, email, password)
         }
     }
 
