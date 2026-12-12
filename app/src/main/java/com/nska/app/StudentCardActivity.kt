@@ -20,6 +20,7 @@ class StudentCardActivity : AppCompatActivity() {
     private lateinit var tvCardPhone: TextView
     private lateinit var tvCardStatus: TextView
 
+    private var tvCardStudentId: TextView? = null
     private var ivStudentQr: ImageView? = null
     private var ivCardStudentPhoto: ImageView? = null
     private var ivCardAcademyLogo: ImageView? = null
@@ -37,13 +38,21 @@ class StudentCardActivity : AppCompatActivity() {
         tvCardPhone = findViewById(R.id.tvCardPhone)
         tvCardStatus = findViewById(R.id.tvCardStatus)
 
+        // Optional: agar layout mein tvCardStudentId maujood ho to bind ho jayega
+        val idRes = resources.getIdentifier("tvCardStudentId", "id", packageName)
+        if (idRes != 0) {
+            tvCardStudentId = findViewById(idRes)
+        }
+
         ivStudentQr = findViewById(R.id.ivStudentQr)
         ivCardStudentPhoto = findViewById(R.id.ivCardStudentPhoto)
         ivCardAcademyLogo = findViewById(R.id.ivCardAcademyLogo)
 
         intent.getStringExtra("STUDENT_NAME")?.let {
-            etSearchStudent.setText(it)
-            loadCard()
+            if (it.isNotBlank()) {
+                etSearchStudent.setText(it)
+                loadCard()
+            }
         }
 
         btnGenerateCard.setOnClickListener { loadCard() }
@@ -60,6 +69,8 @@ class StudentCardActivity : AppCompatActivity() {
         QrIdCardRepository.findStudentForCard(
             queryText = query,
             onResult = { card: StudentIdCardData ->
+                if (isFinishing || isDestroyed) return@findStudentForCard
+
                 btnGenerateCard.isEnabled = true
                 cardStudentPreview.visibility = View.VISIBLE
 
@@ -73,10 +84,18 @@ class StudentCardActivity : AppCompatActivity() {
                 }
                 tvCardStatus.text = "${card.status.uppercase()} MEMBER"
 
-                val qrBitmap = QrCodeGenerator.generateQrBitmap(card.toQrPayload(), 480)
+                val studentIdText = card.studentId.takeIf { it.isNotBlank() } ?: query
+                tvCardStudentId?.text = "ID: $studentIdText"
+
+                val qrPayload = card.toQrPayload().trim().ifEmpty { studentIdText }
+                val qrBitmap = QrCodeGenerator.generateQrBitmap(qrPayload, 480)
                 if (qrBitmap != null) {
                     ivStudentQr?.setImageBitmap(qrBitmap)
                     ivStudentQr?.visibility = View.VISIBLE
+                } else {
+                    ivStudentQr?.setImageDrawable(null)
+                    ivStudentQr?.visibility = View.GONE
+                    Toast.makeText(this, "QR code generate nahi ho saka.", Toast.LENGTH_SHORT).show()
                 }
 
                 val photoBitmap = StudentImageHelper.decodeBase64ToBitmap(card.photoBase64)
@@ -90,6 +109,8 @@ class StudentCardActivity : AppCompatActivity() {
                 }
             },
             onError = { err: Any? ->
+                if (isFinishing || isDestroyed) return@findStudentForCard
+
                 btnGenerateCard.isEnabled = true
                 val message = err?.toString()?.takeIf { it.isNotBlank() } ?: "Failed to load card."
                 Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
