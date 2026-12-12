@@ -17,6 +17,7 @@ class MainActivity : AppCompatActivity() {
 
     private var ivDashboardLogo: ImageView? = null
     private var tvDashboardAcademyName: TextView? = null
+    private var btnSupportSettings: Button? = null
     private var btnLogout: Button? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -45,10 +46,15 @@ class MainActivity : AppCompatActivity() {
 
         ivDashboardLogo = findViewById(R.id.ivDashboardLogo)
         tvDashboardAcademyName = findViewById(R.id.tvDashboardAcademyName)
+        btnSupportSettings = findOptionalButton("btnSupportSettings", "btnSupport", "btnSettings")
         btnLogout = findViewById(R.id.btnLogout)
 
         loadAcademyHeader()
         wireModuleButtons()
+
+        btnSupportSettings?.setOnClickListener {
+            startActivity(Intent(this, SupportSettingsActivity::class.java))
+        }
 
         btnLogout?.setOnClickListener {
             auth.signOut()
@@ -66,8 +72,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
-        val user = auth.currentUser
-        if (user != null) {
+        if (auth.currentUser != null) {
             DataHelper.ensureCurrentOwner()
             loadAcademyHeader()
         }
@@ -142,5 +147,13 @@ class MainActivity : AppCompatActivity() {
                 return
             }
         }
+    }
+
+    private fun findOptionalButton(vararg names: String): Button? {
+        for (name in names) {
+            val id = resources.getIdentifier(name, "id", packageName)
+            if (id != 0) return findViewById(id)
+        }
+        return null
     }
 }
