@@ -1,0 +1,123 @@
+package com.nska.app
+
+import com.google.firebase.firestore.FieldValue
+import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.SetOptions
+import java.util.Date
+
+class FeeRepository(
+    private val db: FirebaseFirestore = FirebaseFirestore.getInstance()
+) {
+
+    fun saveOrUpdateFeeRecord(
+        uid: String,
+        academyName: String,
+        studentId: String,
+        studentName: String,
+        monthlyFee: String,
+        paidAmount: String,
+        isNewRecord: Boolean = false,
+        dueDaysAhead: Int = 30,
+        actionDate: Date = Date(),
+        onSuccess: (feeDocId: String, updatedDate: String, nextDue: String) -> Unit,
+        onError: (String) -> Unit
+    ) {
+        val feeNum = monthlyFee.trim().toLongOrNull() ?: 0L
+        val paidNum = paidAmount.trim().toLongOrNull() ?: 0L
+        val balanceNum = (feeNum - paidNum).coerceAtLeast(0L)
+
+        val status = when {
+            feeNum > 0L && paidNum >= feeNum -> "Paid"
+            paidNum > 0L -> "Partial"
+            else -> "Pending"
+        }
+
+        val currentDateStr = FeeDateHelper.formatDate(actionDate)
+        val billingMonthStr = FeeDateHelper.formatBillingMonth(actionDate)
+        val nextDueStr = FeeDateHelper.nextDueDate(actionDate, dueDaysAhead)
+
+        val cleanStudentKey = studentId.trim().ifBlank {
+            studentName.trim().uppercase().replace(Regex("[^A-Z0-9]+"), "_").trim('_')
+        }.ifEmpty { "STUDENT" }
+
+        val docId = "${cleanStudentKey}_${billingMonthStr}"
+
+        val feePayload = hashMapOf<String, Any>(
+            "feeId" to docId,
+            "ownerUid" to uid,
+            "academyId" to uid,
+            "academyName" to academyName,
+            "studentId" to studentId.trim(),
+            "studentName" to studentName.trim(),
+            "monthlyFee" to feeNum,
+            "paidAmount" to paidNum,
+            "balanceAmount" to balanceNum,
+            "status" to status,
+            "billingMonth" to billingMonthStr,
+            "paymentDate" to currentDateStr,
+            "lastUpdatedDate" to currentDateStr,
+            "nextDueDate" to nextDueStr,
+            "updatedAt" to FieldValue.serverTimestamp()
+        )
+
+        if (isNewRecord) {
+            feePayload["recordedDate"] = currentDateStr
+            feePayload["createdAt"] = FieldValue.serverTimestamp()
+        }
+
+        db.collection("academies")
+            .document(uid)
+            .collection("fees")
+            .document(docId)
+            .set(feePayload, SetOptions.merge())
+            .addOnSuccessListener {
+                onSuccess(docId, currentDateStr, nextDueStr)
+            }
+            .addOnFailureListener { e ->
+                onError(e.localizedMessage ?: "Failed to update fee record.")
+            }
+    }
+
+    fun refreshFeePaymentDate(
+        uid: String,
+        feeDocId: String,
+        additionalPaidAmount: Long,
+        newTotalPaidAmount: Long,
+        monthlyFeeAmount: Long,
+        paymentDate: Date = Date(),
+        onSuccess: (updatedDate: String, nextDue: String) -> Unit,
+        onError: (String) -> Unit
+    ) {
+        val updatedDateStr = FeeDateHelper.formatDate(paymentDate)
+        val nextDueStr = FeeDateHelper.nextDueDate(paymentDate, 30)
+        val balanceAmount = (monthlyFeeAmount - newTotalPaidAmount).coerceAtLeast(0L)
+        val status = when {
+            monthlyFeeAmount > 0L && newTotalPaidAmount >= monthlyFeeAmount -> "Paid"
+            newTotalPaidAmount > 0L -> "Partial"
+            else -> "Pending"
+        }
+
+        val updates = hashMapOf<String, Any>(
+            "paidAmount" to newTotalPaidAmount,
+            "lastPaymentIncrement" to additionalPaidAmount,
+            "balanceAmount" to balanceAmount,
+            "status" to status,
+            "paymentDate" to updatedDateStr,
+            "lastUpdatedDate" to updatedDateStr,
+            "nextDueDate" to nextDueStr,
+            "updatedAt" to FieldValue.serverTimestamp()
+        )
+
+        db.collection("academies")
+            .document(uid)
+            .collection("fees")
+            .document(feeDocId)
+            .set(updates, SetOptions.merge())
+            .addOnSuccessListener {
+                onSuccess(updatedDateStr, nextDueStr)
+            }
+            .addOnFailureListener { e ->
+                onError(e.localizedMessage ?: "Failed to refresh fee payment date.")
+            }
+    }
+}
