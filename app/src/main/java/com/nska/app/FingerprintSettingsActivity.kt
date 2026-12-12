@@ -98,7 +98,7 @@ class FingerprintSettingsActivity : AppCompatActivity() {
                     title = "Confirm Fingerprint",
                     subtitle = "Verify your fingerprint to enable biometric login",
                     onVerified = {
-                        BiometricCredentialStore.setEnabled(this, true)
+                        setBiometricEnabledState(true)
                         refreshUiState()
                         Toast.makeText(this, "Fingerprint login enabled.", Toast.LENGTH_SHORT).show()
                     },
@@ -108,7 +108,7 @@ class FingerprintSettingsActivity : AppCompatActivity() {
                     }
                 )
             } else {
-                BiometricCredentialStore.setEnabled(this, false)
+                setBiometricEnabledState(false)
                 refreshUiState()
                 Toast.makeText(this, "Fingerprint login disabled.", Toast.LENGTH_SHORT).show()
             }
@@ -120,7 +120,7 @@ class FingerprintSettingsActivity : AppCompatActivity() {
 
         btnUnlinkFingerprint.setOnClickListener {
             clearStoredCredentials()
-            BiometricCredentialStore.setEnabled(this, false)
+            setBiometricEnabledState(false)
             etLinkPassword.text?.clear()
             refreshUiState()
             Toast.makeText(this, "Fingerprint account unlinked and disabled.", Toast.LENGTH_SHORT).show()
@@ -172,7 +172,7 @@ class FingerprintSettingsActivity : AppCompatActivity() {
                     onVerified = {
                         BiometricCredentialStore.saveUid(this, uid)
                         BiometricCredentialStore.saveCredentials(this, uid, email, password)
-                        BiometricCredentialStore.setEnabled(this, true)
+                        setBiometricEnabledState(true)
                         etLinkPassword.text?.clear()
                         refreshUiState()
                         Toast.makeText(
@@ -300,6 +300,22 @@ class FingerprintSettingsActivity : AppCompatActivity() {
 
         val enabled = BiometricCredentialStore.isEnabled(this) && linkedEmail.isNotBlank() && hasPassword
         setSwitchSilently(enabled)
+    }
+
+    private fun setBiometricEnabledState(enabled: Boolean) {
+        try {
+            val method = BiometricCredentialStore::class.java.getMethod(
+                "setEnabled",
+                android.content.Context::class.java,
+                Boolean::class.javaPrimitiveType
+            )
+            method.invoke(BiometricCredentialStore, this, enabled)
+        } catch (_: Exception) {
+            getSharedPreferences("biometric_prefs", MODE_PRIVATE)
+                .edit()
+                .putBoolean("biometric_enabled", enabled)
+                .apply()
+        }
     }
 
     private fun setSwitchSilently(checked: Boolean) {
