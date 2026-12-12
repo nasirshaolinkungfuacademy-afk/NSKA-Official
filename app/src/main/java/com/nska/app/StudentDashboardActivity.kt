@@ -26,9 +26,14 @@ class StudentDashboardActivity : AppCompatActivity() {
     private var tvStudentBelt: TextView? = null
     private var tvStudentStatus: TextView? = null
     private var tvStudentPhone: TextView? = null
-    private var tvStudentFeeStatus: TextView? = null
-    private var tvStudentAttendance: TextView? = null
-    private var tvStudentHomeTraining: TextView? = null
+
+    private var tvAttendanceRate: TextView? = null
+    private var tvAttendanceBreakdown: TextView? = null
+    private var tvLastAttendanceDate: TextView? = null
+    private var tvFeeStatusHeadline: TextView? = null
+    private var tvFeeAmounts: TextView? = null
+    private var tvFeeDates: TextView? = null
+
     private var ivStudentQrPass: ImageView? = null
     private var ivStudentAvatar: ImageView? = null
     private var ivAcademyBadge: ImageView? = null
@@ -111,9 +116,13 @@ class StudentDashboardActivity : AppCompatActivity() {
         tvStudentBelt = findOptionalTextView("tvStudentBelt", "tvCardBeltRank")
         tvStudentStatus = findOptionalTextView("tvStudentStatus", "tvCardStatus")
         tvStudentPhone = findOptionalTextView("tvStudentPhone", "tvCardPhone")
-        tvStudentFeeStatus = findOptionalTextView("tvStudentFeeStatus", "tvFeeStatus", "tvStudentFee")
-        tvStudentAttendance = findOptionalTextView("tvStudentAttendance", "tvAttendanceSummary")
-        tvStudentHomeTraining = findOptionalTextView("tvStudentHomeTraining", "tvHomeTrainingSummary")
+
+        tvAttendanceRate = findOptionalTextView("tvAttendanceRate")
+        tvAttendanceBreakdown = findOptionalTextView("tvAttendanceBreakdown")
+        tvLastAttendanceDate = findOptionalTextView("tvLastAttendanceDate")
+        tvFeeStatusHeadline = findOptionalTextView("tvFeeStatusHeadline")
+        tvFeeAmounts = findOptionalTextView("tvFeeAmounts")
+        tvFeeDates = findOptionalTextView("tvFeeDates")
 
         ivStudentQrPass = findOptionalImageView("ivStudentQrPass", "ivStudentQr")
         ivStudentAvatar = findOptionalImageView("ivStudentAvatar", "ivCardStudentPhoto")
@@ -144,6 +153,35 @@ class StudentDashboardActivity : AppCompatActivity() {
         }
     }
 
+    private fun bindSummaryCards(studentId: String, studentName: String) {
+        val uid = auth.currentUser?.uid.orEmpty()
+        val rateView = tvAttendanceRate ?: return
+        val breakdownView = tvAttendanceBreakdown ?: return
+        val lastDateView = tvLastAttendanceDate ?: return
+        val feeHeadlineView = tvFeeStatusHeadline ?: return
+        val feeAmountsView = tvFeeAmounts ?: return
+        val feeDatesView = tvFeeDates ?: return
+
+        if (uid.isBlank()) return
+
+        val summaryViews = StudentSummaryLoader.SummaryViews(
+            tvAttendanceRate = rateView,
+            tvAttendanceBreakdown = breakdownView,
+            tvLastAttendanceDate = lastDateView,
+            tvFeeStatusHeadline = feeHeadlineView,
+            tvFeeAmounts = feeAmountsView,
+            tvFeeDates = feeDatesView
+        )
+
+        StudentSummaryLoader().loadStudentSummaries(
+            activity = this,
+            uid = uid,
+            studentId = studentId,
+            studentName = studentName,
+            views = summaryViews
+        )
+    }
+
     private fun loadStudentDashboard(lookupKey: String) {
         if (lookupKey.isBlank()) {
             Toast.makeText(this, "Student profile ID is missing.", Toast.LENGTH_SHORT).show()
@@ -160,17 +198,17 @@ class StudentDashboardActivity : AppCompatActivity() {
                     (currentId == auth.currentUser?.uid && !currentId.startsWith("NSKA-", ignoreCase = true))
 
                 val displayId = if (currentId.isNotBlank()) currentId else lookupKey
+                val resolvedName = card.studentName.ifBlank { "Student" }
                 activeStudentLookupKey = displayId
 
                 tvStudentAcademyName?.text = card.academyName.uppercase(Locale.US)
-                tvStudentName?.text = card.studentName.ifBlank { "Student" }
+                tvStudentName?.text = resolvedName
                 tvStudentId?.text = "ID: $displayId"
                 tvStudentBelt?.text = card.beltRank
                 tvStudentStatus?.text = card.status
                 tvStudentPhone?.text = card.phone
-                tvStudentFeeStatus?.text = "Fee Status: Active"
-                tvStudentAttendance?.text = "Attendance: Tracked in Records"
-                tvStudentHomeTraining?.text = "Home Training: Active"
+
+                bindSummaryCards(studentId = displayId, studentName = resolvedName)
 
                 if (needsGeneratedId && !isGeneratingStudentId) {
                     generateAndSaveStudentId(currentId.ifBlank { auth.currentUser?.uid ?: lookupKey })
@@ -188,8 +226,10 @@ class StudentDashboardActivity : AppCompatActivity() {
                     else -> messageOrError?.toString()
                 } ?: "Failed to load student dashboard"
 
-                tvStudentName?.text = auth.currentUser?.email ?: "Student"
+                val fallbackName = auth.currentUser?.email ?: "Student"
+                tvStudentName?.text = fallbackName
                 tvStudentId?.text = "ID: $lookupKey"
+                bindSummaryCards(studentId = lookupKey, studentName = fallbackName)
                 Toast.makeText(this, errorMessage, Toast.LENGTH_SHORT).show()
             }
         )
