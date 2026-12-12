@@ -1,5 +1,6 @@
 package com.nska.app
 
+import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import android.view.View
@@ -28,6 +29,16 @@ class MainActivity : AppCompatActivity() {
             return
         }
 
+        val cachedRole = UserRole.fromValue(
+            getSharedPreferences("academy_prefs", Context.MODE_PRIVATE)
+                .getString("user_role", null)
+        )
+        if (cachedRole == UserRole.STUDENT) {
+            RoleRouter.routeUser(this, currentUser.uid)
+            finish()
+            return
+        }
+
         setContentView(R.layout.activity_main)
 
         DataHelper.ensureCurrentOwner()
@@ -41,15 +52,22 @@ class MainActivity : AppCompatActivity() {
 
         btnLogout?.setOnClickListener {
             auth.signOut()
+            getSharedPreferences("academy_prefs", Context.MODE_PRIVATE)
+                .edit()
+                .clear()
+                .apply()
             Toast.makeText(this, "Signed out.", Toast.LENGTH_SHORT).show()
-            startActivity(Intent(this, LoginActivity::class.java))
+            startActivity(Intent(this, LoginActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+            })
             finish()
         }
     }
 
     override fun onResume() {
         super.onResume()
-        if (auth.currentUser != null) {
+        val user = auth.currentUser
+        if (user != null) {
             DataHelper.ensureCurrentOwner()
             loadAcademyHeader()
         }
@@ -73,49 +91,41 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun wireModuleButtons() {
-        // Academy Profile Setup (Logo & Name)
         bindLaunch(
             viewIds = listOf(R.id.btnAcademyProfile),
             targetClass = AcademyProfileActivity::class.java
         )
 
-        // 1. Students List (Logo + Photo)
         bindLaunch(
             viewIds = listOf(R.id.btnStudentsList),
             targetClass = StudentsListActivity::class.java
         )
 
-        // 2. Student QR ID Card
         bindLaunch(
             viewIds = listOf(R.id.btnStudentCard),
             targetClass = StudentCardActivity::class.java
         )
 
-        // 3. QR Scanner & Auto Check-In
         bindLaunch(
             viewIds = listOf(R.id.btnQrScanner),
             targetClass = QrScannerActivity::class.java
         )
 
-        // 4. Attendance
         bindLaunch(
             viewIds = listOf(R.id.btnAttendance),
             targetClass = AttendanceActivity::class.java
         )
 
-        // 5. Fees Management
         bindLaunch(
             viewIds = listOf(R.id.btnFees),
             targetClass = FeeActivity::class.java
         )
 
-        // 6. Student Progress
         bindLaunch(
             viewIds = listOf(R.id.btnStudentProgress),
             targetClass = StudentProgressActivity::class.java
         )
 
-        // 7. Academy Updates
         bindLaunch(
             viewIds = listOf(R.id.btnAcademyUpdates),
             targetClass = UpdatesActivity::class.java
