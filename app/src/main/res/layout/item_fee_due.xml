@@ -1,140 +1,68 @@
-package com.nska.app.ui
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/cardFeeDueRoot"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginBottom="10dp"
+    android:background="@drawable/bg_crimson_glow_card"
+    android:clickable="true"
+    android:focusable="true"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:padding="14dp">
 
-import android.content.Intent
-import android.net.Uri
-import android.os.Bundle
-import android.text.Editable
-import android.text.TextWatcher
-import android.view.LayoutInflater
-import android.view.View
-import android.view.ViewGroup
-import android.widget.Toast
-import androidx.appcompat.app.AppCompatActivity
-import androidx.recyclerview.widget.LinearLayoutManager
-import androidx.recyclerview.widget.RecyclerView
-import com.google.firebase.auth.FirebaseAuth
-import com.google.firebase.firestore.FirebaseFirestore
-import com.nska.app.DueItem
-import com.nska.app.FeeTransaction
-import com.nska.app.StudentModel
-import com.nska.app.databinding.ActivityFeesDueBinding
-import com.nska.app.databinding.ItemFeeDueBinding
-import java.text.NumberFormat
-import java.util.Locale
+    <!-- Warrior & Due Month Details -->
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:orientation="vertical">
 
-class FeesDueActivity : AppCompatActivity() {
+        <TextView
+            android:id="@+id/tvFeeDueStudentName"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:text="WARRIOR NAME"
+            android:textColor="@color/nska_text_primary"
+            android:textSize="15sp"
+            android:textStyle="bold" />
 
-    private lateinit var binding: ActivityFeesDueBinding
-    private val auth by lazy { FirebaseAuth.getInstance() }
-    private val firestore by lazy { FirebaseFirestore.getInstance() }
+        <TextView
+            android:id="@+id/tvFeeDueIdAndMonth"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:text="ID: NSKA-101 • DUE: DEC 2026"
+            android:textColor="#C8C8D2"
+            android:textSize="11sp" />
 
-    private val allDueItems = mutableListOf<DueItem>()
-    private val visibleDueItems = mutableListOf<DueItem>()
-    private lateinit var adapter: FeesDueAdapter
+        <TextView
+            android:id="@+id/tvFeeDueStatus"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:text="STATUS: OVERDUE / PENDING"
+            android:textColor="@color/nska_crimson_bright"
+            android:textSize="10sp"
+            android:textStyle="bold" />
+    </LinearLayout>
 
-    private fun academyDocRef() = firestore.collection("academies")
-        .document(auth.currentUser?.uid ?: "default_academy")
+    <!-- Due PKR Amount Pill Badge -->
+    <TextView
+        android:id="@+id/tvFeeDueAmountBadge"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="8dp"
+        android:background="@drawable/bg_red_pill_badge"
+        android:paddingHorizontal="10dp"
+        android:paddingVertical="6dp"
+        android:text="DUE: PKR 0"
+        android:textColor="@color/nska_crimson_bright"
+        android:textSize="10sp"
+        android:textStyle="bold" />
 
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
-        binding = ActivityFeesDueBinding.inflate(layoutInflater)
-        setContentView(binding.root)
-
-        val backId = resources.getIdentifier("btnBack", "id", packageName)
-        if (backId != 0) {
-            binding.layoutFeesDueHeader.root.findViewById<View?>(backId)?.setOnClickListener { finish() }
-        }
-
-        adapter = FeesDueAdapter(
-            items = visibleDueItems,
-            onRemindClick = { item -> sendWhatsappReminder(item) },
-            onCollectClick = { item -> markDueCollected(item) }
-        )
-        binding.rvFeesDueList.layoutManager = LinearLayoutManager(this)
-        binding.rvFeesDueList.adapter = adapter
-
-        binding.etSearchFeesDue.addTextChangedListener(object : TextWatcher {
-            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
-            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
-                filterDueItems()
-            }
-            override fun afterTextChanged(s: Editable?) = Unit
-        })
-
-        binding.btnTriggerFeeReminders.setOnClickListener {
-            sendBulkReminderSummary()
-        }
-
-        loadDues()
-    }
-
-    private fun updateTotalDueHeader(totalDue: Double) {
-        val totalId = resources.getIdentifier("tvTotalPendingDues", "id", packageName)
-        if (totalId != 0) {
-            val tv = binding.layoutFeesDueHeader.root.findViewById<android.widget.TextView?>(totalId)
-            tv?.text = formatRs(totalDue)
-        }
-    }
-
-    private fun loadDues() {
-        academyDocRef().collection("students").get()
-            .addOnSuccessListener { studentSnap ->
-                if (isFinishing || isDestroyed) return@addOnSuccessListener
-                val students = studentSnap.documents.mapNotNull { doc ->
-                    doc.toObject(StudentModel::class.java)?.copy(id = doc.id)
-                }
-
-                academyDocRef().collection("fee_transactions").get()
-                    .addOnSuccessListener { txSnap ->
-                        if (isFinishing || isDestroyed) return@addOnSuccessListener
-                        val transactions = txSnap.documents.mapNotNull { doc ->
-                            doc.toObject(FeeTransaction::class.java)?.copy(id = doc.id)
-                        }
-
-                        allDueItems.clear()
-                        var totalDue = 0.0
-
-                        for (student in students) {
-                            val studentTx = transactions.filter {
-                                it.studentId == student.id ||
-                                    (student.studentCode.isNotBlank() && it.studentCode == student.studentCode)
-                            }
-                            val dueAmount = studentTx.sumOf { it.dueAmountPkr }
-
-                            if (dueAmount > 0.0) {
-                                val months = studentTx
-                                    .filter { it.dueAmountPkr > 0.0 && it.feeMonth.isNotBlank() }
-                                    .map { it.feeMonth }
-                                    .distinct()
-                                    .joinToString(", ")
-                                    .ifBlank { "Pending" }
-
-                                allDueItems.add(DueItem(student, dueAmount, months))
-                                totalDue += dueAmount
-                            }
-                        }
-
-                        updateTotalDueHeader(totalDue)
-                        filterDueItems()
-                    }
-                    .addOnFailureListener {
-                        Toast.makeText(this, "Failed to load fee transactions", Toast.LENGTH_SHORT).show()
-                    }
-            }
-            .addOnFailureListener {
-                Toast.makeText(this, "Failed to load students", Toast.LENGTH_SHORT).show()
-            }
-    }
-
-    private fun filterDueItems() {
-        val q = binding.etSearchFeesDue.text?.toString()?.trim()?.lowercase(Locale.getDefault()).orEmpty()
-        visibleDueItems.clear()
-        for (item in allDueItems) {
-            if (q.isEmpty() ||
-                item.student.fullName.lowercase(Locale.getDefault()).contains(q) ||
-                item.student.studentCode.lowercase(Locale.getDefault()).contains(q) ||
-                item.dueMonthsLabel.lowercase(Locale.getDefault()).contains(q)
-            ) {
-                visibleDueItems.add(item)
-            }
-                
+</LinearLayout>
