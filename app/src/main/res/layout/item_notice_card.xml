@@ -1,89 +1,69 @@
 <?xml version="1.0" encoding="utf-8"?>
-<com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/cardNoticeItemRoot"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_marginBottom="10dp">
+    android:layout_marginBottom="10dp"
+    android:background="@drawable/bg_crimson_glow_card"
+    android:clickable="true"
+    android:focusable="true"
+    android:orientation="vertical"
+    android:padding="14dp">
 
+    <!-- Top Row: Notice Badge & Date -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:padding="14dp">
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:gravity="center_vertical"
-            android:orientation="horizontal">
-
-            <TextView
-                android:id="@+id/tvNoticeCategory"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:background="@drawable/bg_red_pill_badge"
-                android:paddingHorizontal="10dp"
-                android:paddingVertical="3dp"
-                android:text="GENERAL"
-                android:textColor="@color/nska_red_bright"
-                android:textSize="11sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:id="@+id/tvNoticeDate"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:gravity="end"
-                android:text="2026-12-13"
-                android:textColor="@color/nska_text_secondary"
-                android:textSize="12sp" />
-        </LinearLayout>
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
 
         <TextView
-            android:id="@+id/tvNoticeTitle"
-            android:layout_width="match_parent"
+            android:id="@+id/tvNoticeCardBadge"
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:text="Notice Headline"
-            android:textColor="@color/nska_text_primary"
-            android:textSize="16sp"
+            android:background="@drawable/bg_red_pill_badge"
+            android:paddingHorizontal="10dp"
+            android:paddingVertical="4dp"
+            android:text="IMPORTANT NOTICE"
+            android:textColor="@color/nska_crimson_bright"
+            android:textSize="10sp"
             android:textStyle="bold" />
 
         <TextView
-            android:id="@+id/tvNoticeBody"
-            android:layout_width="match_parent"
+            android:id="@+id/tvNoticeCardDate"
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:text="Notice details..."
-            android:textColor="@color/nska_text_secondary"
-            android:textSize="13sp" />
-
-        <LinearLayout
-            android:id="@+id/layoutNoticeActions"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="10dp"
+            android:layout_weight="1"
             android:gravity="end"
-            android:orientation="horizontal">
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnEditNotice"
-                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
-                android:layout_width="wrap_content"
-                android:layout_height="36dp"
-                android:text="Edit"
-                android:textColor="@color/nska_text_primary"
-                android:textSize="12sp" />
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnDeleteNotice"
-                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
-                android:layout_width="wrap_content"
-                android:layout_height="36dp"
-                android:layout_marginStart="8dp"
-                android:text="Delete"
-                android:textColor="@color/nska_red_bright"
-                android:textSize="12sp" />
-        </LinearLayout>
+            android:text="13 DEC 2026"
+            android:textColor="#A0A0B0"
+            android:textSize="10sp"
+            android:textStyle="bold" />
     </LinearLayout>
-</com.google.android.material.card.MaterialCardView>
+
+    <!-- Notice Heading -->
+    <TextView
+        android:id="@+id/tvNoticeCardTitle"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:ellipsize="end"
+        android:maxLines="2"
+        android:text="ACADEMY NOTICE HEADLINE"
+        android:textColor="@color/nska_text_primary"
+        android:textSize="15sp"
+        android:textStyle="bold" />
+
+    <!-- Notice Body -->
+    <TextView
+        android:id="@+id/tvNoticeCardBody"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:ellipsize="end"
+        android:maxLines="3"
+        android:text="Important message for warriors, parents, and batch timings..."
+        android:textColor="#C8C8D2"
+        android:textSize="12sp" />
+
+</LinearLayout>
