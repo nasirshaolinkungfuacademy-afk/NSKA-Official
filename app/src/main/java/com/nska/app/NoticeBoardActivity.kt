@@ -3,9 +3,11 @@ package com.nska.app
 import android.app.AlertDialog
 import android.os.Bundle
 import android.view.LayoutInflater
+import android.view.View
 import android.view.ViewGroup
 import android.widget.EditText
 import android.widget.LinearLayout
+import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.recyclerview.widget.LinearLayoutManager
@@ -13,16 +15,22 @@ import androidx.recyclerview.widget.RecyclerView
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.Query
-import com.nska.app.databinding.ActivityNoticeBoardBinding
-import com.nska.app.databinding.ItemNoticeCardBinding
-import com.nska.app.model.NoticeItem
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
+data class NoticeItem(
+    val id: String = "",
+    val category: String = "GENERAL",
+    val title: String = "",
+    val description: String = "",
+    val publishedDate: String = "",
+    val authorName: String = "",
+    val updatedAt: Long = 0L
+)
+
 class NoticeBoardActivity : AppCompatActivity() {
 
-    private lateinit var binding: ActivityNoticeBoardBinding
     private val auth by lazy { FirebaseAuth.getInstance() }
     private val firestore by lazy { FirebaseFirestore.getInstance() }
 
@@ -32,22 +40,32 @@ class NoticeBoardActivity : AppCompatActivity() {
     private fun academyDocRef() = firestore.collection("academies")
         .document(auth.currentUser?.uid ?: "default_academy")
 
+    private fun findViewByName(idName: String): View? {
+        val id = resources.getIdentifier(idName, "id", packageName)
+        return if (id != 0) findViewById(id) else null
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        binding = ActivityNoticeBoardBinding.inflate(layoutInflater)
-        setContentView(binding.root)
 
-        binding.btnBack.setOnClickListener { finish() }
+        val layoutId = resources.getIdentifier("activity_notice_board", "layout", packageName)
+        if (layoutId != 0) {
+            setContentView(layoutId)
+        }
+
+        findViewByName("btnBack")?.setOnClickListener { finish() }
 
         adapter = NoticeAdapter(
             items = notices,
             onEdit = { item -> showNoticeDialog(item) },
             onDelete = { item -> deleteNotice(item) }
         )
-        binding.rvNotices.layoutManager = LinearLayoutManager(this)
-        binding.rvNotices.adapter = adapter
 
-        binding.fabPostNotice.setOnClickListener {
+        val rv = findViewByName("rvNotices") as? RecyclerView
+        rv?.layoutManager = LinearLayoutManager(this)
+        rv?.adapter = adapter
+
+        findViewByName("fabPostNotice")?.setOnClickListener {
             showNoticeDialog(existing = null)
         }
 
@@ -58,7 +76,7 @@ class NoticeBoardActivity : AppCompatActivity() {
         academyDocRef().collection("notices")
             .orderBy("updatedAt", Query.Direction.DESCENDING)
             .addSnapshotListener { snap, err ->
-                if (err != null || snap == null) return@addSnapshotListener
+                if (err != null || snap == null || isFinishing || isDestroyed) return@addSnapshotListener
                 notices.clear()
                 for (doc in snap.documents) {
                     val item = doc.toObject(NoticeItem::class.java)?.copy(id = doc.id)
@@ -144,22 +162,35 @@ class NoticeBoardActivity : AppCompatActivity() {
         private val onDelete: (NoticeItem) -> Unit
     ) : RecyclerView.Adapter<NoticeAdapter.VH>() {
 
-        class VH(val binding: ItemNoticeCardBinding) : RecyclerView.ViewHolder(binding.root)
+        class VH(val root: View) : RecyclerView.ViewHolder(root)
 
         override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): VH {
-            val b = ItemNoticeCardBinding.inflate(LayoutInflater.from(parent.context), parent, false)
-            return VH(b)
+            val ctx = parent.context
+            val layoutId = ctx.resources.getIdentifier("item_notice_card", "layout", ctx.packageName)
+            val view = if (layoutId != 0) {
+                LayoutInflater.from(ctx).inflate(layoutId, parent, false)
+            } else {
+                View(ctx)
+            }
+            return VH(view)
         }
 
         override fun onBindViewHolder(holder: VH, position: Int) {
             val item = items[position]
-            val b = holder.binding
-            b.tvNoticeCategory.text = item.category
-            b.tvNoticeDate.text = item.publishedDate
-            b.tvNoticeTitle.text = item.title
-            b.tvNoticeBody.text = item.description
-            b.btnEditNotice.setOnClickListener { onEdit(item) }
-            b.btnDeleteNotice.setOnClickListener { onDelete(item) }
+            val root = holder.root
+            val ctx = root.context
+
+            fun byId(name: String): View? {
+                val resId = ctx.resources.getIdentifier(name, "id", ctx.packageName)
+                return if (resId != 0) root.findViewById(resId) else null
+            }
+
+            (byId("tvNoticeCategory") as? TextView)?.text = item.category
+            (byId("tvNoticeDate") as? TextView)?.text = item.publishedDate
+            (byId("tvNoticeTitle") as? TextView)?.text = item.title
+            (byId("tvNoticeBody") as? TextView)?.text = item.description
+            byId("btnEditNotice")?.setOnClickListener { onEdit(item) }
+            byId("btnDeleteNotice")?.setOnClickListener { onDelete(item) }
         }
 
         override fun getItemCount(): Int = items.size
