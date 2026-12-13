@@ -11,12 +11,33 @@ import androidx.appcompat.app.AppCompatActivity
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import com.nska.app.databinding.ActivityFeeCollectionBinding
-import com.nska.app.model.FeeTransaction
-import com.nska.app.model.StudentModel
 import java.text.NumberFormat
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+
+data class StudentModel(
+    val id: String = "",
+    val fullName: String = "",
+    val studentCode: String = "",
+    val branchName: String = "",
+    val monthlyFeePkr: Double = 0.0
+)
+
+data class FeeTransaction(
+    val id: String = "",
+    val receiptNo: String = "",
+    val studentId: String = "",
+    val studentName: String = "",
+    val studentCode: String = "",
+    val branchName: String = "",
+    val amountPkr: Double = 0.0,
+    val dueAmountPkr: Double = 0.0,
+    val feeMonth: String = "",
+    val paymentMethod: String = "",
+    val remarks: String = "",
+    val paidDate: String = ""
+)
 
 class FeeCollectionActivity : AppCompatActivity() {
 
@@ -86,11 +107,16 @@ class FeeCollectionActivity : AppCompatActivity() {
     private fun loadStudents() {
         academyDocRef().collection("students").get()
             .addOnSuccessListener { snap ->
+                if (isFinishing || isDestroyed) return@addOnSuccessListener
                 allStudents.clear()
                 for (doc in snap.documents) {
                     val s = doc.toObject(StudentModel::class.java)?.copy(id = doc.id)
                     if (s != null) allStudents.add(s)
                 }
+            }
+            .addOnFailureListener {
+                if (isFinishing || isDestroyed) return@addOnFailureListener
+                Toast.makeText(this, "Failed to load students", Toast.LENGTH_SHORT).show()
             }
     }
 
@@ -101,7 +127,7 @@ class FeeCollectionActivity : AppCompatActivity() {
         }
         val labels = allStudents.map { "${it.fullName} (${it.studentCode})" }.toTypedArray()
         AlertDialog.Builder(this)
-            .setTitle("Select Warrior")
+            .setTitle("Select Student")
             .setItems(labels) { _, which ->
                 selectStudent(allStudents[which])
             }
@@ -158,12 +184,14 @@ class FeeCollectionActivity : AppCompatActivity() {
 
         docRef.set(tx)
             .addOnSuccessListener {
+                if (isFinishing || isDestroyed) return@addOnSuccessListener
                 binding.btnSaveFeeReceipt.isEnabled = true
                 Toast.makeText(this, "Receipt $receiptNo saved", Toast.LENGTH_SHORT).show()
                 startActivity(Intent(this, FeeHistoryActivity::class.java))
                 finish()
             }
             .addOnFailureListener { e ->
+                if (isFinishing || isDestroyed) return@addOnFailureListener
                 binding.btnSaveFeeReceipt.isEnabled = true
                 Toast.makeText(this, "Error: ${e.message}", Toast.LENGTH_LONG).show()
             }
