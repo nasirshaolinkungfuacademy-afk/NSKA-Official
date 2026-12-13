@@ -22,6 +22,11 @@ class MainActivity : AppCompatActivity() {
     private var btnFingerprintSettings: Button? = null
     private var btnLogout: Button? = null
 
+    private fun findViewByName(idName: String): View? {
+        val id = resources.getIdentifier(idName, "id", packageName)
+        return if (id != 0) findViewById(id) else null
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
@@ -42,16 +47,19 @@ class MainActivity : AppCompatActivity() {
             return
         }
 
-        setContentView(R.layout.activity_main)
+        val layoutId = resources.getIdentifier("activity_main", "layout", packageName)
+        if (layoutId != 0) {
+            setContentView(layoutId)
+        }
 
         DataHelper.ensureCurrentOwner()
 
-        ivDashboardLogo = findViewById(R.id.ivDashboardLogo)
-        tvDashboardAcademyName = findViewById(R.id.tvDashboardAcademyName)
+        ivDashboardLogo = findViewByName("ivDashboardLogo") as? ImageView
+        tvDashboardAcademyName = findViewByName("tvDashboardAcademyName") as? TextView
         btnComplaintsInbox = findOptionalButton("btnComplaintsInbox", "btnCoachComplaints", "btnComplaints")
         btnSupport = findOptionalButton("btnSupport", "btnSupportTicket", "btnSupportSettings")
         btnFingerprintSettings = findOptionalButton("btnFingerprintSettings", "btnSettings")
-        btnLogout = findViewById(R.id.btnLogout)
+        btnLogout = findViewByName("btnLogout") as? Button
 
         loadAcademyHeader()
         wireModuleButtons()
@@ -108,50 +116,19 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun wireModuleButtons() {
-        bindLaunch(
-            viewIds = listOf(R.id.btnAcademyProfile),
-            targetClass = AcademyProfileActivity::class.java
-        )
-
-        bindLaunch(
-            viewIds = listOf(R.id.btnStudentsList),
-            targetClass = StudentsListActivity::class.java
-        )
-
-        bindLaunch(
-            viewIds = listOf(R.id.btnStudentCard),
-            targetClass = StudentCardActivity::class.java
-        )
-
-        bindLaunch(
-            viewIds = listOf(R.id.btnQrScanner),
-            targetClass = QrScannerActivity::class.java
-        )
-
-        bindLaunch(
-            viewIds = listOf(R.id.btnAttendance),
-            targetClass = AttendanceActivity::class.java
-        )
-
-        bindLaunch(
-            viewIds = listOf(R.id.btnFees),
-            targetClass = FeeActivity::class.java
-        )
-
-        bindLaunch(
-            viewIds = listOf(R.id.btnStudentProgress),
-            targetClass = StudentProgressActivity::class.java
-        )
-
-        bindLaunch(
-            viewIds = listOf(R.id.btnAcademyUpdates),
-            targetClass = UpdatesActivity::class.java
-        )
+        bindLaunchByName(listOf("btnAcademyProfile"), AcademyProfileActivity::class.java)
+        bindLaunchByName(listOf("btnStudentsList"), StudentsListActivity::class.java)
+        bindLaunchByName(listOf("btnStudentCard"), StudentCardActivity::class.java)
+        bindLaunchByName(listOf("btnQrScanner"), QrScannerActivity::class.java)
+        bindLaunchByName(listOf("btnAttendance"), AttendanceActivity::class.java)
+        bindLaunchByName(listOf("btnFees"), FeeActivity::class.java)
+        bindLaunchByName(listOf("btnStudentProgress"), StudentProgressActivity::class.java)
+        bindLaunchByName(listOf("btnAcademyUpdates"), UpdatesActivity::class.java)
     }
 
-    private fun bindLaunch(viewIds: List<Int>, targetClass: Class<*>) {
-        for (id in viewIds) {
-            val view: View? = findViewById(id)
+    private fun bindLaunchByName(viewNames: List<String>, targetClass: Class<*>) {
+        for (name in viewNames) {
+            val view: View? = findViewByName(name)
             if (view != null) {
                 view.setOnClickListener {
                     startActivity(Intent(this, targetClass))
@@ -163,8 +140,8 @@ class MainActivity : AppCompatActivity() {
 
     private fun findOptionalButton(vararg names: String): Button? {
         for (name in names) {
-            val id = resources.getIdentifier(name, "id", packageName)
-            if (id != 0) return findViewById(id)
+            val view = findViewByName(name)
+            if (view is Button) return view
         }
         return null
     }
