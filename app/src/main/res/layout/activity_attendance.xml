@@ -1,158 +1,232 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
-    xmlns:tools="http://schemas.android.com/tools"
-    android:id="@+id/layoutAttendanceOverviewRoot"
+    android:id="@+id/scrollAttendance"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/nska_bg_dark"
-    android:padding="14dp">
+    android:fillViewport="true">
 
-    <!-- Reusable Top Header & Stat Strip -->
-    <include
-        android:id="@+id/layoutAttendanceOverviewHeader"
-        layout="@layout/view_warrior_stat_header"
-        android:layout_width="0dp"
-        android:layout_height="wrap_content"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="parent" />
-
-    <!-- Quick Action Cards: Mark Roll Call & QR Scanner -->
     <LinearLayout
-        android:id="@+id/layoutAttendanceQuickActions"
-        android:layout_width="0dp"
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="14dp"
-        android:baselineAligned="false"
-        android:orientation="horizontal"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@+id/layoutAttendanceOverviewHeader">
+        android:orientation="vertical"
+        android:padding="14dp">
 
+        <!-- Header Card -->
         <LinearLayout
-            android:id="@+id/cardAttendanceMarkRollCall"
-            android:layout_width="0dp"
-            android:layout_height="104dp"
-            android:layout_marginEnd="6dp"
-            android:layout_weight="1"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
             android:background="@drawable/bg_warrior_hero_panel"
-            android:clickable="true"
-            android:focusable="true"
             android:gravity="center_vertical"
-            android:orientation="vertical"
-            android:padding="14dp">
+            android:orientation="horizontal"
+            android:padding="16dp">
 
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="ROLL CALL"
-                android:textColor="@color/nska_crimson_bright"
-                android:textSize="10sp"
-                android:textStyle="bold" />
+            <ImageView
+                android:id="@+id/ivAttendanceLogo"
+                android:layout_width="44dp"
+                android:layout_height="44dp"
+                android:background="@drawable/bg_red_pill_badge"
+                android:contentDescription="@string/app_name"
+                android:padding="6dp"
+                android:scaleType="centerCrop"
+                android:src="@drawable/app_logo" />
 
-            <TextView
-                android:layout_width="wrap_content"
+            <LinearLayout
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="2dp"
-                android:text="MARK SESSION"
-                android:textColor="@color/nska_text_primary"
-                android:textSize="14sp"
-                android:textStyle="bold" />
+                android:layout_marginStart="12dp"
+                android:layout_weight="1"
+                android:orientation="vertical">
 
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="2dp"
-                android:text="Present / absent list"
-                android:textColor="#C8C8D2"
-                android:textSize="11sp" />
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="DAILY ATTENDANCE"
+                    android:textColor="@color/nska_text_primary"
+                    android:textSize="17sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:text="NASIR SHAOLIN KUNG FU ACADEMY"
+                    android:textColor="@color/nska_crimson_bright"
+                    android:textSize="11sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
         </LinearLayout>
 
+        <!-- Attendance Entry Card -->
         <LinearLayout
-            android:id="@+id/cardAttendanceQrCheckIn"
-            android:layout_width="0dp"
-            android:layout_height="104dp"
-            android:layout_marginStart="6dp"
-            android:layout_weight="1"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
             android:background="@drawable/bg_crimson_glow_card"
-            android:clickable="true"
-            android:focusable="true"
-            android:gravity="center_vertical"
             android:orientation="vertical"
-            android:padding="14dp">
+            android:padding="16dp">
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="INSTANT PASS"
+                android:text="DATE (YYYY-MM-DD)"
                 android:textColor="@color/nska_crimson_bright"
-                android:textSize="10sp"
+                android:textSize="11sp"
                 android:textStyle="bold" />
 
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="2dp"
-                android:text="SCAN QR CODE"
+            <EditText
+                android:id="@+id/etAttendanceDate"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:layout_marginTop="6dp"
+                android:background="@drawable/bg_dark_input_box"
+                android:hint="2026-12-13"
+                android:inputType="date"
+                android:paddingHorizontal="14dp"
                 android:textColor="@color/nska_text_primary"
-                android:textSize="14sp"
-                android:textStyle="bold" />
+                android:textColorHint="@color/nska_text_muted"
+                android:textSize="14sp" />
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="2dp"
-                android:text="Fast warrior check-in"
-                android:textColor="#C8C8D2"
-                android:textSize="11sp" />
+                android:layout_marginTop="12dp"
+                android:text="STUDENT ID"
+                android:textColor="@color/nska_crimson_bright"
+                android:textSize="11sp"
+                android:textStyle="bold" />
+
+            <EditText
+                android:id="@+id/etStudentId"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:layout_marginTop="6dp"
+                android:background="@drawable/bg_dark_input_box"
+                android:hint="e.g. NSKA-20261213-101"
+                android:inputType="textCapCharacters"
+                android:paddingHorizontal="14dp"
+                android:textColor="@color/nska_text_primary"
+                android:textColorHint="@color/nska_text_muted"
+                android:textSize="14sp" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:text="STUDENT NAME"
+                android:textColor="@color/nska_crimson_bright"
+                android:textSize="11sp"
+                android:textStyle="bold" />
+
+            <EditText
+                android:id="@+id/etStudentName"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:layout_marginTop="6dp"
+                android:background="@drawable/bg_dark_input_box"
+                android:hint="Enter student name"
+                android:inputType="textPersonName|textCapWords"
+                android:paddingHorizontal="14dp"
+                android:textColor="@color/nska_text_primary"
+                android:textColorHint="@color/nska_text_muted"
+                android:textSize="14sp" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:text="ATTENDANCE STATUS"
+                android:textColor="@color/nska_crimson_bright"
+                android:textSize="11sp"
+                android:textStyle="bold" />
+
+            <Spinner
+                android:id="@+id/spAttendanceStatus"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:layout_marginTop="6dp"
+                android:background="@drawable/bg_dark_input_box"
+                android:paddingHorizontal="12dp" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:text="NOTE (OPTIONAL)"
+                android:textColor="@color/nska_crimson_bright"
+                android:textSize="11sp"
+                android:textStyle="bold" />
+
+            <EditText
+                android:id="@+id/etAttendanceNote"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:layout_marginTop="6dp"
+                android:background="@drawable/bg_dark_input_box"
+                android:hint="e.g. Sanda / Kung Fu class"
+                android:inputType="textCapSentences"
+                android:paddingHorizontal="14dp"
+                android:textColor="@color/nska_text_primary"
+                android:textColorHint="@color/nska_text_muted"
+                android:textSize="14sp" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnSaveAttendance"
+                style="@style/Widget.NSKA.Button.Primary"
+                android:layout_width="match_parent"
+                android:layout_height="50dp"
+                android:layout_marginTop="16dp"
+                android:text="SAVE ATTENDANCE"
+                android:textAllCaps="true"
+                android:textStyle="bold"
+                app:cornerRadius="12dp" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnLoadAttendance"
+                style="@style/Widget.NSKA.Button.Secondary"
+                android:layout_width="match_parent"
+                android:layout_height="46dp"
+                android:layout_marginTop="8dp"
+                android:text="LOAD FOR DATE"
+                android:textAllCaps="true"
+                app:cornerRadius="12dp" />
         </LinearLayout>
+
+        <!-- Attendance Records List Card -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            android:background="@drawable/bg_crimson_glow_card"
+            android:orientation="vertical"
+            android:padding="16dp">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="ATTENDANCE RECORDS"
+                android:textColor="@color/nska_crimson_bright"
+                android:textSize="12sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tvAttendanceEmpty"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:text="No attendance records for this date."
+                android:textColor="@color/nska_text_secondary"
+                android:textSize="13sp"
+                android:visibility="gone" />
+
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/rvAttendanceList"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:nestedScrollingEnabled="false" />
+        </LinearLayout>
+
     </LinearLayout>
-
-    <!-- Section Label for Recent Attendance Records -->
-    <TextView
-        android:id="@+id/tvAttendanceRecordsLabel"
-        android:layout_width="0dp"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="14dp"
-        android:text="RECENT ATTENDANCE LOGS"
-        android:textColor="@color/nska_crimson_bright"
-        android:textSize="11sp"
-        android:textStyle="bold"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@+id/layoutAttendanceQuickActions" />
-
-    <!-- Attendance Records RecyclerView -->
-    <androidx.recyclerview.widget.RecyclerView
-        android:id="@+id/rvAttendanceRecords"
-        android:layout_width="0dp"
-        android:layout_height="0dp"
-        android:layout_marginTop="8dp"
-        android:clipToPadding="false"
-        android:paddingBottom="16dp"
-        app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@+id/tvAttendanceRecordsLabel"
-        tools:listitem="@layout/item_attendance_record" />
-
-    <!-- Empty State -->
-    <TextView
-        android:id="@+id/tvAttendanceRecordsEmpty"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:background="@drawable/bg_crimson_glow_card"
-        android:paddingHorizontal="20dp"
-        android:paddingVertical="14dp"
-        android:text="NO ATTENDANCE RECORDS YET"
-        android:textColor="@color/nska_crimson_bright"
-        android:textSize="12sp"
-        android:textStyle="bold"
-        android:visibility="gone"
-        app:layout_constraintBottom_toBottomOf="@+id/rvAttendanceRecords"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="@+id/rvAttendanceRecords" />
-
-</androidx.constraintlayout.widget.ConstraintLayout>
+</ScrollView>
