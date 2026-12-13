@@ -1,25 +1,80 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/cardEquipmentItemRoot"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:background="@android:color/transparent"
-    android:orientation="vertical"
-    android:paddingHorizontal="12dp"
-    android:paddingVertical="10dp">
+    android:layout_marginBottom="10dp"
+    android:background="@drawable/bg_crimson_glow_card"
+    android:clickable="true"
+    android:focusable="true"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:padding="14dp">
 
-    <TextView
-        android:id="@+id/tvEquipName"
-        android:layout_width="match_parent"
+    <!-- Gear Emblem / Icon -->
+    <ImageView
+        android:id="@+id/ivEquipmentItemIcon"
+        android:layout_width="46dp"
+        android:layout_height="46dp"
+        android:background="@drawable/bg_red_pill_badge"
+        android:contentDescription="@string/app_name"
+        android:padding="6dp"
+        android:scaleType="centerCrop"
+        android:src="@drawable/app_logo" />
+
+    <!-- Equipment Name, Category & Condition -->
+    <LinearLayout
+        android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:textColor="@color/nska_text_primary"
-        android:textSize="18sp"
+        android:layout_marginStart="12dp"
+        android:layout_weight="1"
+        android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/tvEquipmentItemName"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:text="SHAOLIN STAFF / FOCUS PADS"
+            android:textColor="@color/nska_text_primary"
+            android:textSize="14sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/tvEquipmentItemCategory"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:text="CATEGORY: TRAINING GEAR"
+            android:textColor="#C8C8D2"
+            android:textSize="11sp" />
+
+        <TextView
+            android:id="@+id/tvEquipmentItemCondition"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:text="CONDITION: GOOD"
+            android:textColor="@color/nska_crimson_bright"
+            android:textSize="10sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+
+    <!-- Quantity Pill Badge -->
+    <TextView
+        android:id="@+id/tvEquipmentItemQtyBadge"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="8dp"
+        android:background="@drawable/bg_red_pill_badge"
+        android:paddingHorizontal="10dp"
+        android:paddingVertical="5dp"
+        android:text="QTY: 0"
+        android:textColor="@color/nska_crimson_bright"
+        android:textSize="10sp"
         android:textStyle="bold" />
 
-    <TextView
-        android:id="@+id/tvEquipPrice"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="2dp"
-        android:textColor="@color/nska_text_secondary"
-        android:textSize="14sp" />
 </LinearLayout>
