@@ -1,70 +1,93 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
+<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/layoutFeesDueRoot"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/nska_bg_black"
-    android:orientation="vertical"
-    android:padding="16dp">
+    android:background="@color/nska_bg_dark"
+    android:padding="14dp">
 
-    <LinearLayout
-        android:layout_width="match_parent"
+    <!-- Reusable Top Header & Stat Strip -->
+    <include
+        android:id="@+id/layoutFeesDueHeader"
+        layout="@layout/view_warrior_stat_header"
+        android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:gravity="center_vertical"
-        android:orientation="horizontal">
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent" />
 
-        <ImageButton
-            android:id="@+id/btnBack"
-            android:layout_width="40dp"
-            android:layout_height="40dp"
-            android:background="@drawable/bg_dark_input_box"
-            android:contentDescription="Back"
-            android:src="?attr/homeAsUpIndicator"
-            app:tint="@color/nska_text_primary" />
-
-        <TextView
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="12dp"
-            android:layout_weight="1"
-            android:text="Fees Due Directory"
-            android:textColor="@color/nska_text_primary"
-            android:textSize="20sp"
-            android:textStyle="bold" />
-    </LinearLayout>
-
+    <!-- Search & Reminder Action Strip -->
     <LinearLayout
-        android:layout_width="match_parent"
+        android:id="@+id/layoutFeesDueControls"
+        android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_marginTop="12dp"
-        android:background="@drawable/bg_warrior_hero_card"
-        android:orientation="vertical"
-        android:padding="14dp">
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@+id/layoutFeesDueHeader">
 
-        <TextView
+        <EditText
+            android:id="@+id/etSearchFeesDue"
+            android:layout_width="0dp"
+            android:layout_height="46dp"
+            android:layout_marginEnd="8dp"
+            android:layout_weight="1"
+            android:background="@drawable/bg_dark_input_box"
+            android:hint="Filter due students..."
+            android:inputType="text"
+            android:maxLines="1"
+            android:paddingHorizontal="12dp"
+            android:textColor="@color/nska_text_primary"
+            android:textColorHint="#8A8A98"
+            android:textSize="13sp" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnTriggerFeeReminders"
+            style="@style/Widget.NSKA.Button.Primary"
             android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="TOTAL PENDING DUES"
-            android:textColor="@color/nska_amber_warning"
+            android:layout_height="46dp"
+            android:paddingHorizontal="14dp"
+            android:text="REMINDERS"
+            android:textAllCaps="true"
             android:textSize="11sp"
-            android:textStyle="bold" />
-
-        <TextView
-            android:id="@+id/tvTotalPendingDues"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="2dp"
-            android:text="Rs 0"
-            android:textColor="@color/nska_amber_warning"
-            android:textSize="22sp"
-            android:textStyle="bold" />
+            android:textStyle="bold"
+            app:cornerRadius="10dp" />
     </LinearLayout>
 
+    <!-- Pending Dues RecyclerView -->
     <androidx.recyclerview.widget.RecyclerView
-        android:id="@+id/rvFeesDue"
-        android:layout_width="match_parent"
+        android:id="@+id/rvFeesDueList"
+        android:layout_width="0dp"
         android:layout_height="0dp"
         android:layout_marginTop="12dp"
-        android:layout_weight="1" />
+        android:clipToPadding="false"
+        android:paddingBottom="16dp"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@+id/layoutFeesDueControls"
+        tools:listitem="@layout/item_warrior_student_card" />
 
-</LinearLayout>
+    <!-- Empty Dues Message -->
+    <TextView
+        android:id="@+id/tvFeesDueEmpty"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:background="@drawable/bg_crimson_glow_card"
+        android:paddingHorizontal="20dp"
+        android:paddingVertical="14dp"
+        android:text="NO PENDING FEE DUES"
+        android:textColor="@color/nska_crimson_bright"
+        android:textSize="12sp"
+        android:textStyle="bold"
+        android:visibility="gone"
+        app:layout_constraintBottom_toBottomOf="@+id/rvFeesDueList"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="@+id/rvFeesDueList" />
+
+</androidx.constraintlayout.widget.ConstraintLayout>
