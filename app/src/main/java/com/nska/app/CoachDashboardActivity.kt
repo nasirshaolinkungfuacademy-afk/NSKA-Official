@@ -1,25 +1,42 @@
-package com.nska.app.ui
+package com.nska.app
 
 import android.content.Intent
 import android.os.Bundle
+import android.view.View
+import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
-import com.nska.app.databinding.ActivityCoachDashboardBinding
 
 class CoachDashboardActivity : AppCompatActivity() {
 
-    private lateinit var binding: ActivityCoachDashboardBinding
     private val auth by lazy { FirebaseAuth.getInstance() }
     private val firestore by lazy { FirebaseFirestore.getInstance() }
 
+    private var tvCoachName: TextView? = null
+    private var tvCoachBranchInfo: TextView? = null
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        binding = ActivityCoachDashboardBinding.inflate(layoutInflater)
-        setContentView(binding.root)
 
+        val layoutId = resources.getIdentifier("activity_coach_dashboard", "layout", packageName)
+        if (layoutId != 0) {
+            setContentView(layoutId)
+        }
+
+        bindViews()
         loadCoachProfile()
         setupActions()
+    }
+
+    private fun findViewByName(name: String): View? {
+        val id = resources.getIdentifier(name, "id", packageName)
+        return if (id != 0) findViewById(id) else null
+    }
+
+    private fun bindViews() {
+        tvCoachName = findViewByName("tvCoachName") as? TextView
+        tvCoachBranchInfo = findViewByName("tvCoachBranchInfo") as? TextView
     }
 
     private fun loadCoachProfile() {
@@ -30,34 +47,40 @@ class CoachDashboardActivity : AppCompatActivity() {
         firestore.collection("academies").document(uid)
             .get()
             .addOnSuccessListener { doc ->
+                if (isFinishing || isDestroyed) return@addOnSuccessListener
                 if (doc.exists()) {
                     val coachName = doc.getString("headCoachName").orEmpty()
                     val academyName = doc.getString("academyName").orEmpty()
-                    if (coachName.isNotBlank()) binding.tvCoachName.text = coachName
-                    if (academyName.isNotBlank()) binding.tvCoachBranchInfo.text = academyName
+                    if (coachName.isNotBlank()) tvCoachName?.text = coachName
+                    if (academyName.isNotBlank()) tvCoachBranchInfo?.text = academyName
                 }
             }
     }
 
+    private fun openActivityByName(className: String) {
+        try {
+            val clazz = Class.forName(className)
+            startActivity(Intent(this, clazz))
+        } catch (_: ClassNotFoundException) {
+            // Skip if screen is not present in this build
+        }
+    }
+
     private fun setupActions() {
-        binding.btnMarkAttendance.setOnClickListener {
-            startActivity(Intent(this, MarkAttendanceActivity::class.java))
+        findViewByName("btnMarkAttendance")?.setOnClickListener {
+            openActivityByName("com.nska.app.MarkAttendanceActivity")
         }
-
-        binding.cardCoachStudents.setOnClickListener {
-            startActivity(Intent(this, StudentDirectoryActivity::class.java))
+        findViewByName("cardCoachStudents")?.setOnClickListener {
+            openActivityByName("com.nska.app.StudentDirectoryActivity")
         }
-
-        binding.cardCoachQuests.setOnClickListener {
-            startActivity(Intent(this, DailyQuestsActivity::class.java))
+        findViewByName("cardCoachQuests")?.setOnClickListener {
+            openActivityByName("com.nska.app.DailyQuestsActivity")
         }
-
-        binding.cardCoachLeaderboard.setOnClickListener {
-            startActivity(Intent(this, LeaderboardActivity::class.java))
+        findViewByName("cardCoachLeaderboard")?.setOnClickListener {
+            openActivityByName("com.nska.app.LeaderboardActivity")
         }
-
-        binding.cardCoachNotices.setOnClickListener {
-            startActivity(Intent(this, NoticeBoardActivity::class.java))
+        findViewByName("cardCoachNotices")?.setOnClickListener {
+            openActivityByName("com.nska.app.NoticeBoardActivity")
         }
     }
 }
