@@ -1,94 +1,238 @@
-<?xml version="1.0" encoding="utf-8"?>
-<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
-    xmlns:tools="http://schemas.android.com/tools"
-    android:id="@+id/layoutFeesDueRoot"
-    android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    android:background="@color/nska_bg_dark"
-    android:padding="14dp"
-    tools:context=".ui.FeesDueActivity">
+package com.nska.app.ui
 
-    <!-- Reusable Top Header & Stat Strip -->
-    <include
-        android:id="@+id/layoutFeesDueHeader"
-        layout="@layout/view_warrior_stat_header"
-        android:layout_width="0dp"
-        android:layout_height="wrap_content"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="parent" />
+import android.content.Intent
+import android.net.Uri
+import android.os.Bundle
+import android.text.Editable
+import android.text.TextWatcher
+import android.view.LayoutInflater
+import android.view.View
+import android.view.ViewGroup
+import android.widget.Toast
+import androidx.appcompat.app.AppCompatActivity
+import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.RecyclerView
+import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.firestore.FirebaseFirestore
+import com.nska.app.DueItem
+import com.nska.app.FeeTransaction
+import com.nska.app.StudentModel
+import com.nska.app.databinding.ActivityFeesDueBinding
+import com.nska.app.databinding.ItemFeeDueBinding
+import java.text.NumberFormat
+import java.util.Locale
 
-    <!-- Search & Reminder Action Strip -->
-    <LinearLayout
-        android:id="@+id/layoutFeesDueControls"
-        android:layout_width="0dp"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="12dp"
-        android:gravity="center_vertical"
-        android:orientation="horizontal"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@+id/layoutFeesDueHeader">
+class FeesDueActivity : AppCompatActivity() {
 
-        <EditText
-            android:id="@+id/etSearchFeesDue"
-            android:layout_width="0dp"
-            android:layout_height="46dp"
-            android:layout_marginEnd="8dp"
-            android:layout_weight="1"
-            android:background="@drawable/bg_dark_input_box"
-            android:hint="Filter due students..."
-            android:inputType="text"
-            android:maxLines="1"
-            android:paddingHorizontal="12dp"
-            android:textColor="@color/nska_text_primary"
-            android:textColorHint="@color/nska_text_muted"
-            android:textSize="13sp" />
+    private lateinit var binding: ActivityFeesDueBinding
+    private val auth by lazy { FirebaseAuth.getInstance() }
+    private val firestore by lazy { FirebaseFirestore.getInstance() }
 
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnTriggerFeeReminders"
-            style="@style/Widget.NSKA.Button.Primary"
-            android:layout_width="wrap_content"
-            android:layout_height="46dp"
-            android:paddingHorizontal="14dp"
-            android:text="REMINDERS"
-            android:textAllCaps="true"
-            android:textSize="11sp"
-            android:textStyle="bold"
-            app:cornerRadius="10dp" />
-    </LinearLayout>
+    private val allDueItems = mutableListOf<DueItem>()
+    private val visibleDueItems = mutableListOf<DueItem>()
+    private lateinit var adapter: FeesDueAdapter
 
-    <!-- Pending Dues RecyclerView -->
-    <androidx.recyclerview.widget.RecyclerView
-        android:id="@+id/rvFeesDueList"
-        android:layout_width="0dp"
-        android:layout_height="0dp"
-        android:layout_marginTop="12dp"
-        android:clipToPadding="false"
-        android:paddingBottom="16dp"
-        app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@+id/layoutFeesDueControls"
-        tools:listitem="@layout/item_warrior_student_card" />
+    private fun academyDocRef() = firestore.collection("academies")
+        .document(auth.currentUser?.uid ?: "default_academy")
 
-    <!-- Empty Dues Message -->
-    <TextView
-        android:id="@+id/tvFeesDueEmpty"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:background="@drawable/bg_crimson_glow_card"
-        android:paddingHorizontal="20dp"
-        android:paddingVertical="14dp"
-        android:text="NO PENDING FEE DUES"
-        android:textColor="@color/nska_crimson_bright"
-        android:textSize="12sp"
-        android:textStyle="bold"
-        android:visibility="gone"
-        app:layout_constraintBottom_toBottomOf="@+id/rvFeesDueList"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="@+id/rvFeesDueList" />
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        binding = ActivityFeesDueBinding.inflate(layoutInflater)
+        setContentView(binding.root)
 
-</androidx.constraintlayout.widget.ConstraintLayout>
+        val backId = resources.getIdentifier("btnBack", "id", packageName)
+        if (backId != 0) {
+            binding.layoutFeesDueHeader.root.findViewById<View?>(backId)?.setOnClickListener { finish() }
+        }
+
+        adapter = FeesDueAdapter(
+            items = visibleDueItems,
+            onRemindClick = { item -> sendWhatsappReminder(item) },
+            onCollectClick = { item -> markDueCollected(item) }
+        )
+        binding.rvFeesDueList.layoutManager = LinearLayoutManager(this)
+        binding.rvFeesDueList.adapter = adapter
+
+        binding.etSearchFeesDue.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+                filterDueItems()
+            }
+            override fun afterTextChanged(s: Editable?) = Unit
+        })
+
+        binding.btnTriggerFeeReminders.setOnClickListener {
+            sendBulkReminderSummary()
+        }
+
+        loadDues()
+    }
+
+    private fun updateTotalDueHeader(totalDue: Double) {
+        val totalId = resources.getIdentifier("tvTotalPendingDues", "id", packageName)
+        if (totalId != 0) {
+            val tv = binding.layoutFeesDueHeader.root.findViewById<android.widget.TextView?>(totalId)
+            tv?.text = formatRs(totalDue)
+        }
+    }
+
+    private fun loadDues() {
+        academyDocRef().collection("students").get()
+            .addOnSuccessListener { studentSnap ->
+                if (isFinishing || isDestroyed) return@addOnSuccessListener
+                val students = studentSnap.documents.mapNotNull { doc ->
+                    doc.toObject(StudentModel::class.java)?.copy(id = doc.id)
+                }
+
+                academyDocRef().collection("fee_transactions").get()
+                    .addOnSuccessListener { txSnap ->
+                        if (isFinishing || isDestroyed) return@addOnSuccessListener
+                        val transactions = txSnap.documents.mapNotNull { doc ->
+                            doc.toObject(FeeTransaction::class.java)?.copy(id = doc.id)
+                        }
+
+                        allDueItems.clear()
+                        var totalDue = 0.0
+
+                        for (student in students) {
+                            val studentTx = transactions.filter {
+                                it.studentId == student.id ||
+                                    (student.studentCode.isNotBlank() && it.studentCode == student.studentCode)
+                            }
+                            val dueAmount = studentTx.sumOf { it.dueAmountPkr }
+
+                            if (dueAmount > 0.0) {
+                                val months = studentTx
+                                    .filter { it.dueAmountPkr > 0.0 && it.feeMonth.isNotBlank() }
+                                    .map { it.feeMonth }
+                                    .distinct()
+                                    .joinToString(", ")
+                                    .ifBlank { "Pending" }
+
+                                allDueItems.add(DueItem(student, dueAmount, months))
+                                totalDue += dueAmount
+                            }
+                        }
+
+                        updateTotalDueHeader(totalDue)
+                        filterDueItems()
+                    }
+                    .addOnFailureListener {
+                        Toast.makeText(this, "Failed to load fee transactions", Toast.LENGTH_SHORT).show()
+                    }
+            }
+            .addOnFailureListener {
+                Toast.makeText(this, "Failed to load students", Toast.LENGTH_SHORT).show()
+            }
+    }
+
+    private fun filterDueItems() {
+        val q = binding.etSearchFeesDue.text?.toString()?.trim()?.lowercase(Locale.getDefault()).orEmpty()
+        visibleDueItems.clear()
+        for (item in allDueItems) {
+            if (q.isEmpty() ||
+                item.student.fullName.lowercase(Locale.getDefault()).contains(q) ||
+                item.student.studentCode.lowercase(Locale.getDefault()).contains(q) ||
+                item.dueMonthsLabel.lowercase(Locale.getDefault()).contains(q)
+            ) {
+                visibleDueItems.add(item)
+            }
+        }
+        binding.tvFeesDueEmpty.visibility = if (visibleDueItems.isEmpty()) View.VISIBLE else View.GONE
+        adapter.notifyDataSetChanged()
+    }
+
+    private fun sendBulkReminderSummary() {
+        if (visibleDueItems.isEmpty()) {
+            Toast.makeText(this, "No pending dues to remind", Toast.LENGTH_SHORT).show()
+            return
+        }
+        val sb = StringBuilder("NSKA Fee Due Reminders:\n\n")
+        for (item in visibleDueItems) {
+            sb.append("• ${item.student.fullName} (${item.student.studentCode}): ${formatRs(item.dueAmountPkr)} [${item.dueMonthsLabel}]\n")
+        }
+        val intent = Intent(Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(Intent.EXTRA_TEXT, sb.toString().trim())
+        }
+        startActivity(Intent.createChooser(intent, "Share Fee Reminders"))
+    }
+
+    private fun sendWhatsappReminder(item: DueItem) {
+        val rawPhone = item.student.phone.replace(Regex("[^0-9]"), "")
+        if (rawPhone.isBlank()) {
+            Toast.makeText(this, "Student phone number not found", Toast.LENGTH_SHORT).show()
+            return
+        }
+        val normalizedPhone = when {
+            rawPhone.startsWith("92") -> rawPhone
+            rawPhone.startsWith("0") -> "92${rawPhone.drop(1)}"
+            else -> "92$rawPhone"
+        }
+        val message = "Assalam-o-Alaikum, fee reminder for ${item.student.fullName} (${item.student.studentCode}) - Pending Due: ${formatRs(item.dueAmountPkr)} (${item.dueMonthsLabel})."
+        val intent = Intent(Intent.ACTION_VIEW).apply {
+            data = Uri.parse("https://wa.me/$normalizedPhone?text=${Uri.encode(message)}")
+        }
+        startActivity(intent)
+    }
+
+    private fun markDueCollected(item: DueItem) {
+        academyDocRef().collection("fee_transactions")
+            .whereEqualTo("studentId", item.student.id)
+            .get()
+            .addOnSuccessListener { snap ->
+                if (isFinishing || isDestroyed) return@addOnSuccessListener
+                for (doc in snap.documents) {
+                    val currentDue = doc.getDouble("dueAmountPkr") ?: 0.0
+                    if (currentDue > 0.0) {
+                        val currentPaid = doc.getDouble("amountPkr") ?: 0.0
+                        doc.reference.update(
+                            mapOf<String, Any>(
+                                "amountPkr" to (currentPaid + currentDue),
+                                "dueAmountPkr" to 0.0
+                            )
+                        )
+                    }
+                }
+                Toast.makeText(this, "Due marked as collected", Toast.LENGTH_SHORT).show()
+                loadDues()
+            }
+            .addOnFailureListener { e ->
+                Toast.makeText(this, "Update failed: ${e.message}", Toast.LENGTH_SHORT).show()
+            }
+    }
+
+    private fun formatRs(amount: Double): String {
+        val f = NumberFormat.getNumberInstance(Locale.US).format(amount.toLong())
+        return "Rs $f"
+    }
+
+    private class FeesDueAdapter(
+        private val items: List<DueItem>,
+        private val onRemindClick: (DueItem) -> Unit,
+        private val onCollectClick: (DueItem) -> Unit
+    ) : RecyclerView.Adapter<FeesDueAdapter.VH>() {
+
+        class VH(val binding: ItemFeeDueBinding) : RecyclerView.ViewHolder(binding.root)
+
+        override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): VH {
+            val b = ItemFeeDueBinding.inflate(LayoutInflater.from(parent.context), parent, false)
+            return VH(b)
+        }
+
+        override fun onBindViewHolder(holder: VH, position: Int) {
+            val item = items[position]
+            val b = holder.binding
+            b.tvDueStudentName.text = item.student.fullName
+            val formatted = NumberFormat.getNumberInstance(Locale.US).format(item.dueAmountPkr.toLong())
+            b.tvDueAmountPkr.text = "Rs $formatted"
+            b.tvDueIdAndPhone.text = "${item.student.studentCode} • ${item.student.phone.ifBlank { "No Phone" }}"
+            b.tvDueMonths.text = "Months: ${item.dueMonthsLabel}"
+            b.btnRemindWhatsapp.setOnClickListener { onRemindClick(item) }
+            b.btnCollectDueNow.setOnClickListener { onCollectClick(item) }
+        }
+
+        override fun getItemCount(): Int = items.size
+    }
+}
+        
