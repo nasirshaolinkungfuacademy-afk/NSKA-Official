@@ -1,56 +1,68 @@
 <?xml version="1.0" encoding="utf-8"?>
-<com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/cardFeeItemRoot"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:layout_marginBottom="10dp"
-    app:cardBackgroundColor="@color/nska_surface_elevated"
-    app:cardCornerRadius="14dp"
-    app:cardElevation="3dp"
-    app:strokeColor="@color/nska_border_subtle"
-    app:strokeWidth="1dp">
+    android:background="@drawable/bg_crimson_glow_card"
+    android:clickable="true"
+    android:focusable="true"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:padding="14dp">
 
+    <!-- Warrior / Fee Details -->
     <LinearLayout
-        android:layout_width="match_parent"
+        android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:padding="14dp">
+        android:layout_weight="1"
+        android:orientation="vertical">
 
         <TextView
-            android:id="@+id/tvFeeStatus"
+            android:id="@+id/tvFeeItemStudentName"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:background="@color/nska_crimson_soft"
-            android:paddingHorizontal="10dp"
-            android:paddingVertical="3dp"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:text="WARRIOR NAME"
+            android:textColor="@color/nska_text_primary"
+            android:textSize="15sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/tvFeeItemMonthAndId"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:text="ID: NSKA-101 • DECEMBER FEE"
+            android:textColor="#C8C8D2"
+            android:textSize="11sp" />
+
+        <TextView
+            android:id="@+id/tvFeeItemStatus"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:text="STATUS: PENDING"
             android:textColor="@color/nska_crimson_bright"
-            android:textSize="11sp"
+            android:textSize="10sp"
             android:textStyle="bold" />
-
-        <TextView
-            android:id="@+id/tvFeeStudentName"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
-            android:textColor="@color/nska_text_primary"
-            android:textSize="16sp"
-            android:textStyle="bold" />
-
-        <TextView
-            android:id="@+id/tvFeeAmounts"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:textColor="@color/nska_text_primary"
-            android:textSize="13sp" />
-
-        <TextView
-            android:id="@+id/tvFeeMeta"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:textColor="@color/nska_text_secondary"
-            android:textSize="13sp" />
-
     </LinearLayout>
-</com.google.android.material.card.MaterialCardView>
+
+    <!-- PKR Amount Pill Badge -->
+    <TextView
+        android:id="@+id/tvFeeItemAmountBadge"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="8dp"
+        android:background="@drawable/bg_red_pill_badge"
+        android:paddingHorizontal="10dp"
+        android:paddingVertical="6dp"
+        android:text="PKR 0"
+        android:textColor="@color/nska_crimson_bright"
+        android:textSize="11sp"
+        android:textStyle="bold" />
+
+</LinearLayout>
