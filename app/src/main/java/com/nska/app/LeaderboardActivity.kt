@@ -1,4 +1,4 @@
-package com.nska.app.ui
+package com.nska.app
 
 import android.content.Intent
 import android.os.Bundle
@@ -11,7 +11,6 @@ import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import com.nska.app.databinding.ActivityLeaderboardBinding
 import com.nska.app.databinding.ItemLeaderboardRowBinding
-import com.nska.app.model.StudentModel
 
 class LeaderboardActivity : AppCompatActivity() {
 
@@ -46,6 +45,7 @@ class LeaderboardActivity : AppCompatActivity() {
     private fun loadStandings() {
         academyDocRef().collection("students").get()
             .addOnSuccessListener { snap ->
+                if (isFinishing || isDestroyed) return@addOnSuccessListener
                 val list = mutableListOf<StudentModel>()
                 for (doc in snap.documents) {
                     val s = doc.toObject(StudentModel::class.java)?.copy(id = doc.id)
