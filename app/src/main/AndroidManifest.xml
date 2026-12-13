@@ -22,15 +22,36 @@
         android:theme="@style/Theme.NSKA"
         tools:targetApi="31">
 
-        <!-- Launcher Entry: Role Selection -->
+        <!-- Launcher Entry -->
         <activity
-            android:name=".ui.RoleSelectionActivity"
+            android:name=".RoleSelectionActivity"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- Core Activities in com.nska.app -->
+        <activity
+            android:name=".LoginActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".AcademyDashboardActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".StudentsListActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".NoticeBoardActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".TournamentCampActivity"
+            android:exported="false" />
 
         <!-- Portal Login, Account & Academy/Branch Registration -->
         <activity
@@ -46,10 +67,6 @@
             android:exported="false" />
 
         <!-- Role Dashboards -->
-        <activity
-            android:name=".ui.AcademyDashboardActivity"
-            android:exported="false" />
-
         <activity
             android:name=".ui.CoachDashboardActivity"
             android:exported="false" />
@@ -92,11 +109,7 @@
             android:name=".ui.EquipmentDetailsActivity"
             android:exported="false" />
 
-        <!-- Notice Board, Quests, Leaderboard, Belt Exam, Complaints & Events -->
-        <activity
-            android:name=".ui.NoticeBoardActivity"
-            android:exported="false" />
-
+        <!-- Quests, Leaderboard, Belt Exam & Complaints -->
         <activity
             android:name=".ui.DailyQuestsActivity"
             android:exported="false" />
@@ -111,10 +124,6 @@
 
         <activity
             android:name=".ui.CoachComplaintsActivity"
-            android:exported="false" />
-
-        <activity
-            android:name=".ui.TournamentCampActivity"
             android:exported="false" />
 
         <!-- Academy Profile, Settings & Help Support -->
