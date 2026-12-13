@@ -1,125 +1,80 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res/android"
-    android:id="@+id/cardStudentItemRoot"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/cardStudentCardRoot"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:layout_marginBottom="10dp"
     android:background="@drawable/bg_crimson_glow_card"
     android:clickable="true"
     android:focusable="true"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
     android:padding="14dp">
 
-    <!-- Student Avatar / Logo -->
+    <!-- Warrior Emblem / Photo -->
     <ImageView
-        android:id="@+id/ivItemStudentAvatar"
+        android:id="@+id/ivStudentCardPhoto"
         android:layout_width="52dp"
         android:layout_height="52dp"
-        android:background="@drawable/bg_warrior_stat_pill"
-        android:contentDescription="Student Avatar"
+        android:background="@drawable/bg_red_pill_badge"
+        android:contentDescription="@string/app_name"
         android:padding="4dp"
         android:scaleType="centerCrop"
-        android:src="@drawable/app_logo"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="parent" />
+        android:src="@drawable/app_logo" />
 
-    <!-- Name, ID & Program/Rank -->
+    <!-- Name, Program & Warrior ID -->
     <LinearLayout
-        android:id="@+id/layoutItemStudentInfo"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_marginStart="12dp"
-        android:layout_marginEnd="8dp"
-        android:orientation="vertical"
-        app:layout_constraintEnd_toStartOf="@+id/tvItemFeeBadge"
-        app:layout_constraintStart_toEndOf="@+id/ivItemStudentAvatar"
-        app:layout_constraintTop_toTopOf="@+id/ivItemStudentAvatar">
+        android:layout_weight="1"
+        android:orientation="vertical">
 
         <TextView
-            android:id="@+id/tvItemStudentName"
+            android:id="@+id/tvStudentCardName"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:ellipsize="end"
             android:maxLines="1"
-            android:text="STUDENT NAME"
+            android:text="WARRIOR NAME"
             android:textColor="@color/nska_text_primary"
             android:textSize="15sp"
             android:textStyle="bold" />
 
         <TextView
-            android:id="@+id/tvItemStudentId"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="2dp"
-            android:text="ID: NSKA-001 • Level 1"
-            android:textColor="@color/nska_crimson_bright"
-            android:textSize="11sp"
-            android:textStyle="bold" />
-
-        <TextView
-            android:id="@+id/tvItemStudentProgram"
+            android:id="@+id/tvStudentCardProgram"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="2dp"
             android:ellipsize="end"
             android:maxLines="1"
-            android:text="Kung Fu • +92 300 0000000"
+            android:text="SHAOLIN KUNG FU • SANDA"
             android:textColor="#C8C8D2"
             android:textSize="11sp" />
-    </LinearLayout>
-
-    <!-- Right Status / Fee Pill -->
-    <TextView
-        android:id="@+id/tvItemFeeBadge"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:background="@drawable/bg_red_pill_badge"
-        android:paddingHorizontal="10dp"
-        android:paddingVertical="5dp"
-        android:text="PAID"
-        android:textColor="@color/nska_text_primary"
-        android:textSize="10sp"
-        android:textStyle="bold"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintTop_toTopOf="@+id/ivItemStudentAvatar" />
-
-    <!-- Bottom Quick Info Row -->
-    <LinearLayout
-        android:id="@+id/layoutItemBottomMeta"
-        android:layout_width="0dp"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="10dp"
-        android:gravity="center_vertical"
-        android:orientation="horizontal"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@+id/ivItemStudentAvatar">
 
         <TextView
-            android:id="@+id/tvItemAttendanceSummary"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:background="@drawable/bg_warrior_stat_pill"
-            android:paddingHorizontal="10dp"
-            android:paddingVertical="6dp"
-            android:text="ATTENDANCE: 0 CLASSES"
-            android:textColor="#D4D4DC"
-            android:textSize="10sp"
-            android:textStyle="bold" />
-
-        <TextView
-            android:id="@+id/tvItemRemainingFee"
+            android:id="@+id/tvStudentCardId"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginStart="8dp"
-            android:background="@drawable/bg_warrior_stat_pill"
-            android:paddingHorizontal="10dp"
-            android:paddingVertical="6dp"
-            android:text="DUE: PKR 0"
+            android:layout_marginTop="3dp"
+            android:text="ID: NSKA-101  |  BELT: WHITE"
             android:textColor="@color/nska_crimson_bright"
             android:textSize="10sp"
             android:textStyle="bold" />
     </LinearLayout>
 
-</androidx.constraintlayout.widget.ConstraintLayout>
+    <!-- Status Pill Badge -->
+    <TextView
+        android:id="@+id/tvStudentCardStatusBadge"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="8dp"
+        android:background="@drawable/bg_red_pill_badge"
+        android:paddingHorizontal="10dp"
+        android:paddingVertical="5dp"
+        android:text="ACTIVE"
+        android:textColor="@color/nska_crimson_bright"
+        android:textSize="10sp"
+        android:textStyle="bold" />
+
+</LinearLayout>
