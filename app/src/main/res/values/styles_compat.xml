@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Widget.NSKA.Button.Primary" parent="Widget.MaterialComponents.Button">
+        <item name="backgroundTint">@color/nska_red_primary</item>
+        <item name="android:textColor">@color/nska_text_primary</item>
+        <item name="cornerRadius">10dp</item>
+    </style>
+
+    <style name="Widget.NSKA.Button.Secondary" parent="Widget.MaterialComponents.Button.OutlinedButton">
+        <item name="strokeColor">@color/nska_red_primary</item>
+        <item name="android:textColor">@color/nska_text_primary</item>
+        <item name="cornerRadius">10dp</item>
+    </style>
+</resources>
