@@ -1,46 +1,63 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/dialogPrivacyPolicyRoot"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:background="@color/nska_card_dark"
+    android:background="@drawable/bg_crimson_glow_card"
     android:orientation="vertical"
-    android:padding="20dp">
+    android:padding="18dp">
 
+    <!-- Top Badge & Title -->
     <TextView
+        android:id="@+id/tvPrivacyDialogBadge"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="Privacy Policy"
-        android:textColor="@color/nska_text_primary"
-        android:textSize="20sp"
+        android:background="@drawable/bg_red_pill_badge"
+        android:paddingHorizontal="10dp"
+        android:paddingVertical="3dp"
+        android:text="PRIVACY &amp; DATA POLICY"
+        android:textColor="@color/nska_crimson_bright"
+        android:textSize="10sp"
         android:textStyle="bold" />
 
     <TextView
+        android:id="@+id/tvPrivacyDialogTitle"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="12dp"
-        android:lineSpacingExtra="3dp"
-        android:text="NSKA — Universal Warrior respects your privacy. We collect basic information such as academy/coach/student names, contact details, attendance records, belt exam logs, equipment records, and fee history solely for academy administration."
-        android:textColor="@color/nska_text_secondary"
-        android:textSize="13sp" />
+        android:layout_marginTop="8dp"
+        android:text="NSKA PRIVACY POLICY"
+        android:textColor="@color/nska_text_primary"
+        android:textSize="17sp"
+        android:textStyle="bold" />
 
-    <TextView
+    <!-- Scrollable Policy Text -->
+    <ScrollView
+        android:id="@+id/svPrivacyDialogScroll"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="12dp"
-        android:lineSpacingExtra="4dp"
-        android:text="• Data Security: All information is securely synced with Firebase Cloud Firestore and local storage.\n• No Third-Party Selling: We do not sell or share user data with external advertising agencies.\n• Account Deletion: You can request account and data deletion directly from Academy Settings."
-        android:textColor="@color/nska_text_secondary"
-        android:textSize="13sp" />
+        android:layout_height="260dp"
+        android:layout_marginTop="10dp"
+        android:background="@drawable/bg_warrior_hero_panel"
+        android:padding="12dp">
 
+        <TextView
+            android:id="@+id/tvPrivacyDialogBody"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:lineSpacingExtra="4dp"
+            android:text="Nasir Shaolin Kung Fu Academy (NSKA) uses student profiles, attendance logs, equipment records, and fee records strictly for academy administration and training management.\n\nData is stored securely on the device and/or authorized Firebase services without unauthorized third-party sharing."
+            android:textColor="#D0D0D8"
+            android:textSize="12sp" />
+    </ScrollView>
+
+    <!-- Action Button -->
     <com.google.android.material.button.MaterialButton
-        android:id="@+id/btnClosePrivacy"
-        style="@style/Widget.MaterialComponents.Button.TextButton"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_gravity="end"
+        android:id="@+id/btnClosePrivacyDialog"
+        android:layout_width="match_parent"
+        android:layout_height="46dp"
         android:layout_marginTop="14dp"
-        android:text="CLOSE"
-        android:textColor="@color/nska_red_bright"
+        android:backgroundTint="@color/nska_crimson_bright"
+        android:text="UNDERSTOOD"
+        android:textColor="@color/nska_text_primary"
         android:textStyle="bold" />
 
 </LinearLayout>
