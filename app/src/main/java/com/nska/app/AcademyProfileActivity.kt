@@ -16,6 +16,7 @@ import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.SetOptions
+import com.nska.app.R
 import java.io.ByteArrayOutputStream
 
 class AcademyProfileActivity : AppCompatActivity() {
