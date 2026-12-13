@@ -1,7 +1,10 @@
-package com.nska.app.ui
+package com.nska.app
 
 import android.content.Intent
 import android.os.Bundle
+import android.view.View
+import android.widget.TextView
+import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import com.google.firebase.firestore.FirebaseFirestore
 import com.nska.app.databinding.ActivityStudentDashboardBinding
@@ -25,12 +28,19 @@ class StudentDashboardActivity : AppCompatActivity() {
         studentCode = intent.getStringExtra("EXTRA_STUDENT_CODE").orEmpty()
         val passedName = intent.getStringExtra("EXTRA_STUDENT_NAME").orEmpty()
         if (passedName.isNotBlank()) {
-            binding.tvStudentName.text = passedName
+            findTextView("tvStudentName")?.text = passedName
         }
 
         loadStudentProfile()
         setupActions()
     }
+
+    private fun findView(idName: String): View? {
+        val id = resources.getIdentifier(idName, "id", packageName)
+        return if (id != 0) binding.root.findViewById(id) else null
+    }
+
+    private fun findTextView(idName: String): TextView? = findView(idName) as? TextView
 
     private fun loadStudentProfile() {
         if (studentCode.isEmpty() && studentId.isEmpty()) return
@@ -42,6 +52,7 @@ class StudentDashboardActivity : AppCompatActivity() {
         }
 
         query.get().addOnSuccessListener { snap ->
+            if (isFinishing || isDestroyed) return@addOnSuccessListener
             val doc = snap.documents.firstOrNull() ?: return@addOnSuccessListener
             val name = doc.getString("fullName").orEmpty()
             val code = doc.getString("studentCode").orEmpty()
@@ -50,36 +61,50 @@ class StudentDashboardActivity : AppCompatActivity() {
             val rank = doc.getString("beltRank").orEmpty()
             val fee = doc.getDouble("monthlyFeePkr") ?: 0.0
 
-            if (name.isNotBlank()) binding.tvStudentName.text = name
-            if (rank.isNotBlank()) binding.tvStudentBeltBadge.text = rank
-            binding.tvStudentMeta.text = listOf(code, branch, program)
+            if (name.isNotBlank()) findTextView("tvStudentName")?.text = name
+            if (rank.isNotBlank()) findTextView("tvStudentBeltBadge")?.text = rank
+            findTextView("tvStudentMeta")?.text = listOf(code, branch, program)
                 .filter { it.isNotBlank() }
                 .joinToString(" • ")
 
             val formattedFee = NumberFormat.getNumberInstance(Locale.US).format(fee.toLong())
-            binding.tvStudentFeeStatus.text = "Rs $formattedFee/mo"
+            findTextView("tvStudentFeeStatus")?.text = "Rs $formattedFee/mo"
         }
     }
 
     private fun setupActions() {
-        binding.cardStudentQuests.setOnClickListener {
-            startActivity(Intent(this, DailyQuestsActivity::class.java))
+        findView("cardStudentQuests")?.setOnClickListener {
+            openScreen("DailyQuestsActivity")
         }
 
-        binding.cardStudentLeaderboard.setOnClickListener {
+        findView("cardStudentLeaderboard")?.setOnClickListener {
             startActivity(Intent(this, LeaderboardActivity::class.java))
         }
 
-        binding.cardStudentAttendanceHistory.setOnClickListener {
-            startActivity(
-                Intent(this, AttendanceHistoryActivity::class.java).apply {
-                    putExtra("EXTRA_STUDENT_ID", studentId)
-                }
-            )
+        findView("cardStudentAttendanceHistory")?.setOnClickListener {
+            openScreen("AttendanceHistoryActivity", mapOf("EXTRA_STUDENT_ID" to studentId))
         }
 
-        binding.cardStudentEventsNotices.setOnClickListener {
-            startActivity(Intent(this, TournamentCampActivity::class.java))
+        findView("cardStudentEventsNotices")?.setOnClickListener {
+            openScreen("TournamentCampActivity")
         }
+    }
+
+    private fun openScreen(simpleClassName: String, extras: Map<String, String> = emptyMap()) {
+        val candidates = listOf(
+            "com.nska.app.$simpleClassName",
+            "com.nska.app.ui.$simpleClassName"
+        )
+        for (className in candidates) {
+            try {
+                val clazz = Class.forName(className)
+                val intent = Intent(this, clazz)
+                extras.forEach { (k, v) -> intent.putExtra(k, v) }
+                startActivity(intent)
+                return
+            } catch (_: ClassNotFoundException) {
+            }
+        }
+        Toast.makeText(this, "$simpleClassName not available", Toast.LENGTH_SHORT).show()
     }
 }
