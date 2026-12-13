@@ -4,30 +4,46 @@ import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import android.util.Patterns
+import android.view.View
+import android.widget.Button
+import android.widget.EditText
+import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.UserProfileChangeRequest
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
-import com.nska.app.databinding.ActivityCreateAccountBinding
 
 class CreateAccountActivity : AppCompatActivity() {
 
-    private lateinit var binding: ActivityCreateAccountBinding
     private var auth: FirebaseAuth? = null
     private var db: FirebaseFirestore? = null
+
+    private var btnCreate: Button? = null
+    private var tvLogin: TextView? = null
+    private var etName: EditText? = null
+    private var etAcademyName: EditText? = null
+    private var etEmail: EditText? = null
+    private var etPassword: EditText? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         try {
-            binding = ActivityCreateAccountBinding.inflate(layoutInflater)
-            setContentView(binding.root)
+            val layoutId = resources.getIdentifier("activity_create_account", "layout", packageName)
+            if (layoutId == 0) {
+                Toast.makeText(this, "Layout not found", Toast.LENGTH_LONG).show()
+                finish()
+                return
+            }
+            setContentView(layoutId)
         } catch (e: Exception) {
             Toast.makeText(this, "Layout error: ${e.localizedMessage}", Toast.LENGTH_LONG).show()
             finish()
             return
         }
+
+        bindViews()
 
         try {
             auth = FirebaseAuth.getInstance()
@@ -36,7 +52,7 @@ class CreateAccountActivity : AppCompatActivity() {
             Toast.makeText(this, "Firebase init error: ${e.localizedMessage}", Toast.LENGTH_LONG).show()
         }
 
-        binding.btnCreate.setOnClickListener {
+        btnCreate?.setOnClickListener {
             try {
                 handleCreateAccount()
             } catch (e: Exception) {
@@ -45,7 +61,7 @@ class CreateAccountActivity : AppCompatActivity() {
             }
         }
 
-        binding.tvLogin.setOnClickListener {
+        tvLogin?.setOnClickListener {
             try {
                 startActivity(Intent(this, LoginActivity::class.java))
                 finish()
@@ -55,44 +71,58 @@ class CreateAccountActivity : AppCompatActivity() {
         }
     }
 
-    private fun handleCreateAccount() {
-        val name = binding.etName.text?.toString()?.trim().orEmpty()
-        val academyName = binding.etAcademyName.text?.toString()?.trim().orEmpty()
-        val email = binding.etEmail.text?.toString()?.trim().orEmpty()
-        val password = binding.etPassword.text?.toString()?.trim().orEmpty()
+    private fun findViewByName(name: String): View? {
+        val id = resources.getIdentifier(name, "id", packageName)
+        return if (id != 0) findViewById(id) else null
+    }
 
-        binding.etName.error = null
-        binding.etAcademyName.error = null
-        binding.etEmail.error = null
-        binding.etPassword.error = null
+    private fun bindViews() {
+        btnCreate = findViewByName("btnCreate") as? Button
+        tvLogin = findViewByName("tvLogin") as? TextView
+        etName = findViewByName("etName") as? EditText
+        etAcademyName = findViewByName("etAcademyName") as? EditText
+        etEmail = findViewByName("etEmail") as? EditText
+        etPassword = findViewByName("etPassword") as? EditText
+    }
+
+    private fun handleCreateAccount() {
+        val name = etName?.text?.toString()?.trim().orEmpty()
+        val academyName = etAcademyName?.text?.toString()?.trim().orEmpty()
+        val email = etEmail?.text?.toString()?.trim().orEmpty()
+        val password = etPassword?.text?.toString()?.trim().orEmpty()
+
+        etName?.error = null
+        etAcademyName?.error = null
+        etEmail?.error = null
+        etPassword?.error = null
 
         if (name.isEmpty()) {
-            binding.etName.error = "Please enter your name"
-            binding.etName.requestFocus()
+            etName?.error = "Please enter your name"
+            etName?.requestFocus()
             return
         }
 
         if (academyName.isEmpty()) {
-            binding.etAcademyName.error = "Please enter your academy name"
-            binding.etAcademyName.requestFocus()
+            etAcademyName?.error = "Please enter your academy name"
+            etAcademyName?.requestFocus()
             return
         }
 
         if (email.isEmpty()) {
-            binding.etEmail.error = "Please enter your email"
-            binding.etEmail.requestFocus()
+            etEmail?.error = "Please enter your email"
+            etEmail?.requestFocus()
             return
         }
 
         if (!Patterns.EMAIL_ADDRESS.matcher(email).matches()) {
-            binding.etEmail.error = "Please enter a valid email address"
-            binding.etEmail.requestFocus()
+            etEmail?.error = "Please enter a valid email address"
+            etEmail?.requestFocus()
             return
         }
 
         if (password.length < 6) {
-            binding.etPassword.error = "Password must be at least 6 characters"
-            binding.etPassword.requestFocus()
+            etPassword?.error = "Password must be at least 6 characters"
+            etPassword?.requestFocus()
             return
         }
 
@@ -216,8 +246,8 @@ class CreateAccountActivity : AppCompatActivity() {
     }
 
     private fun setLoading(isLoading: Boolean) {
-        binding.btnCreate.isEnabled = !isLoading
-        binding.tvLogin.isEnabled = !isLoading
-        binding.btnCreate.text = if (isLoading) "CREATING ACCOUNT..." else "CREATE ACCOUNT"
+        btnCreate?.isEnabled = !isLoading
+        tvLogin?.isEnabled = !isLoading
+        btnCreate?.text = if (isLoading) "CREATING ACCOUNT..." else "CREATE ACCOUNT"
     }
 }
