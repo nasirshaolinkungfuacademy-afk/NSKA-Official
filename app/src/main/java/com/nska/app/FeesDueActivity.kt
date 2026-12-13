@@ -3,8 +3,12 @@ package com.nska.app
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
+import android.text.Editable
+import android.text.TextWatcher
 import android.view.LayoutInflater
+import android.view.View
 import android.view.ViewGroup
+import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.recyclerview.widget.LinearLayoutManager
@@ -28,7 +32,8 @@ class FeesDueActivity : AppCompatActivity() {
     private val auth by lazy { FirebaseAuth.getInstance() }
     private val firestore by lazy { FirebaseFirestore.getInstance() }
 
-    private val dueItems = mutableListOf<DueItem>()
+    private val allDueItems = mutableListOf<DueItem>()
+    private val visibleDueItems = mutableListOf<DueItem>()
     private lateinit var adapter: FeesDueAdapter
 
     private fun academyDocRef() = firestore.collection("academies")
@@ -39,17 +44,40 @@ class FeesDueActivity : AppCompatActivity() {
         binding = ActivityFeesDueBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
-        binding.btnBack.setOnClickListener { finish() }
+        val backId = resources.getIdentifier("btnBack", "id", packageName)
+        if (backId != 0) {
+            binding.layoutFeesDueHeader.root.findViewById<View?>(backId)?.setOnClickListener { finish() }
+        }
 
         adapter = FeesDueAdapter(
-            items = dueItems,
+            items = visibleDueItems,
             onRemindClick = { item -> sendWhatsappReminder(item) },
             onCollectClick = { item -> markDueCollected(item) }
         )
-        binding.rvFeesDue.layoutManager = LinearLayoutManager(this)
-        binding.rvFeesDue.adapter = adapter
+        binding.rvFeesDueList.layoutManager = LinearLayoutManager(this)
+        binding.rvFeesDueList.adapter = adapter
+
+        binding.etSearchFeesDue.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+                filterDueItems()
+            }
+            override fun afterTextChanged(s: Editable?) = Unit
+        })
+
+        binding.btnTriggerFeeReminders.setOnClickListener {
+            sendBulkReminderSummary()
+        }
 
         loadDues()
+    }
+
+    private fun updateTotalDueHeader(totalDue: Double) {
+        val totalId = resources.getIdentifier("tvTotalPendingDues", "id", packageName)
+        if (totalId != 0) {
+            val tv = binding.layoutFeesDueHeader.root.findViewById<TextView?>(totalId)
+            tv?.text = formatRs(totalDue)
+        }
     }
 
     private fun loadDues() {
@@ -67,7 +95,7 @@ class FeesDueActivity : AppCompatActivity() {
                             doc.toObject(FeeTransaction::class.java)?.copy(id = doc.id)
                         }
 
-                        dueItems.clear()
+                        allDueItems.clear()
                         var totalDue = 0.0
 
                         for (student in students) {
@@ -75,8 +103,7 @@ class FeesDueActivity : AppCompatActivity() {
                                 it.studentId == student.id ||
                                     (student.studentCode.isNotBlank() && it.studentCode == student.studentCode)
                             }
-                            val explicitDue = studentTx.sumOf { it.dueAmountPkr }
-                            val dueAmount = if (explicitDue > 0.0) explicitDue else 0.0
+                            val dueAmount = studentTx.sumOf { it.dueAmountPkr }
 
                             if (dueAmount > 0.0) {
                                 val months = studentTx
@@ -86,13 +113,13 @@ class FeesDueActivity : AppCompatActivity() {
                                     .joinToString(", ")
                                     .ifBlank { "Pending" }
 
-                                dueItems.add(DueItem(student, dueAmount, months))
+                                allDueItems.add(DueItem(student, dueAmount, months))
                                 totalDue += dueAmount
                             }
                         }
 
-                        binding.tvTotalPendingDues.text = formatRs(totalDue)
-                        adapter.notifyDataSetChanged()
+                        updateTotalDueHeader(totalDue)
+                        filterDueItems()
                     }
                     .addOnFailureListener {
                         Toast.makeText(this, "Failed to load fee transactions", Toast.LENGTH_SHORT).show()
@@ -101,6 +128,38 @@ class FeesDueActivity : AppCompatActivity() {
             .addOnFailureListener {
                 Toast.makeText(this, "Failed to load students", Toast.LENGTH_SHORT).show()
             }
+    }
+
+    private fun filterDueItems() {
+        val q = binding.etSearchFeesDue.text?.toString()?.trim()?.lowercase(Locale.getDefault()).orEmpty()
+        visibleDueItems.clear()
+        for (item in allDueItems) {
+            if (q.isEmpty() ||
+                item.student.fullName.lowercase(Locale.getDefault()).contains(q) ||
+                item.student.studentCode.lowercase(Locale.getDefault()).contains(q) ||
+                item.dueMonthsLabel.lowercase(Locale.getDefault()).contains(q)
+            ) {
+                visibleDueItems.add(item)
+            }
+        }
+        binding.tvFeesDueEmpty.visibility = if (visibleDueItems.isEmpty()) View.VISIBLE else View.GONE
+        adapter.notifyDataSetChanged()
+    }
+
+    private fun sendBulkReminderSummary() {
+        if (visibleDueItems.isEmpty()) {
+            Toast.makeText(this, "No pending dues to remind", Toast.LENGTH_SHORT).show()
+            return
+        }
+        val sb = StringBuilder("NSKA Fee Due Reminders:\n\n")
+        for (item in visibleDueItems) {
+            sb.append("• ${item.student.fullName} (${item.student.studentCode}): ${formatRs(item.dueAmountPkr)} [${item.dueMonthsLabel}]\n")
+        }
+        val intent = Intent(Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(Intent.EXTRA_TEXT, sb.toString().trim())
+        }
+        startActivity(Intent.createChooser(intent, "Share Fee Reminders"))
     }
 
     private fun sendWhatsappReminder(item: DueItem) {
@@ -168,13 +227,19 @@ class FeesDueActivity : AppCompatActivity() {
         override fun onBindViewHolder(holder: VH, position: Int) {
             val item = items[position]
             val b = holder.binding
-            b.tvDueStudentName.text = item.student.fullName
             val formatted = NumberFormat.getNumberInstance(Locale.US).format(item.dueAmountPkr.toLong())
-            b.tvDueAmountPkr.text = "Rs $formatted"
-            b.tvDueIdAndPhone.text = "${item.student.studentCode} • ${item.student.phone.ifBlank { "No Phone" }}"
-            b.tvDueMonths.text = "Months: ${item.dueMonthsLabel}"
-            b.btnRemindWhatsapp.setOnClickListener { onRemindClick(item) }
-            b.btnCollectDueNow.setOnClickListener { onCollectClick(item) }
+            val codeText = item.student.studentCode.ifBlank { item.student.id }
+
+            b.tvFeeDueStudentName.text = item.student.fullName
+            b.tvFeeDueIdAndMonth.text = "ID: $codeText • DUE: ${item.dueMonthsLabel}"
+            b.tvFeeDueStatus.text = "STATUS: OVERDUE / PENDING"
+            b.tvFeeDueAmountBadge.text = "DUE: PKR $formatted"
+
+            b.cardFeeDueRoot.setOnClickListener { onRemindClick(item) }
+            b.cardFeeDueRoot.setOnLongClickListener {
+                onCollectClick(item)
+                true
+            }
         }
 
         override fun getItemCount(): Int = items.size
