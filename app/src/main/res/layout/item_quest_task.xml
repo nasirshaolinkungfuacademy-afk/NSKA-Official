@@ -1,45 +1,76 @@
 <?xml version="1.0" encoding="utf-8"?>
-<com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/cardQuestTaskRoot"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_marginBottom="8dp">
+    android:layout_marginBottom="10dp"
+    android:background="@drawable/bg_crimson_glow_card"
+    android:clickable="true"
+    android:focusable="true"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:padding="14dp">
 
-    <LinearLayout
-        android:layout_width="match_parent"
+    <!-- Task Completion Checkbox -->
+    <CheckBox
+        android:id="@+id/cbQuestTaskCompleted"
+        android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:gravity="center_vertical"
-        android:orientation="horizontal"
-        android:padding="12dp">
+        android:buttonTint="@color/nska_crimson_bright" />
 
-        <CheckBox
-            android:id="@+id/cbQuestDone"
+    <!-- Quest Title, Target & Progress -->
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="10dp"
+        android:layout_weight="1"
+        android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/tvQuestTaskTitle"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:buttonTint="@color/nska_red_bright" />
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:text="HORSE STANCE / FORM DRILL"
+            android:textColor="@color/nska_text_primary"
+            android:textSize="14sp"
+            android:textStyle="bold" />
 
-        <LinearLayout
-            android:layout_width="0dp"
+        <TextView
+            android:id="@+id/tvQuestTaskDesc"
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginStart="8dp"
-            android:layout_weight="1"
-            android:orientation="vertical">
+            android:layout_marginTop="2dp"
+            android:ellipsize="end"
+            android:maxLines="2"
+            android:text="Complete daily conditioning or weapon sequence target..."
+            android:textColor="#C8C8D2"
+            android:textSize="11sp" />
 
-            <TextView
-                android:id="@+id/tvQuestTitle"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="Training Drill"
-                android:textColor="@color/nska_text_primary"
-                android:textSize="15sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:id="@+id/tvQuestTargetAndReward"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="Target • +5 Min"
-                android:textColor="@color/nska_text_secondary"
-                android:textSize="12sp" />
-        </LinearLayout>
+        <TextView
+            android:id="@+id/tvQuestTaskProgress"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:text="PROGRESS: 0 / 1"
+            android:textColor="#A0A0B0"
+            android:textSize="10sp"
+            android:textStyle="bold" />
     </LinearLayout>
-</com.google.android.material.card.MaterialCardView>
+
+    <!-- XP Reward Pill Badge -->
+    <TextView
+        android:id="@+id/tvQuestTaskXpBadge"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="8dp"
+        android:background="@drawable/bg_red_pill_badge"
+        android:paddingHorizontal="10dp"
+        android:paddingVertical="5dp"
+        android:text="+25 XP"
+        android:textColor="@color/nska_crimson_bright"
+        android:textSize="10sp"
+        android:textStyle="bold" />
+
+</LinearLayout>
