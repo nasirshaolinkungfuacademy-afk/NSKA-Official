@@ -2,25 +2,40 @@ package com.nska.app
 
 import android.content.Context
 import android.os.Bundle
+import android.view.View
 import android.widget.ArrayAdapter
+import android.widget.Button
+import android.widget.EditText
+import android.widget.ListView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
-import com.nska.app.databinding.ActivityEquipmentBinding
 
 class EquipmentActivity : AppCompatActivity() {
 
-    private lateinit var binding: ActivityEquipmentBinding
     private lateinit var dbHelper: DBHelper
     private val auth = FirebaseAuth.getInstance()
     private val firestore = FirebaseFirestore.getInstance()
 
+    private var btnSaveEquipment: Button? = null
+    private var etEquipmentName: EditText? = null
+    private var etEquipmentQty: EditText? = null
+    private var listEquipment: ListView? = null
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        binding = ActivityEquipmentBinding.inflate(layoutInflater)
-        setContentView(binding.root)
+
+        val layoutId = resources.getIdentifier("activity_equipment", "layout", packageName)
+        if (layoutId == 0) {
+            Toast.makeText(this, "Equipment layout not found.", Toast.LENGTH_LONG).show()
+            finish()
+            return
+        }
+        setContentView(layoutId)
+
+        bindViews()
 
         val currentUid = auth.currentUser?.uid
         if (currentUid == null) {
@@ -33,9 +48,21 @@ class EquipmentActivity : AppCompatActivity() {
         refreshEquipmentList()
         loadEquipmentFromCloud(currentUid)
 
-        binding.btnSaveEquipment.setOnClickListener {
+        btnSaveEquipment?.setOnClickListener {
             saveEquipmentRecord()
         }
+    }
+
+    private fun findViewByName(name: String): View? {
+        val id = resources.getIdentifier(name, "id", packageName)
+        return if (id != 0) findViewById(id) else null
+    }
+
+    private fun bindViews() {
+        btnSaveEquipment = findViewByName("btnSaveEquipment") as? Button
+        etEquipmentName = findViewByName("etEquipmentName") as? EditText
+        etEquipmentQty = findViewByName("etEquipmentQty") as? EditText
+        listEquipment = findViewByName("listEquipment") as? ListView
     }
 
     private fun saveEquipmentRecord() {
@@ -45,26 +72,26 @@ class EquipmentActivity : AppCompatActivity() {
             return
         }
 
-        val itemName = binding.etEquipmentName.text?.toString()?.trim().orEmpty()
-        val qtyText = binding.etEquipmentQty.text?.toString()?.trim().orEmpty()
+        val itemName = etEquipmentName?.text?.toString()?.trim().orEmpty()
+        val qtyText = etEquipmentQty?.text?.toString()?.trim().orEmpty()
 
-        binding.etEquipmentName.error = null
-        binding.etEquipmentQty.error = null
+        etEquipmentName?.error = null
+        etEquipmentQty?.error = null
 
         if (itemName.isEmpty()) {
-            binding.etEquipmentName.error = "Please enter equipment name"
-            binding.etEquipmentName.requestFocus()
+            etEquipmentName?.error = "Please enter equipment name"
+            etEquipmentName?.requestFocus()
             return
         }
 
         val qtyValue = qtyText.toIntOrNull()
         if (qtyText.isEmpty() || qtyValue == null || qtyValue <= 0) {
-            binding.etEquipmentQty.error = "Please enter a valid quantity"
-            binding.etEquipmentQty.requestFocus()
+            etEquipmentQty?.error = "Please enter a valid quantity"
+            etEquipmentQty?.requestFocus()
             return
         }
 
-        binding.btnSaveEquipment.isEnabled = false
+        btnSaveEquipment?.isEnabled = false
         val savedLocally = dbHelper.addEquipment(
             name = itemName,
             qty = qtyValue.toString()
@@ -91,25 +118,25 @@ class EquipmentActivity : AppCompatActivity() {
             .add(equipmentRecord)
             .addOnSuccessListener {
                 if (isFinishing || isDestroyed) return@addOnSuccessListener
-                binding.btnSaveEquipment.isEnabled = true
+                btnSaveEquipment?.isEnabled = true
                 Toast.makeText(this, "Equipment saved successfully", Toast.LENGTH_SHORT).show()
-                binding.etEquipmentName.text?.clear()
-                binding.etEquipmentQty.text?.clear()
-                binding.etEquipmentName.requestFocus()
+                etEquipmentName?.text?.clear()
+                etEquipmentQty?.text?.clear()
+                etEquipmentName?.requestFocus()
                 refreshEquipmentList()
             }
             .addOnFailureListener { e ->
                 if (isFinishing || isDestroyed) return@addOnFailureListener
-                binding.btnSaveEquipment.isEnabled = true
+                btnSaveEquipment?.isEnabled = true
                 if (savedLocally) {
                     Toast.makeText(
                         this,
                         "Saved locally. Cloud sync pending: ${e.localizedMessage ?: "Network error"}",
                         Toast.LENGTH_LONG
                     ).show()
-                    binding.etEquipmentName.text?.clear()
-                    binding.etEquipmentQty.text?.clear()
-                    binding.etEquipmentName.requestFocus()
+                    etEquipmentName?.text?.clear()
+                    etEquipmentQty?.text?.clear()
+                    etEquipmentName?.requestFocus()
                     refreshEquipmentList()
                 } else {
                     Toast.makeText(
@@ -158,7 +185,7 @@ class EquipmentActivity : AppCompatActivity() {
     }
 
     private fun setListAdapter(items: List<String>) {
-        binding.listEquipment.adapter = ArrayAdapter(
+        listEquipment?.adapter = ArrayAdapter(
             this,
             android.R.layout.simple_list_item_1,
             items
