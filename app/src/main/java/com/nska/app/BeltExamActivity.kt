@@ -1,8 +1,8 @@
-package com.nska.app.ui
+package com.nska.app
 
 import android.app.DatePickerDialog
-import android.app.TimePickerDialog
 import android.os.Bundle
+import android.widget.ArrayAdapter
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import com.google.firebase.auth.FirebaseAuth
@@ -21,7 +21,16 @@ class BeltExamActivity : AppCompatActivity() {
 
     private val cal = Calendar.getInstance()
     private var selectedDate: String = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(cal.time)
-    private var selectedTime: String = "17:00"
+
+    private val beltRanks = listOf(
+        "White Sash",
+        "Yellow Sash",
+        "Orange Sash",
+        "Green Sash",
+        "Blue Sash",
+        "Brown Sash",
+        "Black Belt (1st Duan)"
+    )
 
     private fun academyDocRef() = firestore.collection("academies")
         .document(auth.currentUser?.uid ?: "default_academy")
@@ -31,17 +40,23 @@ class BeltExamActivity : AppCompatActivity() {
         binding = ActivityBeltExamBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
-        binding.btnBack.setOnClickListener { finish() }
-        binding.btnPickExamDate.text = selectedDate
-        binding.btnPickExamTime.text = selectedTime
+        val rankAdapter = ArrayAdapter(
+            this,
+            android.R.layout.simple_spinner_item,
+            beltRanks
+        ).also {
+            it.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
+        }
+        binding.spinnerTargetBeltRank.adapter = rankAdapter
 
-        binding.btnPickExamDate.setOnClickListener {
+        binding.etBeltExamDate.setText(selectedDate)
+        binding.etBeltExamDate.setOnClickListener {
             DatePickerDialog(
                 this,
                 { _, y, m, d ->
                     cal.set(y, m, d)
                     selectedDate = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(cal.time)
-                    binding.btnPickExamDate.text = selectedDate
+                    binding.etBeltExamDate.setText(selectedDate)
                 },
                 cal.get(Calendar.YEAR),
                 cal.get(Calendar.MONTH),
@@ -49,59 +64,44 @@ class BeltExamActivity : AppCompatActivity() {
             ).show()
         }
 
-        binding.btnPickExamTime.setOnClickListener {
-            TimePickerDialog(
-                this,
-                { _, hour, minute ->
-                    selectedTime = String.format(Locale.US, "%02d:%02d", hour, minute)
-                    binding.btnPickExamTime.text = selectedTime
-                },
-                17,
-                0,
-                true
-            ).show()
-        }
-
-        binding.btnSaveExamRecord.setOnClickListener {
+        binding.btnPromoteWarriorBelt.setOnClickListener {
             saveExam()
         }
     }
 
     private fun saveExam() {
-        val studentQuery = binding.etSearchExamStudent.text?.toString()?.trim().orEmpty()
-        val nextRank = binding.etNextRank.text?.toString()?.trim().orEmpty()
-        val fee = binding.etExamFeeRs.text?.toString()?.trim()?.toDoubleOrNull() ?: 0.0
-        val paid = binding.etExamPaidRs.text?.toString()?.trim()?.toDoubleOrNull() ?: 0.0
-        val venue = binding.etExamVenue.text?.toString()?.trim().orEmpty()
-        val examiner = binding.etExaminerName.text?.toString()?.trim().orEmpty()
+        val studentQuery = binding.etBeltExamStudent.text?.toString()?.trim().orEmpty()
+        val nextRank = binding.spinnerTargetBeltRank.selectedItem?.toString()?.trim().orEmpty()
+        val examDate = binding.etBeltExamDate.text?.toString()?.trim().orEmpty().ifBlank { selectedDate }
+        val notes = binding.etBeltExamNotes.text?.toString()?.trim().orEmpty()
 
         if (studentQuery.isEmpty() || nextRank.isEmpty()) {
-            Toast.makeText(this, "Enter student and next rank", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "Enter warrior ID or name and target rank", Toast.LENGTH_SHORT).show()
             return
         }
 
-        binding.btnSaveExamRecord.isEnabled = false
+        binding.btnPromoteWarriorBelt.isEnabled = false
         val docRef = academyDocRef().collection("belt_exams").document()
         val record = BeltExamRecord(
             id = docRef.id,
             studentName = studentQuery,
             nextRank = nextRank,
-            examFeePkr = fee,
-            paidAmountPkr = paid,
-            examDate = selectedDate,
-            examTime = selectedTime,
-            venue = venue,
-            examinerName = examiner
+            examFeePkr = 0.0,
+            paidAmountPkr = 0.0,
+            examDate = examDate,
+            examTime = "",
+            venue = notes,
+            examinerName = ""
         )
 
         docRef.set(record)
             .addOnSuccessListener {
-                binding.btnSaveExamRecord.isEnabled = true
-                Toast.makeText(this, "Belt exam scheduled", Toast.LENGTH_SHORT).show()
+                binding.btnPromoteWarriorBelt.isEnabled = true
+                Toast.makeText(this, "Belt rank promotion saved", Toast.LENGTH_SHORT).show()
                 finish()
             }
             .addOnFailureListener { e ->
-                binding.btnSaveExamRecord.isEnabled = true
+                binding.btnPromoteWarriorBelt.isEnabled = true
                 Toast.makeText(this, "Error: ${e.message}", Toast.LENGTH_LONG).show()
             }
     }
