@@ -15,6 +15,7 @@ import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.ServerTimestamp
 import java.text.NumberFormat
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -25,6 +26,7 @@ data class StudentModel(
     val fullName: String = "",
     val studentCode: String = "",
     val branchName: String = "",
+    val phone: String = "",
     val monthlyFeePkr: Double = 0.0
 )
 
@@ -40,7 +42,8 @@ data class FeeTransaction(
     val feeMonth: String = "",
     val paymentMethod: String = "",
     val remarks: String = "",
-    val paidDate: String = ""
+    val paidDate: String = "",
+    @ServerTimestamp val timestamp: Date? = null
 )
 
 class FeeCollectionActivity : AppCompatActivity() {
@@ -89,7 +92,7 @@ class FeeCollectionActivity : AppCompatActivity() {
         findViewByName("btnBack")?.setOnClickListener { finish() }
 
         spPaymentMethod = findViewByName("spPaymentMethod") as? Spinner
-        etFeeMonth = findViewByByName("etFeeMonth") as? EditText
+        etFeeMonth = findViewByName("etFeeMonth") as? EditText
         etSearchStudentFee = findViewByName("etSearchStudentFee") as? EditText
         tvSelectedStudentSummary = findViewByName("tvSelectedStudentSummary") as? TextView
         etFeeAmountPkr = findViewByName("etFeeAmountPkr") as? EditText
