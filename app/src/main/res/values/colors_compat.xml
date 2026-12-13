@@ -2,7 +2,6 @@
 <resources>
     <color name="nska_surface_card">#16161C</color>
     <color name="nska_surface_elevated">#1E1E26</color>
-    <color name="nska_crimson">#B8001F</color>
-    <color name="nska_crimson_bright">#FF1E42</color>
-    <color name="nska_crimson_soft">#33B8001F</color>
+    <color name="nska_crimson">#88001F</color>
+    <color name="nska_crimson_soft">#3388001F</color>
 </resources>
