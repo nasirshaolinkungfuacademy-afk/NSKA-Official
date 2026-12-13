@@ -5,12 +5,16 @@ import android.content.Intent
 import android.os.Bundle
 import android.text.Editable
 import android.text.TextWatcher
+import android.view.View
 import android.widget.ArrayAdapter
+import android.widget.Button
+import android.widget.EditText
+import android.widget.Spinner
+import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
-import com.nska.app.databinding.ActivityFeeCollectionBinding
 import java.text.NumberFormat
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -41,7 +45,6 @@ data class FeeTransaction(
 
 class FeeCollectionActivity : AppCompatActivity() {
 
-    private lateinit var binding: ActivityFeeCollectionBinding
     private val auth by lazy { FirebaseAuth.getInstance() }
     private val firestore by lazy { FirebaseFirestore.getInstance() }
 
@@ -50,33 +53,69 @@ class FeeCollectionActivity : AppCompatActivity() {
 
     private val paymentMethods = listOf("Cash", "Bank Transfer", "JazzCash", "EasyPaisa")
 
+    private var spPaymentMethod: Spinner? = null
+    private var etFeeMonth: EditText? = null
+    private var etSearchStudentFee: EditText? = null
+    private var tvSelectedStudentSummary: TextView? = null
+    private var etFeeAmountPkr: EditText? = null
+    private var etRemainingDuePkr: EditText? = null
+    private var etFeeRemarks: EditText? = null
+    private var btnSaveFeeReceipt: Button? = null
+
     private fun academyDocRef() = firestore.collection("academies")
         .document(auth.currentUser?.uid ?: "default_academy")
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        binding = ActivityFeeCollectionBinding.inflate(layoutInflater)
-        setContentView(binding.root)
+        val layoutId = resources.getIdentifier("activity_fee_collection", "layout", packageName)
+        if (layoutId == 0) {
+            Toast.makeText(this, "Fee collection layout not found.", Toast.LENGTH_LONG).show()
+            finish()
+            return
+        }
+        setContentView(layoutId)
 
-        binding.btnBack.setOnClickListener { finish() }
+        bindViews()
+        setupListeners()
+        loadStudents()
+    }
 
-        binding.spPaymentMethod.adapter = ArrayAdapter(
+    private fun findViewByName(name: String): View? {
+        val id = resources.getIdentifier(name, "id", packageName)
+        return if (id != 0) findViewById(id) else null
+    }
+
+    private fun bindViews() {
+        findViewByName("btnBack")?.setOnClickListener { finish() }
+
+        spPaymentMethod = findViewByName("spPaymentMethod") as? Spinner
+        etFeeMonth = findViewByByName("etFeeMonth") as? EditText
+        etSearchStudentFee = findViewByName("etSearchStudentFee") as? EditText
+        tvSelectedStudentSummary = findViewByName("tvSelectedStudentSummary") as? TextView
+        etFeeAmountPkr = findViewByName("etFeeAmountPkr") as? EditText
+        etRemainingDuePkr = findViewByName("etRemainingDuePkr") as? EditText
+        etFeeRemarks = findViewByName("etFeeRemarks") as? EditText
+        btnSaveFeeReceipt = findViewByName("btnSaveFeeReceipt") as? Button
+
+        spPaymentMethod?.adapter = ArrayAdapter(
             this,
             android.R.layout.simple_spinner_dropdown_item,
             paymentMethods
         )
 
-        binding.etFeeMonth.setText(SimpleDateFormat("yyyy-MM", Locale.US).format(Date()))
+        etFeeMonth?.setText(SimpleDateFormat("yyyy-MM", Locale.US).format(Date()))
+    }
 
-        binding.btnOpenFeeHistory.setOnClickListener {
-            startActivity(Intent(this, FeeHistoryActivity::class.java))
+    private fun setupListeners() {
+        findViewByName("btnOpenFeeHistory")?.setOnClickListener {
+            safeStartActivity("FeeHistoryActivity")
         }
 
-        binding.btnOpenFeesDue.setOnClickListener {
-            startActivity(Intent(this, FeesDueActivity::class.java))
+        findViewByName("btnOpenFeesDue")?.setOnClickListener {
+            safeStartActivity("FeesDueActivity")
         }
 
-        binding.etSearchStudentFee.addTextChangedListener(object : TextWatcher {
+        etSearchStudentFee?.addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
                 val q = s?.toString()?.trim()?.lowercase(Locale.getDefault()).orEmpty()
@@ -93,15 +132,22 @@ class FeeCollectionActivity : AppCompatActivity() {
             override fun afterTextChanged(s: Editable?) = Unit
         })
 
-        binding.tvSelectedStudentSummary.setOnClickListener {
+        tvSelectedStudentSummary?.setOnClickListener {
             showStudentPickerDialog()
         }
 
-        binding.btnSaveFeeReceipt.setOnClickListener {
+        btnSaveFeeReceipt?.setOnClickListener {
             collectFeeAndSave()
         }
+    }
 
-        loadStudents()
+    private fun safeStartActivity(className: String) {
+        try {
+            val clazz = Class.forName("com.nska.app.$className")
+            startActivity(Intent(this, clazz))
+        } catch (_: ClassNotFoundException) {
+            Toast.makeText(this, "Screen $className not found", Toast.LENGTH_SHORT).show()
+        }
     }
 
     private fun loadStudents() {
@@ -115,7 +161,6 @@ class FeeCollectionActivity : AppCompatActivity() {
                 }
             }
             .addOnFailureListener {
-                if (isFinishing || isDestroyed) return@addOnFailureListener
                 Toast.makeText(this, "Failed to load students", Toast.LENGTH_SHORT).show()
             }
     }
@@ -137,10 +182,10 @@ class FeeCollectionActivity : AppCompatActivity() {
     private fun selectStudent(student: StudentModel) {
         selectedStudent = student
         val feeFormatted = NumberFormat.getNumberInstance(Locale.US).format(student.monthlyFeePkr.toLong())
-        binding.tvSelectedStudentSummary.text =
+        tvSelectedStudentSummary?.text =
             "${student.fullName} (${student.studentCode}) • Monthly Fee: Rs $feeFormatted"
-        if (binding.etFeeAmountPkr.text.isNullOrBlank() && student.monthlyFeePkr > 0) {
-            binding.etFeeAmountPkr.setText(student.monthlyFeePkr.toLong().toString())
+        if (etFeeAmountPkr?.text.isNullOrBlank() && student.monthlyFeePkr > 0) {
+            etFeeAmountPkr?.setText(student.monthlyFeePkr.toLong().toString())
         }
     }
 
@@ -151,18 +196,18 @@ class FeeCollectionActivity : AppCompatActivity() {
             return
         }
 
-        val paid = binding.etFeeAmountPkr.text?.toString()?.trim()?.toDoubleOrNull() ?: 0.0
-        val due = binding.etRemainingDuePkr.text?.toString()?.trim()?.toDoubleOrNull() ?: 0.0
-        val month = binding.etFeeMonth.text?.toString()?.trim().orEmpty()
-        val method = binding.spPaymentMethod.selectedItem?.toString() ?: "Cash"
-        val remarks = binding.etFeeRemarks.text?.toString()?.trim().orEmpty()
+        val paid = etFeeAmountPkr?.text?.toString()?.trim()?.toDoubleOrNull() ?: 0.0
+        val due = etRemainingDuePkr?.text?.toString()?.trim()?.toDoubleOrNull() ?: 0.0
+        val month = etFeeMonth?.text?.toString()?.trim().orEmpty()
+        val method = spPaymentMethod?.selectedItem?.toString() ?: "Cash"
+        val remarks = etFeeRemarks?.text?.toString()?.trim().orEmpty()
 
         if (paid <= 0.0 && due <= 0.0) {
-            binding.etFeeAmountPkr.error = "Enter paid or due amount"
+            etFeeAmountPkr?.error = "Enter paid or due amount"
             return
         }
 
-        binding.btnSaveFeeReceipt.isEnabled = false
+        btnSaveFeeReceipt?.isEnabled = false
         val docRef = academyDocRef().collection("fee_transactions").document()
         val today = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
         val receiptNo = "RCP-${(100000..999999).random()}"
@@ -185,14 +230,14 @@ class FeeCollectionActivity : AppCompatActivity() {
         docRef.set(tx)
             .addOnSuccessListener {
                 if (isFinishing || isDestroyed) return@addOnSuccessListener
-                binding.btnSaveFeeReceipt.isEnabled = true
+                btnSaveFeeReceipt?.isEnabled = true
                 Toast.makeText(this, "Receipt $receiptNo saved", Toast.LENGTH_SHORT).show()
-                startActivity(Intent(this, FeeHistoryActivity::class.java))
+                safeStartActivity("FeeHistoryActivity")
                 finish()
             }
             .addOnFailureListener { e ->
                 if (isFinishing || isDestroyed) return@addOnFailureListener
-                binding.btnSaveFeeReceipt.isEnabled = true
+                btnSaveFeeReceipt?.isEnabled = true
                 Toast.makeText(this, "Error: ${e.message}", Toast.LENGTH_LONG).show()
             }
     }
