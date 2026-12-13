@@ -1,4 +1,4 @@
-package com.nska.app.ui
+package com.nska.app
 
 import android.os.Bundle
 import android.view.LayoutInflater
@@ -9,7 +9,6 @@ import androidx.recyclerview.widget.RecyclerView
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.Query
-import com.nska.app.R
 import com.nska.app.databinding.ActivityAttendanceHistoryBinding
 import com.nska.app.databinding.ItemAttendanceHistoryBinding
 import com.nska.app.model.AttendanceRecord
