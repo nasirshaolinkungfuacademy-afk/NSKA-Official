@@ -32,9 +32,13 @@
             </intent-filter>
         </activity>
 
-        <!-- Portal Login & Academy/Branch Registration -->
+        <!-- Portal Login, Account & Academy/Branch Registration -->
         <activity
             android:name=".ui.PortalLoginActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".ui.CreateAccountActivity"
             android:exported="false" />
 
         <activity
@@ -54,9 +58,13 @@
             android:name=".ui.StudentDashboardActivity"
             android:exported="false" />
 
-        <!-- Student Directory & Attendance -->
+        <!-- Student Directory, Add Student & Attendance -->
         <activity
             android:name=".ui.StudentDirectoryActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".ui.AddStudentActivity"
             android:exported="false" />
 
         <activity
@@ -84,7 +92,7 @@
             android:name=".ui.EquipmentDetailsActivity"
             android:exported="false" />
 
-        <!-- Notice Board, Quests, Leaderboard, Belt Exam & Events -->
+        <!-- Notice Board, Quests, Leaderboard, Belt Exam, Complaints & Events -->
         <activity
             android:name=".ui.NoticeBoardActivity"
             android:exported="false" />
@@ -102,10 +110,18 @@
             android:exported="false" />
 
         <activity
+            android:name=".ui.CoachComplaintsActivity"
+            android:exported="false" />
+
+        <activity
             android:name=".ui.TournamentCampActivity"
             android:exported="false" />
 
-        <!-- Settings & Help Support -->
+        <!-- Academy Profile, Settings & Help Support -->
+        <activity
+            android:name=".ui.AcademyProfileActivity"
+            android:exported="false" />
+
         <activity
             android:name=".ui.AcademySettingsActivity"
             android:exported="false" />
