@@ -1,91 +1,108 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/layoutDailyQuestsRoot"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/nska_bg_black"
-    android:orientation="vertical"
-    android:padding="16dp">
+    android:background="@color/nska_bg_dark"
+    android:padding="14dp">
 
-    <LinearLayout
-        android:layout_width="match_parent"
+    <!-- Reusable Top Header & Stat Strip -->
+    <include
+        android:id="@+id/layoutDailyQuestsHeader"
+        layout="@layout/view_warrior_stat_header"
+        android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:gravity="center_vertical"
-        android:orientation="horizontal">
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent" />
 
-        <ImageButton
-            android:id="@+id/btnBack"
-            android:layout_width="40dp"
-            android:layout_height="40dp"
-            android:background="@drawable/bg_dark_input_box"
-            android:contentDescription="Back"
-            android:src="?attr/homeAsUpIndicator"
-            app:tint="@color/nska_text_primary" />
-
-        <TextView
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="12dp"
-            android:layout_weight="1"
-            android:text="Daily Quests"
-            android:textColor="@color/nska_text_primary"
-            android:textSize="20sp"
-            android:textStyle="bold" />
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnAddQuestTask"
-            style="@style/Widget.MaterialComponents.Button.OutlinedButton"
-            android:layout_width="wrap_content"
-            android:layout_height="38dp"
-            android:text="+ Add Task"
-            android:textColor="@color/nska_red_bright"
-            android:textSize="12sp" />
-    </LinearLayout>
-
+    <!-- Daily Training Quest Banner -->
     <LinearLayout
-        android:layout_width="match_parent"
+        android:id="@+id/cardDailyQuestBanner"
+        android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_marginTop="12dp"
-        android:background="@drawable/bg_warrior_hero_card"
+        android:background="@drawable/bg_warrior_hero_panel"
         android:orientation="vertical"
-        android:padding="14dp">
+        android:padding="14dp"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@+id/layoutDailyQuestsHeader">
 
         <TextView
-            android:id="@+id/tvQuestProgressSummary"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="0 Tasks Completed • 0 Min Logged"
+            android:text="DAILY SHAOLIN CONDITIONING"
+            android:textColor="@color/nska_crimson_bright"
+            android:textSize="10sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/tvDailyQuestSummary"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:text="COMPLETE TODAY'S WARRIOR DRILLS"
             android:textColor="@color/nska_text_primary"
             android:textSize="15sp"
             android:textStyle="bold" />
 
-        <ProgressBar
-            android:id="@+id/pbQuestCompletion"
-            style="?android:attr/progressBarStyleHorizontal"
-            android:layout_width="match_parent"
-            android:layout_height="10dp"
-            android:layout_marginTop="8dp"
-            android:max="100"
-            android:progress="0"
-            android:progressTint="@color/nska_red_bright" />
+        <TextView
+            android:id="@+id/tvDailyQuestSubtext"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:text="Stances • Kicks • Forms • Endurance • Discipline"
+            android:textColor="#D0D0D8"
+            android:textSize="11sp" />
     </LinearLayout>
 
+    <!-- Daily Quests RecyclerView -->
     <androidx.recyclerview.widget.RecyclerView
-        android:id="@+id/rvQuestTasks"
-        android:layout_width="match_parent"
+        android:id="@+id/rvDailyQuestsList"
+        android:layout_width="0dp"
         android:layout_height="0dp"
         android:layout_marginTop="12dp"
-        android:layout_weight="1" />
+        android:clipToPadding="false"
+        android:paddingBottom="76dp"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@+id/cardDailyQuestBanner"
+        tools:listitem="@layout/item_quest_task" />
 
-    <com.google.android.material.button.MaterialButton
-        android:id="@+id/btnSaveQuestProgress"
-        android:layout_width="match_parent"
-        android:layout_height="52dp"
-        android:layout_marginTop="10dp"
-        android:backgroundTint="@color/nska_red_primary"
-        android:text="SAVE QUEST &amp; PRACTICE LOG"
-        android:textColor="@color/nska_text_primary"
+    <!-- Empty State -->
+    <TextView
+        android:id="@+id/tvDailyQuestsEmpty"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:background="@drawable/bg_crimson_glow_card"
+        android:paddingHorizontal="20dp"
+        android:paddingVertical="14dp"
+        android:text="NO DAILY QUESTS ASSIGNED YET"
+        android:textColor="@color/nska_crimson_bright"
+        android:textSize="12sp"
         android:textStyle="bold"
-        app:cornerRadius="12dp" />
+        android:visibility="gone"
+        app:layout_constraintBottom_toBottomOf="@+id/rvDailyQuestsList"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="@+id/rvDailyQuestsList" />
 
-</LinearLayout>
+    <!-- Assign New Quest Button (Coach Action) -->
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/btnAddDailyQuest"
+        style="@style/Widget.NSKA.Button.Primary"
+        android:layout_width="wrap_content"
+        android:layout_height="50dp"
+        android:paddingHorizontal="20dp"
+        android:text="+ ASSIGN QUEST"
+        android:textAllCaps="true"
+        android:textStyle="bold"
+        app:cornerRadius="25dp"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent" />
+
+</androidx.constraintlayout.widget.ConstraintLayout>
