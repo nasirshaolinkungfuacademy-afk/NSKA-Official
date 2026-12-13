@@ -2,7 +2,6 @@ package com.nska.app
 
 import android.graphics.Color
 import android.os.Bundle
-import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
 import android.widget.AdapterView
@@ -22,68 +21,70 @@ import com.google.firebase.firestore.Query
 
 class UpdatesActivity : AppCompatActivity() {
 
-private lateinit var spCategory: Spinner
-private lateinit var spFilterCategory: Spinner
-private lateinit var etTitle: EditText
-private lateinit var etTargetGroup: EditText
-private lateinit var etEffectiveDate: EditText
-private lateinit var etMessage: EditText
-private lateinit var btnPublish: Button
-private lateinit var rvUpdates: RecyclerView
-private lateinit var tvEmpty: TextView
+    private var spCategory: Spinner? = null
+    private var spFilterCategory: Spinner? = null
+    private var etTitle: EditText? = null
+    private var etTargetGroup: EditText? = null
+    private var etEffectiveDate: EditText? = null
+    private var etMessage: EditText? = null
+    private var btnPublish: Button? = null
+    private var rvUpdates: RecyclerView? = null
+    private var tvEmpty: TextView? = null
 
-private val updatesList = mutableListOf<AcademyAnnouncement>()
-private lateinit var adapter: UpdatesAdapter
+    private val updatesList = mutableListOf<AcademyAnnouncement>()
+    private lateinit var adapter: UpdatesAdapter
 
-override fun onCreate(savedInstanceState: Bundle?) {
-    super.onCreate(savedInstanceState)
-    setContentView(R.layout.activity_updates)
-
-    spCategory = findViewById(R.id.spCategory)
-    spFilterCategory = findViewById(R.id.spFilterCategory)
-    etTitle = findViewById(R.id.etTitle)
-    etTargetGroup = findViewById(R.id.etTargetGroup)
-    etEffectiveDate = findViewById(R.id.etEffectiveDate)
-    etMessage = findViewById(R.id.etMessage)
-    btnPublish = findViewById(R.id.btnPublish)
-    rvUpdates = findViewById(R.id.rvUpdates)
-    tvEmpty = findViewById(R.id.tvEmpty)
-
-    setupSpinners()
-    setupRecyclerView()
-
-    btnPublish.setOnClickListener {
-        publishUpdate()
+    private fun findViewByName(idName: String): View? {
+        val id = resources.getIdentifier(idName, "id", packageName)
+        return if (id != 0) findViewById(id) else null
     }
 
-    loadUpdates()
-}
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
 
-private fun setupSpinners() {
+        val layoutId = resources.getIdentifier("activity_updates", "layout", packageName)
+        if (layoutId != 0) {
+            setContentView(layoutId)
+        }
 
-    val categories = AnnouncementCategory.values()
+        spCategory = findViewByName("spCategory") as? Spinner
+        spFilterCategory = findViewByName("spFilterCategory") as? Spinner
+        etTitle = findViewByName("etTitle") as? EditText
+        etTargetGroup = findViewByName("etTargetGroup") as? EditText
+        etEffectiveDate = findViewByName("etEffectiveDate") as? EditText
+        etMessage = findViewByName("etMessage") as? EditText
+        btnPublish = findViewByName("btnPublish") as? Button
+        rvUpdates = findViewByName("rvUpdates") as? RecyclerView
+        tvEmpty = findViewByName("tvEmpty") as? TextView
 
-    val categoryLabels = categories.map {
-        categoryToLabel(it.name)
+        setupSpinners()
+        setupRecyclerView()
+
+        btnPublish?.setOnClickListener {
+            publishUpdate()
+        }
+
+        loadUpdates()
     }
 
-    spCategory.adapter = ArrayAdapter(
-        this,
-        android.R.layout.simple_spinner_dropdown_item,
-        categoryLabels
-    )
+    private fun setupSpinners() {
+        val categories = AnnouncementCategory.values()
+        val categoryLabels = categories.map { categoryToLabel(it.name) }
 
-    val filterLabels = listOf("All Updates") + categoryLabels
+        spCategory?.adapter = ArrayAdapter(
+            this,
+            android.R.layout.simple_spinner_dropdown_item,
+            categoryLabels
+        )
 
-    spFilterCategory.adapter = ArrayAdapter(
-        this,
-        android.R.layout.simple_spinner_dropdown_item,
-        filterLabels
-    )
+        val filterLabels = listOf("All Updates") + categoryLabels
+        spFilterCategory?.adapter = ArrayAdapter(
+            this,
+            android.R.layout.simple_spinner_dropdown_item,
+            filterLabels
+        )
 
-    spFilterCategory.onItemSelectedListener =
-        object : AdapterView.OnItemSelectedListener {
-
+        spFilterCategory?.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
             override fun onItemSelected(
                 parent: AdapterView<*>?,
                 view: View?,
@@ -93,39 +94,109 @@ private fun setupSpinners() {
                 loadUpdates()
             }
 
-            override fun onNothingSelected(
-                parent: AdapterView<*>?
-            ) = Unit
+            override fun onNothingSelected(parent: AdapterView<*>?) = Unit
         }
-}
+    }
 
-private fun setupRecyclerView() {
-
-    adapter = UpdatesAdapter(updatesList) { item ->
-
-        if (item.id.isBlank()) {
-            Toast.makeText(
-                this,
-                "Cannot delete update without ID.",
-                Toast.LENGTH_SHORT
-            ).show()
-            return@UpdatesAdapter
-        }
-
-        AnnouncementsRepository.deleteAnnouncement(
-            announcementId = item.id,
-
-            onSuccess = {
+    private fun setupRecyclerView() {
+        adapter = UpdatesAdapter(updatesList) { item ->
+            if (item.id.isBlank()) {
                 Toast.makeText(
                     this,
-                    "Announcement removed.",
+                    "Cannot delete update without ID.",
+                    Toast.LENGTH_SHORT
+                ).show()
+                return@UpdatesAdapter
+            }
+
+            AnnouncementsRepository.deleteAnnouncement(
+                announcementId = item.id,
+                onSuccess = {
+                    Toast.makeText(
+                        this,
+                        "Announcement removed.",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                    loadUpdates()
+                },
+                onError = { err ->
+                    Toast.makeText(
+                        this,
+                        err,
+                        Toast.LENGTH_SHORT
+                    ).show()
+                }
+            )
+        }
+
+        rvUpdates?.layoutManager = LinearLayoutManager(this)
+        rvUpdates?.adapter = adapter
+    }
+
+    private fun publishUpdate() {
+        val categories = AnnouncementCategory.values()
+
+        if (categories.isEmpty()) {
+            Toast.makeText(
+                this,
+                "No categories available.",
+                Toast.LENGTH_SHORT
+            ).show()
+            return
+        }
+
+        val position = (spCategory?.selectedItemPosition ?: 0)
+            .coerceIn(0, categories.lastIndex)
+
+        val selectedCategory = categories[position]
+
+        val title = etTitle?.text?.toString()?.trim().orEmpty()
+        val message = etMessage?.text?.toString()?.trim().orEmpty()
+        val targetGroup = etTargetGroup?.text?.toString()
+            ?.trim()
+            .orEmpty()
+            .ifBlank { "ALL" }
+
+        val effectiveDate = etEffectiveDate?.text?.toString()?.trim().orEmpty()
+
+        if (title.isBlank() || message.isBlank()) {
+            Toast.makeText(
+                this,
+                "Title and message are required.",
+                Toast.LENGTH_SHORT
+            ).show()
+            return
+        }
+
+        btnPublish?.isEnabled = false
+
+        AnnouncementsRepository.postAnnouncement(
+            title = title,
+            category = selectedCategory,
+            message = message,
+            targetGroup = targetGroup,
+            effectiveDate = effectiveDate,
+            onSuccess = {
+                if (isFinishing || isDestroyed) return@postAnnouncement
+
+                btnPublish?.isEnabled = true
+                etTitle?.setText("")
+                etMessage?.setText("")
+                etEffectiveDate?.setText("")
+
+                Toast.makeText(
+                    this,
+                    "Announcement published.",
                     Toast.LENGTH_SHORT
                 ).show()
 
                 loadUpdates()
             },
-
             onError = { err ->
+                if (isFinishing || isDestroyed) return@postAnnouncement
+
+                btnPublish?.isEnabled = true
+
                 Toast.makeText(
                     this,
                     err,
@@ -135,124 +206,34 @@ private fun setupRecyclerView() {
         )
     }
 
-    rvUpdates.layoutManager = LinearLayoutManager(this)
-    rvUpdates.adapter = adapter
-}
+    private fun loadUpdates() {
+        val uid = FirebaseAuth.getInstance().currentUser?.uid
 
-private fun publishUpdate() {
-
-    val categories = AnnouncementCategory.values()
-
-    if (categories.isEmpty()) {
-        Toast.makeText(
-            this,
-            "No categories available.",
-            Toast.LENGTH_SHORT
-        ).show()
-        return
-    }
-
-    val position = spCategory.selectedItemPosition
-        .coerceIn(0, categories.lastIndex)
-
-    val selectedCategory = categories[position]
-
-    val title = etTitle.text.toString().trim()
-    val message = etMessage.text.toString().trim()
-    val targetGroup = etTargetGroup.text.toString()
-        .trim()
-        .ifBlank { "ALL" }
-
-    val effectiveDate = etEffectiveDate.text.toString().trim()
-
-    if (title.isBlank() || message.isBlank()) {
-        Toast.makeText(
-            this,
-            "Title and message are required.",
-            Toast.LENGTH_SHORT
-        ).show()
-        return
-    }
-
-    btnPublish.isEnabled = false
-
-    AnnouncementsRepository.postAnnouncement(
-        title = title,
-        category = selectedCategory,
-        message = message,
-        targetGroup = targetGroup,
-        effectiveDate = effectiveDate,
-
-        onSuccess = {
-
-            if (isFinishing || isDestroyed) return@postAnnouncement
-
-            btnPublish.isEnabled = true
-
-            etTitle.setText("")
-            etMessage.setText("")
-            etEffectiveDate.setText("")
-
+        if (uid.isNullOrBlank()) {
             Toast.makeText(
                 this,
-                "Announcement published.",
+                "Please sign in to view updates.",
                 Toast.LENGTH_SHORT
             ).show()
-
-            loadUpdates()
-        },
-
-        onError = { err ->
-
-            if (isFinishing || isDestroyed) return@postAnnouncement
-
-            btnPublish.isEnabled = true
-
-            Toast.makeText(
-                this,
-                err,
-                Toast.LENGTH_SHORT
-            ).show()
-        }
-    )
-}
-
-private fun loadUpdates() {
-
-    val uid = FirebaseAuth.getInstance().currentUser?.uid
-
-    if (uid.isNullOrBlank()) {
-        Toast.makeText(
-            this,
-            "Please sign in to view updates.",
-            Toast.LENGTH_SHORT
-        ).show()
-        return
-    }
-
-    val filterPosition =
-        if (::spFilterCategory.isInitialized) {
-            spFilterCategory.selectedItemPosition
-        } else {
-            0
+            return
         }
 
-    FirebaseFirestore.getInstance()
-        .collection("academies")
-        .document(uid)
-        .collection("announcements")
-        .orderBy("timestamp", Query.Direction.DESCENDING)
-        .get()
-        .addOnSuccessListener { snapshot ->
+        val filterPosition = spFilterCategory?.selectedItemPosition ?: 0
 
-            if (isFinishing || isDestroyed) return@addOnSuccessListener
+        FirebaseFirestore.getInstance()
+            .collection("academies")
+            .document(uid)
+            .collection("announcements")
+            .orderBy("timestamp", Query.Direction.DESCENDING)
+            .get()
+            .addOnSuccessListener { snapshot ->
+                if (isFinishing || isDestroyed) return@addOnSuccessListener
 
-            updatesList.clear()
+                updatesList.clear()
 
-            val categories = AnnouncementCategory.values()
+                val categories = AnnouncementCategory.values()
 
-            val wantedCategory =
-                if (
+                val wantedCategory = if (
                     filterPosition > 0 &&
                     filterPosition - 1 < categories.size
                 ) {
@@ -261,186 +242,173 @@ private fun loadUpdates() {
                     null
                 }
 
-            for (doc in snapshot.documents) {
+                for (doc in snapshot.documents) {
+                    val rawCategory = doc.get("category")
 
-                val rawCategory = doc.get("category")
-
-                val resolvedCategory =
-                    resolveCategory(rawCategory, categories)
+                    val resolvedCategory = resolveCategory(rawCategory, categories)
                         ?: continue
 
-                if (
-                    wantedCategory != null &&
-                    resolvedCategory != wantedCategory
-                ) {
-                    continue
-                }
+                    if (
+                        wantedCategory != null &&
+                        resolvedCategory != wantedCategory
+                    ) {
+                        continue
+                    }
 
-                val categoryString = when (rawCategory) {
-                    is String -> rawCategory.trim()
-                        .ifBlank { resolvedCategory.name }
+                    val categoryString = when (rawCategory) {
+                        is String -> rawCategory.trim()
+                            .ifBlank { resolvedCategory.name }
 
-                    is AnnouncementCategory -> rawCategory.name
+                        is AnnouncementCategory -> rawCategory.name
 
-                    else -> resolvedCategory.name
-                }
+                        else -> resolvedCategory.name
+                    }
 
-                updatesList.add(
-                    AcademyAnnouncement(
-                        id = doc.id,
-                        title = doc.getString("title") ?: "",
-                        category = categoryString,
-                        message = doc.getString("message") ?: "",
-                        targetGroup = doc.getString("targetGroup") ?: "ALL",
-                        effectiveDate = doc.getString("effectiveDate") ?: ""
+                    updatesList.add(
+                        AcademyAnnouncement(
+                            id = doc.id,
+                            title = doc.getString("title") ?: "",
+                            category = categoryString,
+                            message = doc.getString("message") ?: "",
+                            targetGroup = doc.getString("targetGroup") ?: "ALL",
+                            effectiveDate = doc.getString("effectiveDate") ?: ""
+                        )
                     )
-                )
+                }
+
+                adapter.notifyDataSetChanged()
+
+                tvEmpty?.visibility =
+                    if (updatesList.isEmpty()) View.VISIBLE else View.GONE
             }
+            .addOnFailureListener { error ->
+                if (isFinishing || isDestroyed) return@addOnFailureListener
 
-            adapter.notifyDataSetChanged()
-
-            tvEmpty.visibility =
-                if (updatesList.isEmpty()) View.VISIBLE else View.GONE
-        }
-        .addOnFailureListener { error ->
-
-            if (isFinishing || isDestroyed) return@addOnFailureListener
-
-            Toast.makeText(
-                this,
-                error.message ?: "Failed to load updates.",
-                Toast.LENGTH_SHORT
-            ).show()
-        }
-}
-
-private fun resolveCategory(
-    rawValue: Any?,
-    allCategories: Array<AnnouncementCategory>
-): AnnouncementCategory? {
-
-    if (rawValue is AnnouncementCategory) {
-        return rawValue
+                Toast.makeText(
+                    this,
+                    error.message ?: "Failed to load updates.",
+                    Toast.LENGTH_SHORT
+                ).show()
+            }
     }
 
-    val text = rawValue?.toString()?.trim().orEmpty()
-
-    if (text.isNotEmpty()) {
-
-        allCategories.firstOrNull {
-            it.name.equals(text, ignoreCase = true) ||
-                categoryToLabel(it.name).equals(
-                    text,
-                    ignoreCase = true
-                )
-        }?.let {
-            return it
+    private fun resolveCategory(
+        rawValue: Any?,
+        allCategories: Array<AnnouncementCategory>
+    ): AnnouncementCategory? {
+        if (rawValue is AnnouncementCategory) {
+            return rawValue
         }
+
+        val text = rawValue?.toString()?.trim().orEmpty()
+
+        if (text.isNotEmpty()) {
+            allCategories.firstOrNull {
+                it.name.equals(text, ignoreCase = true) ||
+                    categoryToLabel(it.name).equals(
+                        text,
+                        ignoreCase = true
+                    )
+            }?.let {
+                return it
+            }
+        }
+
+        return allCategories.firstOrNull()
     }
-
-    return allCategories.firstOrNull()
-}
-
 }
 
 internal fun categoryToLabel(category: String): String {
-
-return category.trim()
-    .replace('_', ' ')
-    .lowercase()
-    .replaceFirstChar {
-        it.uppercase()
-    }
-
+    return category.trim()
+        .replace('_', ' ')
+        .lowercase()
+        .replaceFirstChar {
+            it.uppercase()
+        }
 }
 
 class UpdatesAdapter(
-private val items: List<AcademyAnnouncement>,
-private val onDelete: (AcademyAnnouncement) -> Unit
+    private val items: List<AcademyAnnouncement>,
+    private val onDelete: (AcademyAnnouncement) -> Unit
 ) : RecyclerView.Adapter<UpdatesAdapter.ViewHolder>() {
 
-class ViewHolder(
-    val container: LinearLayout,
-    val tvTitle: TextView,
-    val tvMessage: TextView,
-    val tvCategory: TextView,
-    val btnDelete: Button
-) : RecyclerView.ViewHolder(container)
+    class ViewHolder(
+        val container: LinearLayout,
+        val tvTitle: TextView,
+        val tvMessage: TextView,
+        val tvCategory: TextView,
+        val btnDelete: Button
+    ) : RecyclerView.ViewHolder(container)
 
-override fun onCreateViewHolder(
-    parent: ViewGroup,
-    viewType: Int
-): ViewHolder {
+    override fun onCreateViewHolder(
+        parent: ViewGroup,
+        viewType: Int
+    ): ViewHolder {
+        val context = parent.context
 
-    val context = parent.context
+        val container = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(24, 20, 24, 20)
+            setBackgroundColor(Color.rgb(35, 35, 35))
+            layoutParams = RecyclerView.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply {
+                setMargins(12, 8, 12, 8)
+            }
+        }
 
-    val container = LinearLayout(context).apply {
-        orientation = LinearLayout.VERTICAL
-        setPadding(24, 20, 24, 20)
-        setBackgroundColor(Color.rgb(35, 35, 35))
-        layoutParams = RecyclerView.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT,
-            ViewGroup.LayoutParams.WRAP_CONTENT
-        ).apply {
-            setMargins(12, 8, 12, 8)
+        val category = TextView(context).apply {
+            textSize = 12f
+            setTextColor(Color.rgb(255, 190, 40))
+        }
+
+        val title = TextView(context).apply {
+            textSize = 18f
+            setTextColor(Color.WHITE)
+            setPadding(0, 8, 0, 8)
+        }
+
+        val message = TextView(context).apply {
+            textSize = 14f
+            setTextColor(Color.LTGRAY)
+            setPadding(0, 4, 0, 12)
+        }
+
+        val deleteButton = Button(context).apply {
+            text = "Delete Update"
+            setTextColor(Color.WHITE)
+            setBackgroundColor(Color.rgb(170, 25, 25))
+        }
+
+        container.addView(category)
+        container.addView(title)
+        container.addView(message)
+        container.addView(deleteButton)
+
+        return ViewHolder(
+            container,
+            title,
+            message,
+            category,
+            deleteButton
+        )
+    }
+
+    override fun onBindViewHolder(
+        holder: ViewHolder,
+        position: Int
+    ) {
+        val item = items[position]
+
+        holder.tvTitle.text = item.title
+        holder.tvMessage.text = item.message
+        holder.tvCategory.text = categoryToLabel(item.category)
+
+        holder.btnDelete.setOnClickListener {
+            onDelete(item)
         }
     }
 
-    val category = TextView(context).apply {
-        textSize = 12f
-        setTextColor(Color.rgb(255, 190, 40))
-    }
-
-    val title = TextView(context).apply {
-        textSize = 18f
-        setTextColor(Color.WHITE)
-        setPadding(0, 8, 0, 8)
-    }
-
-    val message = TextView(context).apply {
-        textSize = 14f
-        setTextColor(Color.LTGRAY)
-        setPadding(0, 4, 0, 12)
-    }
-
-    val deleteButton = Button(context).apply {
-        text = "Delete Update"
-        setTextColor(Color.WHITE)
-        setBackgroundColor(Color.rgb(170, 25, 25))
-    }
-
-    container.addView(category)
-    container.addView(title)
-    container.addView(message)
-    container.addView(deleteButton)
-
-    return ViewHolder(
-        container,
-        title,
-        message,
-        category,
-        deleteButton
-    )
-}
-
-override fun onBindViewHolder(
-    holder: ViewHolder,
-    position: Int
-) {
-
-    val item = items[position]
-
-    holder.tvTitle.text = item.title
-    holder.tvMessage.text = item.message
-
-    holder.tvCategory.text =
-        categoryToLabel(item.category)
-
-    holder.btnDelete.setOnClickListener {
-        onDelete(item)
-    }
-}
-
-override fun getItemCount(): Int = items.size
-
+    override fun getItemCount(): Int = items.size
 }
