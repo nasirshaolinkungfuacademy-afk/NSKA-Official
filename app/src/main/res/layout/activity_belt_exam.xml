@@ -1,197 +1,165 @@
 <?xml version="1.0" encoding="utf-8"?>
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/scrollBeltExam"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/nska_bg_black"
+    android:background="@color/nska_bg_dark"
     android:fillViewport="true">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:padding="16dp">
+        android:padding="14dp">
 
+        <!-- Reusable Top Header & Stat Strip -->
+        <include
+            android:id="@+id/layoutBeltExamHeader"
+            layout="@layout/view_warrior_stat_header"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content" />
+
+        <!-- Exam Session Hero Banner -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:gravity="center_vertical"
-            android:orientation="horizontal">
-
-            <ImageButton
-                android:id="@+id/btnBack"
-                android:layout_width="40dp"
-                android:layout_height="40dp"
-                android:background="@drawable/bg_dark_input_box"
-                android:contentDescription="Back"
-                android:src="?attr/homeAsUpIndicator"
-                app:tint="@color/nska_text_primary" />
+            android:layout_marginTop="14dp"
+            android:background="@drawable/bg_warrior_hero_panel"
+            android:orientation="vertical"
+            android:padding="16dp">
 
             <TextView
-                android:layout_width="0dp"
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="12dp"
-                android:layout_weight="1"
-                android:text="Schedule Belt Exam"
-                android:textColor="@color/nska_text_primary"
-                android:textSize="20sp"
+                android:text="SHAOLIN SASH &amp; BELT GRADING"
+                android:textColor="@color/nska_crimson_bright"
+                android:textSize="10sp"
                 android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tvBeltExamTitle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="3dp"
+                android:text="BELT PROMOTION EVALUATION"
+                android:textColor="@color/nska_text_primary"
+                android:textSize="16sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tvBeltExamSubtitle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="3dp"
+                android:text="Forms • Stances • Sanda Sparring • Weapons • Discipline"
+                android:textColor="#D0D0D8"
+                android:textSize="11sp" />
         </LinearLayout>
 
-        <com.google.android.material.card.MaterialCardView
+        <!-- Belt Grading Form Card -->
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="16dp">
+            android:layout_marginTop="14dp"
+            android:background="@drawable/bg_crimson_glow_card"
+            android:orientation="vertical"
+            android:padding="16dp">
 
-            <LinearLayout
-                android:layout_width="match_parent"
+            <TextView
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:padding="16dp">
+                android:text="WARRIOR ID OR NAME"
+                android:textColor="@color/nska_crimson_bright"
+                android:textSize="11sp"
+                android:textStyle="bold" />
 
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="SELECT STUDENT"
-                    android:textColor="@color/nska_red_bright"
-                    android:textSize="12sp"
-                    android:textStyle="bold" />
+            <EditText
+                android:id="@+id/etBeltExamStudent"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:layout_marginTop="6dp"
+                android:background="@drawable/bg_dark_input_box"
+                android:hint="e.g. NSKA-101 or warrior name"
+                android:inputType="text"
+                android:paddingHorizontal="14dp"
+                android:textColor="@color/nska_text_primary"
+                android:textColorHint="#8A8A98"
+                android:textSize="14sp" />
 
-                <com.google.android.material.textfield.TextInputLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:hint="Search Student (Name or ID)">
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:text="TARGET BELT / SASH RANK"
+                android:textColor="@color/nska_crimson_bright"
+                android:textSize="11sp"
+                android:textStyle="bold" />
 
-                    <com.google.android.material.textfield.TextInputEditText
-                        android:id="@+id/etSearchExamStudent"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:textColor="@color/nska_text_primary" />
-                </com.google.android.material.textfield.TextInputLayout>
+            <Spinner
+                android:id="@+id/spinnerTargetBeltRank"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:layout_marginTop="6dp"
+                android:background="@drawable/bg_dark_input_box"
+                android:paddingHorizontal="10dp" />
 
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="16dp"
-                    android:text="EXAM &amp; FEE INFORMATION"
-                    android:textColor="@color/nska_red_bright"
-                    android:textSize="12sp"
-                    android:textStyle="bold" />
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:text="EXAM DATE"
+                android:textColor="@color/nska_crimson_bright"
+                android:textSize="11sp"
+                android:textStyle="bold" />
 
-                <com.google.android.material.textfield.TextInputLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:hint="Next Rank / Belt">
+            <EditText
+                android:id="@+id/etBeltExamDate"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:layout_marginTop="6dp"
+                android:background="@drawable/bg_dark_input_box"
+                android:hint="e.g. 25 Dec 2026"
+                android:inputType="date"
+                android:paddingHorizontal="14dp"
+                android:textColor="@color/nska_text_primary"
+                android:textColorHint="#8A8A98"
+                android:textSize="14sp" />
 
-                    <com.google.android.material.textfield.TextInputEditText
-                        android:id="@+id/etNextRank"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:textColor="@color/nska_text_primary" />
-                </com.google.android.material.textfield.TextInputLayout>
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:text="INSTRUCTOR EVALUATION NOTES"
+                android:textColor="@color/nska_crimson_bright"
+                android:textSize="11sp"
+                android:textStyle="bold" />
 
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="10dp"
-                    android:orientation="horizontal">
+            <EditText
+                android:id="@+id/etBeltExamNotes"
+                android:layout_width="match_parent"
+                android:layout_height="84dp"
+                android:layout_marginTop="6dp"
+                android:background="@drawable/bg_dark_input_box"
+                android:gravity="top|start"
+                android:hint="Score on forms, conditioning, sparring &amp; discipline..."
+                android:inputType="textMultiLine"
+                android:padding="12dp"
+                android:textColor="@color/nska_text_primary"
+                android:textColorHint="#8A8A98"
+                android:textSize="13sp" />
 
-                    <com.google.android.material.textfield.TextInputLayout
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:hint="Exam Fee (Rs)">
-
-                        <com.google.android.material.textfield.TextInputEditText
-                            android:id="@+id/etExamFeeRs"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:inputType="numberDecimal"
-                            android:textColor="@color/nska_text_primary" />
-                    </com.google.android.material.textfield.TextInputLayout>
-
-                    <com.google.android.material.textfield.TextInputLayout
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="10dp"
-                        android:layout_weight="1"
-                        android:hint="Paid Amount (Rs)">
-
-                        <com.google.android.material.textfield.TextInputEditText
-                            android:id="@+id/etExamPaidRs"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:inputType="numberDecimal"
-                            android:textColor="@color/nska_text_primary" />
-                    </com.google.android.material.textfield.TextInputLayout>
-                </LinearLayout>
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="10dp"
-                    android:orientation="horizontal">
-
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/btnPickExamDate"
-                        style="@style/Widget.MaterialComponents.Button.OutlinedButton"
-                        android:layout_width="0dp"
-                        android:layout_height="48dp"
-                        android:layout_weight="1"
-                        android:text="Select Date"
-                        android:textColor="@color/nska_text_primary" />
-
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/btnPickExamTime"
-                        style="@style/Widget.MaterialComponents.Button.OutlinedButton"
-                        android:layout_width="0dp"
-                        android:layout_height="48dp"
-                        android:layout_marginStart="10dp"
-                        android:layout_weight="1"
-                        android:text="Select Time"
-                        android:textColor="@color/nska_text_primary" />
-                </LinearLayout>
-
-                <com.google.android.material.textfield.TextInputLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="10dp"
-                    android:hint="Exam Venue">
-
-                    <com.google.android.material.textfield.TextInputEditText
-                        android:id="@+id/etExamVenue"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:textColor="@color/nska_text_primary" />
-                </com.google.android.material.textfield.TextInputLayout>
-
-                <com.google.android.material.textfield.TextInputLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="10dp"
-                    android:hint="Examiner Name">
-
-                    <com.google.android.material.textfield.TextInputEditText
-                        android:id="@+id/etExaminerName"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:textColor="@color/nska_text_primary" />
-                </com.google.android.material.textfield.TextInputLayout>
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btnSaveExamRecord"
-                    android:layout_width="match_parent"
-                    android:layout_height="52dp"
-                    android:layout_marginTop="16dp"
-                    android:backgroundTint="@color/nska_red_primary"
-                    android:text="SAVE EXAM RECORD"
-                    android:textColor="@color/nska_text_primary"
-                    android:textStyle="bold"
-                    app:cornerRadius="12dp" />
-            </LinearLayout>
-        </com.google.android.material.card.MaterialCardView>
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnPromoteWarriorBelt"
+                style="@style/Widget.NSKA.Button.Primary"
+                android:layout_width="match_parent"
+                android:layout_height="52dp"
+                android:layout_marginTop="18dp"
+                android:text="APPROVE &amp; PROMOTE RANK"
+                android:textAllCaps="true"
+                android:textStyle="bold"
+                app:cornerRadius="12dp" />
+        </LinearLayout>
 
     </LinearLayout>
 </ScrollView>
