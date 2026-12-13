@@ -1,43 +1,69 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/cardUpdateItemRoot"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:layout_marginBottom="10dp"
-    android:background="#1A1A1A"
+    android:background="@drawable/bg_crimson_glow_card"
+    android:clickable="true"
+    android:focusable="true"
     android:orientation="vertical"
-    android:padding="12dp">
+    android:padding="14dp">
 
-    <TextView
-        android:id="@+id/tvUpdateCategory"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:text="GENERAL"
-        android:textColor="#FF4444"
-        android:textSize="12sp"
-        android:textStyle="bold" />
-
-    <TextView
-        android:id="@+id/tvUpdateTitle"
+    <!-- Top Row: Update Pill Badge & Timestamp -->
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="4dp"
-        android:textColor="#FFFFFF"
-        android:textSize="16sp"
-        android:textStyle="bold" />
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
 
+        <TextView
+            android:id="@+id/tvUpdateItemBadge"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:background="@drawable/bg_red_pill_badge"
+            android:paddingHorizontal="10dp"
+            android:paddingVertical="4dp"
+            android:text="UPDATE"
+            android:textColor="@color/nska_crimson_bright"
+            android:textSize="10sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/tvUpdateItemDate"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:gravity="end"
+            android:text="13 DEC 2026"
+            android:textColor="#A0A0B0"
+            android:textSize="10sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+
+    <!-- Update Title -->
     <TextView
-        android:id="@+id/tvUpdateMessage"
+        android:id="@+id/tvUpdateItemTitle"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="4dp"
-        android:textColor="#DDDDDD"
-        android:textSize="14sp" />
-
-    <Button
-        android:id="@+id/btnDeleteUpdate"
-        android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginTop="8dp"
-        android:text="Delete" />
+        android:ellipsize="end"
+        android:maxLines="2"
+        android:text="NSKA FEED UPDATE"
+        android:textColor="@color/nska_text_primary"
+        android:textSize="15sp"
+        android:textStyle="bold" />
+
+    <!-- Update Message -->
+    <TextView
+        android:id="@+id/tvUpdateItemMessage"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:ellipsize="end"
+        android:maxLines="3"
+        android:text="Latest academy news, class alerts, or belt exam notes..."
+        android:textColor="#C8C8D2"
+        android:textSize="12sp" />
 
 </LinearLayout>
