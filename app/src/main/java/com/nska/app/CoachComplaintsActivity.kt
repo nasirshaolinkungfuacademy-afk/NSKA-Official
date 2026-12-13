@@ -232,8 +232,14 @@ class CoachComplaintsActivity : AppCompatActivity() {
         }
 
         override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): TicketViewHolder {
-            val view = LayoutInflater.from(parent.context)
-                .inflate(R.layout.item_complaint_ticket, parent, false)
+            val context = parent.context
+            val layoutRes = context.resources.getIdentifier(
+                "item_complaint_ticket",
+                "layout",
+                context.packageName
+            )
+            val resolvedLayout = if (layoutRes != 0) layoutRes else android.R.layout.simple_list_item_2
+            val view = LayoutInflater.from(context).inflate(resolvedLayout, parent, false)
             return TicketViewHolder(view)
         }
 
@@ -244,12 +250,16 @@ class CoachComplaintsActivity : AppCompatActivity() {
         override fun getItemCount(): Int = items.size
 
         class TicketViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView) {
-            private val tvStatusBadge: TextView = itemView.findViewById(R.id.tvTicketStatus)
-            private val tvCategory: TextView = itemView.findViewById(R.id.tvTicketCategory)
-            private val tvSubject: TextView = itemView.findViewById(R.id.tvTicketSubject)
-            private val tvMessage: TextView = itemView.findViewById(R.id.tvTicketMessage)
-            private val tvMeta: TextView = itemView.findViewById(R.id.tvTicketMeta)
-            private val btnResolve: Button = itemView.findViewById(R.id.btnResolveTicket)
+            private fun findId(name: String): Int {
+                return itemView.resources.getIdentifier(name, "id", itemView.context.packageName)
+            }
+
+            private val tvStatusBadge: TextView? = itemView.findViewById(findId("tvTicketStatus"))
+            private val tvCategory: TextView? = itemView.findViewById(findId("tvTicketCategory"))
+            private val tvSubject: TextView? = itemView.findViewById(findId("tvTicketSubject"))
+            private val tvMessage: TextView? = itemView.findViewById(findId("tvTicketMessage"))
+            private val tvMeta: TextView? = itemView.findViewById(findId("tvTicketMeta"))
+            private val btnResolve: Button? = itemView.findViewById(findId("btnResolveTicket"))
 
             fun bind(
                 ticket: ComplaintTicket,
@@ -257,10 +267,10 @@ class CoachComplaintsActivity : AppCompatActivity() {
                 onResolveClick: (ComplaintTicket) -> Unit
             ) {
                 val isResolved = ticket.status == "RESOLVED"
-                tvStatusBadge.text = if (isResolved) "RESOLVED" else "OPEN"
-                tvCategory.text = ticket.category.uppercase(Locale.US)
-                tvSubject.text = ticket.subject
-                tvMessage.text = ticket.message
+                tvStatusBadge?.text = if (isResolved) "RESOLVED" else "OPEN"
+                tvCategory?.text = ticket.category.uppercase(Locale.US)
+                tvSubject?.text = ticket.subject
+                tvMessage?.text = ticket.message
 
                 val senderInfo = if (ticket.studentId.isNotBlank()) {
                     "Student ID: ${ticket.studentId}"
@@ -268,11 +278,11 @@ class CoachComplaintsActivity : AppCompatActivity() {
                     "Role: ${ticket.role.ifBlank { "Member" }}"
                 }
                 val dateText = ticket.createdAt?.let { formatter.format(it) } ?: "Pending timestamp"
-                tvMeta.text = "$senderInfo  |  $dateText"
+                tvMeta?.text = "$senderInfo  |  $dateText"
 
-                btnResolve.isEnabled = !isResolved
-                btnResolve.text = if (isResolved) "RESOLVED" else "MARK RESOLVED"
-                btnResolve.setOnClickListener {
+                btnResolve?.isEnabled = !isResolved
+                btnResolve?.text = if (isResolved) "RESOLVED" else "MARK RESOLVED"
+                btnResolve?.setOnClickListener {
                     if (!isResolved) {
                         onResolveClick(ticket)
                     }
