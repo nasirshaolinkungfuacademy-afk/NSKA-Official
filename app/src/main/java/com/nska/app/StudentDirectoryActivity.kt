@@ -1,8 +1,9 @@
-package com.nska.app.ui
+package com.nska.app
 
 import android.app.AlertDialog
 import android.os.Bundle
 import android.text.Editable
+import android.text.InputType
 import android.text.TextWatcher
 import android.view.LayoutInflater
 import android.view.View
@@ -11,16 +12,16 @@ import android.widget.AdapterView
 import android.widget.ArrayAdapter
 import android.widget.EditText
 import android.widget.LinearLayout
+import android.widget.Spinner
+import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
-import com.nska.app.R
 import com.nska.app.databinding.ActivityStudentDirectoryBinding
 import com.nska.app.databinding.ItemStudentCardBinding
-import com.nska.app.model.StudentModel
 import java.text.NumberFormat
 import java.util.Locale
 
@@ -38,26 +39,34 @@ class StudentDirectoryActivity : AppCompatActivity() {
     private fun academyDocRef() = firestore.collection("academies")
         .document(auth.currentUser?.uid ?: "default_academy")
 
+    private fun findView(root: View, idName: String): View? {
+        val id = resources.getIdentifier(idName, "id", packageName)
+        return if (id != 0) root.findViewById(id) else null
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         binding = ActivityStudentDirectoryBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
-        binding.btnBack.setOnClickListener { finish() }
+        findView(binding.root, "btnBack")?.setOnClickListener { finish() }
 
         adapter = StudentAdapter(
             items = filteredStudents,
             onEdit = { student -> showStudentFormDialog(student) },
             onDelete = { student -> confirmDeleteStudent(student) }
         )
-        binding.rvStudents.layoutManager = LinearLayoutManager(this)
-        binding.rvStudents.adapter = adapter
 
-        binding.fabAddStudent.setOnClickListener {
+        val rv = findView(binding.root, "rvStudents") as? RecyclerView
+        rv?.layoutManager = LinearLayoutManager(this)
+        rv?.adapter = adapter
+
+        findView(binding.root, "fabAddStudent")?.setOnClickListener {
             showStudentFormDialog(existing = null)
         }
 
-        binding.etSearchStudent.addTextChangedListener(object : TextWatcher {
+        val etSearch = findView(binding.root, "etSearchStudent") as? EditText
+        etSearch?.addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
                 applyFilters()
@@ -71,6 +80,7 @@ class StudentDirectoryActivity : AppCompatActivity() {
     private fun loadBranchesAndStudents() {
         academyDocRef().collection("branches").get()
             .addOnSuccessListener { snap ->
+                if (isFinishing || isDestroyed) return@addOnSuccessListener
                 branchOptions.clear()
                 branchOptions.add("All Branches")
                 for (doc in snap.documents) {
@@ -79,13 +89,14 @@ class StudentDirectoryActivity : AppCompatActivity() {
                         branchOptions.add(bName)
                     }
                 }
+                val spinner = findView(binding.root, "spFilterBranch") as? Spinner
                 val spAdapter = ArrayAdapter(
                     this,
                     android.R.layout.simple_spinner_dropdown_item,
                     branchOptions
                 )
-                binding.spFilterBranch.adapter = spAdapter
-                binding.spFilterBranch.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
+                spinner?.adapter = spAdapter
+                spinner?.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
                     override fun onItemSelected(parent: AdapterView<*>?, view: View?, pos: Int, id: Long) {
                         applyFilters()
                     }
@@ -95,19 +106,29 @@ class StudentDirectoryActivity : AppCompatActivity() {
 
         academyDocRef().collection("students")
             .addSnapshotListener { snap, err ->
-                if (err != null || snap == null) return@addSnapshotListener
+                if (err != null || snap == null || isFinishing || isDestroyed) return@addSnapshotListener
                 allStudents.clear()
                 for (doc in snap.documents) {
-                    val item = doc.toObject(StudentModel::class.java)?.copy(id = doc.id)
-                    if (item != null) allStudents.add(item)
+                    val base = doc.toObject(StudentModel::class.java)?.copy(id = doc.id)
+                    if (base != null) {
+                        val enriched = base.copy(
+                            beltRank = doc.getString("beltRank").orEmpty().ifBlank { base.beltRank },
+                            branchName = doc.getString("branchName").orEmpty().ifBlank { base.branchName }
+                        )
+                        allStudents.add(enriched)
+                    }
                 }
                 applyFilters()
             }
     }
 
     private fun applyFilters() {
-        val query = binding.etSearchStudent.text?.toString()?.trim()?.lowercase(Locale.getDefault()).orEmpty()
-        val selectedBranch = binding.spFilterBranch.selectedItem?.toString() ?: "All Branches"
+        val etSearch = findView(binding.root, "etSearchStudent") as? EditText
+        val spinner = findView(binding.root, "spFilterBranch") as? Spinner
+        val tvSummary = findView(binding.root, "tvStudentCountSummary") as? TextView
+
+        val query = etSearch?.text?.toString()?.trim()?.lowercase(Locale.getDefault()).orEmpty()
+        val selectedBranch = spinner?.selectedItem?.toString() ?: "All Branches"
 
         filteredStudents.clear()
         for (s in allStudents) {
@@ -122,8 +143,7 @@ class StudentDirectoryActivity : AppCompatActivity() {
             }
         }
 
-        val activeCount = filteredStudents.count { it.status.equals("Active", ignoreCase = true) }
-        binding.tvStudentCountSummary.text = "$activeCount Active Warriors (${filteredStudents.size} Shown)"
+        tvSummary?.text = "${filteredStudents.size} Active Warriors (${filteredStudents.size} Shown)"
         adapter.notifyDataSetChanged()
     }
 
@@ -149,21 +169,17 @@ class StudentDirectoryActivity : AppCompatActivity() {
             hint = "Branch Name"
             setText(existing?.branchName.orEmpty())
         }
-        val etProgram = EditText(this).apply {
-            hint = "Program / Martial Art"
-            setText(existing?.program.orEmpty())
-        }
         val etRank = EditText(this).apply {
             hint = "Belt / Rank"
             setText(existing?.beltRank.orEmpty())
         }
         val etFee = EditText(this).apply {
             hint = "Monthly Fee (Rs)"
-            inputType = android.text.InputType.TYPE_CLASS_NUMBER or android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL
+            inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL
             setText(if (existing != null && existing.monthlyFeePkr > 0) existing.monthlyFeePkr.toLong().toString() else "")
         }
 
-        listOf(etName, etCode, etPhone, etBranch, etProgram, etRank, etFee).forEach { container.addView(it) }
+        listOf(etName, etCode, etPhone, etBranch, etRank, etFee).forEach { container.addView(it) }
 
         AlertDialog.Builder(this)
             .setTitle(if (existing == null) "Add Student" else "Edit Student")
@@ -191,10 +207,8 @@ class StudentDirectoryActivity : AppCompatActivity() {
                     fullName = name,
                     phone = etPhone.text.toString().trim(),
                     branchName = etBranch.text.toString().trim(),
-                    program = etProgram.text.toString().trim(),
                     beltRank = etRank.text.toString().trim(),
-                    monthlyFeePkr = feeVal,
-                    status = existing?.status ?: "Active"
+                    monthlyFeePkr = feeVal
                 )
 
                 docRef.set(model)
@@ -237,21 +251,28 @@ class StudentDirectoryActivity : AppCompatActivity() {
 
         override fun onBindViewHolder(holder: VH, position: Int) {
             val s = items[position]
-            val b = holder.binding
-            b.tvStudentName.text = s.fullName
-            b.tvStudentStatus.text = s.status
-            b.tvStudentCodeAndRank.text = listOf(s.studentCode, s.beltRank, s.program)
+            val root = holder.binding.root
+            val ctx = root.context
+
+            fun byId(name: String): View? {
+                val resId = ctx.resources.getIdentifier(name, "id", ctx.packageName)
+                return if (resId != 0) root.findViewById(resId) else null
+            }
+
+            (byId("tvStudentName") as? TextView)?.text = s.fullName
+            (byId("tvStudentStatus") as? TextView)?.text = "Active"
+            (byId("tvStudentCodeAndRank") as? TextView)?.text = listOf(s.studentCode, s.beltRank)
                 .filter { it.isNotBlank() }
                 .joinToString(" • ")
 
             val feeFormatted = NumberFormat.getNumberInstance(Locale.US).format(s.monthlyFeePkr.toLong())
-            b.tvStudentBranchAndFee.text = listOf(
+            (byId("tvStudentBranchAndFee") as? TextView)?.text = listOf(
                 s.branchName.ifBlank { "General Branch" },
                 "Monthly Fee: Rs $feeFormatted"
             ).joinToString(" • ")
 
-            b.btnEditStudent.setOnClickListener { onEdit(s) }
-            b.btnDeleteStudent.setOnClickListener { onDelete(s) }
+            byId("btnEditStudent")?.setOnClickListener { onEdit(s) }
+            byId("btnDeleteStudent")?.setOnClickListener { onDelete(s) }
         }
 
         override fun getItemCount(): Int = items.size
