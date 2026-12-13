@@ -1,4 +1,4 @@
-package com.nska.app.ui
+package com.nska.app
 
 import android.content.Intent
 import android.graphics.Canvas
