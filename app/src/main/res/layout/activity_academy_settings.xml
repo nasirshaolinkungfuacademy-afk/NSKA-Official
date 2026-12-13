@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/scrollAcademySettings"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
@@ -95,7 +95,7 @@
                 android:inputType="number"
                 android:paddingHorizontal="14dp"
                 android:textColor="@color/nska_text_primary"
-                android:textColorHint="#8A8A98"
+                android:textColorHint="@color/nska_text_muted"
                 android:textSize="14sp" />
 
             <com.google.android.material.button.MaterialButton
