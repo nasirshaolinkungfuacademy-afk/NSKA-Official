@@ -1,72 +1,63 @@
 <?xml version="1.0" encoding="utf-8"?>
-<com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/cardAttendanceMarkRoot"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_marginBottom="8dp">
+    android:layout_marginBottom="10dp"
+    android:background="@drawable/bg_crimson_glow_card"
+    android:clickable="true"
+    android:focusable="true"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:padding="14dp">
 
+    <!-- Warrior Name, ID & Training Track -->
     <LinearLayout
-        android:layout_width="match_parent"
+        android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:gravity="center_vertical"
-        android:orientation="horizontal"
-        android:padding="12dp">
+        android:layout_weight="1"
+        android:orientation="vertical">
 
-        <LinearLayout
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:orientation="vertical">
-
-            <TextView
-                android:id="@+id/tvAttStudentName"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="Student Name"
-                android:textColor="@color/nska_text_primary"
-                android:textSize="15sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:id="@+id/tvAttStudentMeta"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="ID • Rank"
-                android:textColor="@color/nska_text_secondary"
-                android:textSize="12sp" />
-        </LinearLayout>
-
-        <RadioGroup
-            android:id="@+id/rgAttendanceStatus"
+        <TextView
+            android:id="@+id/tvAttendanceMarkName"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:orientation="horizontal">
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:text="WARRIOR NAME"
+            android:textColor="@color/nska_text_primary"
+            android:textSize="15sp"
+            android:textStyle="bold" />
 
-            <RadioButton
-                android:id="@+id/rbPresent"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:checked="true"
-                android:text="P"
-                android:textColor="@color/nska_green_success"
-                android:textStyle="bold" />
+        <TextView
+            android:id="@+id/tvAttendanceMarkMeta"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:text="ID: NSKA-101 • SHAOLIN KUNG FU"
+            android:textColor="#C8C8D2"
+            android:textSize="11sp" />
 
-            <RadioButton
-                android:id="@+id/rbAbsent"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="6dp"
-                android:text="A"
-                android:textColor="@color/nska_red_bright"
-                android:textStyle="bold" />
-
-            <RadioButton
-                android:id="@+id/rbLeave"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="6dp"
-                android:text="L"
-                android:textColor="@color/nska_amber_warning"
-                android:textStyle="bold" />
-        </RadioGroup>
+        <TextView
+            android:id="@+id/tvAttendanceMarkStatusLabel"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:text="MARK STATUS: PRESENT"
+            android:textColor="@color/nska_crimson_bright"
+            android:textSize="10sp"
+            android:textStyle="bold" />
     </LinearLayout>
-</com.google.android.material.card.MaterialCardView>
+
+    <!-- Quick Mark Checkbox / Toggle -->
+    <CheckBox
+        android:id="@+id/cbAttendanceMarkPresent"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="8dp"
+        android:buttonTint="@color/nska_crimson_bright"
+        android:checked="true" />
+
+</LinearLayout>
