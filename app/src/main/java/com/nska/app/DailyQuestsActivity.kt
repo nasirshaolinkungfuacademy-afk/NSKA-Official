@@ -3,43 +3,65 @@ package com.nska.app.ui
 import android.app.AlertDialog
 import android.os.Bundle
 import android.view.LayoutInflater
+import android.view.View
 import android.view.ViewGroup
+import android.widget.Button
+import android.widget.CheckBox
 import android.widget.EditText
 import android.widget.LinearLayout
+import android.widget.ProgressBar
+import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
-import com.nska.app.databinding.ActivityDailyQuestsBinding
-import com.nska.app.databinding.ItemQuestTaskBinding
-import com.nska.app.model.QuestTaskItem
 import java.util.UUID
+
+data class QuestTaskItem(
+    val taskId: String = "",
+    val title: String = "",
+    val targetRepsOrTime: String = "",
+    val rewardMinutes: Int = 0
+)
 
 class DailyQuestsActivity : AppCompatActivity() {
 
-    private lateinit var binding: ActivityDailyQuestsBinding
     private val tasks = mutableListOf<QuestTaskItem>()
     private val completedIds = mutableSetOf<String>()
     private lateinit var adapter: QuestTaskAdapter
 
+    private var tvQuestProgressSummary: TextView? = null
+    private var pbQuestCompletion: ProgressBar? = null
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        binding = ActivityDailyQuestsBinding.inflate(layoutInflater)
-        setContentView(binding.root)
 
-        binding.btnBack.setOnClickListener { finish() }
+        val layoutId = resources.getIdentifier("activity_daily_quests", "layout", packageName)
+        if (layoutId == 0) {
+            Toast.makeText(this, "Daily quests layout not found.", Toast.LENGTH_LONG).show()
+            finish()
+            return
+        }
+        setContentView(layoutId)
+
+        tvQuestProgressSummary = findViewByName("tvQuestProgressSummary") as? TextView
+        pbQuestCompletion = findViewByName("pbQuestCompletion") as? ProgressBar
+
+        findViewByName("btnBack")?.setOnClickListener { finish() }
 
         adapter = QuestTaskAdapter(tasks, completedIds) { _, _ ->
             refreshQuestProgress()
         }
-        binding.rvQuestTasks.layoutManager = LinearLayoutManager(this)
-        binding.rvQuestTasks.adapter = adapter
 
-        binding.btnAddQuestTask.setOnClickListener {
+        val rvQuestTasks = findViewByName("rvQuestTasks") as? RecyclerView
+        rvQuestTasks?.layoutManager = LinearLayoutManager(this)
+        rvQuestTasks?.adapter = adapter
+
+        findViewByName("btnAddQuestTask")?.setOnClickListener {
             showAddQuestDialog()
         }
 
-        binding.btnSaveQuestProgress.setOnClickListener {
+        findViewByName("btnSaveQuestProgress")?.setOnClickListener {
             val doneCount = completedIds.size
             val earnedMins = tasks.filter { completedIds.contains(it.taskId) }.sumOf { it.rewardMinutes }
             Toast.makeText(
@@ -52,6 +74,11 @@ class DailyQuestsActivity : AppCompatActivity() {
 
         seedInitialQuests()
         refreshQuestProgress()
+    }
+
+    private fun findViewByName(name: String): View? {
+        val id = resources.getIdentifier(name, "id", packageName)
+        return if (id != 0) findViewById(id) else null
     }
 
     private fun seedInitialQuests() {
@@ -106,8 +133,8 @@ class DailyQuestsActivity : AppCompatActivity() {
         val done = tasks.count { completedIds.contains(it.taskId) }
         val mins = tasks.filter { completedIds.contains(it.taskId) }.sumOf { it.rewardMinutes }
         val pct = if (total > 0) ((done * 100) / total) else 0
-        binding.tvQuestProgressSummary.text = "$done/$total Tasks Completed • $mins Min Logged"
-        binding.pbQuestCompletion.progress = pct
+        tvQuestProgressSummary?.text = "$done/$total Tasks Completed • $mins Min Logged"
+        pbQuestCompletion?.progress = pct
     }
 
     private class QuestTaskAdapter(
@@ -116,22 +143,36 @@ class DailyQuestsActivity : AppCompatActivity() {
         private val onToggle: (QuestTaskItem, Boolean) -> Unit
     ) : RecyclerView.Adapter<QuestTaskAdapter.VH>() {
 
-        class VH(val binding: ItemQuestTaskBinding) : RecyclerView.ViewHolder(binding.root)
+        class VH(itemView: View) : RecyclerView.ViewHolder(itemView) {
+            private fun findId(name: String): Int {
+                return itemView.resources.getIdentifier(name, "id", itemView.context.packageName)
+            }
+
+            val tvQuestTitle: TextView? = itemView.findViewById(findId("tvQuestTitle"))
+            val tvQuestTargetAndReward: TextView? = itemView.findViewById(findId("tvQuestTargetAndReward"))
+            val cbQuestDone: CheckBox? = itemView.findViewById(findId("cbQuestDone"))
+        }
 
         override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): VH {
-            val b = ItemQuestTaskBinding.inflate(LayoutInflater.from(parent.context), parent, false)
-            return VH(b)
+            val context = parent.context
+            val layoutRes = context.resources.getIdentifier(
+                "item_quest_task",
+                "layout",
+                context.packageName
+            )
+            val resolvedLayout = if (layoutRes != 0) layoutRes else android.R.layout.simple_list_item_1
+            val view = LayoutInflater.from(context).inflate(resolvedLayout, parent, false)
+            return VH(view)
         }
 
         override fun onBindViewHolder(holder: VH, position: Int) {
             val item = items[position]
-            val b = holder.binding
-            b.tvQuestTitle.text = item.title
-            b.tvQuestTargetAndReward.text = "${item.targetRepsOrTime} • +${item.rewardMinutes} Min"
+            holder.tvQuestTitle?.text = item.title
+            holder.tvQuestTargetAndReward?.text = "${item.targetRepsOrTime} • +${item.rewardMinutes} Min"
 
-            b.cbQuestDone.setOnCheckedChangeListener(null)
-            b.cbQuestDone.isChecked = doneSet.contains(item.taskId)
-            b.cbQuestDone.setOnCheckedChangeListener { _, checked ->
+            holder.cbQuestDone?.setOnCheckedChangeListener(null)
+            holder.cbQuestDone?.isChecked = doneSet.contains(item.taskId)
+            holder.cbQuestDone?.setOnCheckedChangeListener { _, checked ->
                 if (checked) doneSet.add(item.taskId) else doneSet.remove(item.taskId)
                 onToggle(item, checked)
             }
