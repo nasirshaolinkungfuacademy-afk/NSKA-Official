@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import android.view.View
+import android.view.ViewGroup
 import android.widget.Button
 import android.widget.EditText
 import android.widget.TextView
@@ -30,14 +31,90 @@ class LoginActivity : AppCompatActivity() {
         return if (id != 0) binding.root.findViewById(id) else null
     }
 
-    private fun btnLogin(): Button? = findView("btnLogin") as? Button
-    private fun etEmail(): EditText? = findView("etEmail") as? EditText
-    private fun etPassword(): EditText? = findView("etPassword") as? EditText
-    private fun tilEmail(): TextInputLayout? = findView("tilEmail") as? TextInputLayout
-    private fun tilPassword(): TextInputLayout? = findView("tilPassword") as? TextInputLayout
-    private fun tvForgotPassword(): TextView? = findView("tvForgotPassword") as? TextView
-    private fun btnCreateAccount(): View? = findView("btnCreateAccount")
-    private fun btnFingerprint(): Button? = findView("btnFingerprint") as? Button
+    private fun firstAvailableView(vararg idNames: String): View? {
+        for (name in idNames) {
+            val v = findView(name)
+            if (v != null) return v
+        }
+        return null
+    }
+
+    private fun findViewByExactText(root: View, targetText: String): View? {
+        if (root is TextView) {
+            val current = root.text?.toString()?.trim().orEmpty()
+            if (current.equals(targetText, ignoreCase = true)) {
+                return root
+            }
+        }
+        if (root is ViewGroup) {
+            for (i in 0 until root.childCount) {
+                val found = findViewByExactText(root.getChildAt(i), targetText)
+                if (found != null) return found
+            }
+        }
+        return null
+    }
+
+    private fun findFirstEditText(root: View): EditText? {
+        if (root is EditText) return root
+        if (root is ViewGroup) {
+            for (i in 0 until root.childCount) {
+                val found = findFirstEditText(root.getChildAt(i))
+                if (found != null) return found
+            }
+        }
+        return null
+    }
+
+    private fun btnLogin(): Button? {
+        val v = firstAvailableView("btnLogin", "btnSignIn", "btnCommandCenter", "btnLoginCommandCenter")
+        return (v as? Button) ?: (findViewByExactText(binding.root, "SIGN IN TO COMMAND CENTER") as? Button)
+    }
+
+    private fun btnStudentCoachPortal(): View? {
+        return firstAvailableView("btnStudentCoachPortal", "btnPortal", "btnStudentPortal", "btnCoachPortal")
+            ?: findViewByExactText(binding.root, "STUDENT / COACH PORTAL")
+    }
+
+    private fun etEmail(): EditText? {
+        val v = firstAvailableView("etEmail", "etIdentifier", "etUserId", "etLoginId", "etEmailOrId")
+        return (v as? EditText) ?: findFirstEditText(binding.root)
+    }
+
+    private fun etPassword(): EditText? {
+        val v = firstAvailableView("etPassword", "etPass") as? EditText
+        if (v != null) return v
+        val allEdits = mutableListOf<EditText>()
+        collectEditTexts(binding.root, allEdits)
+        return allEdits.getOrNull(1)
+    }
+
+    private fun collectEditTexts(view: View, out: MutableList<EditText>) {
+        if (view is EditText) {
+            out.add(view)
+        } else if (view is ViewGroup) {
+            for (i in 0 until view.childCount) {
+                collectEditTexts(view.getChildAt(i), out)
+            }
+        }
+    }
+
+    private fun tilEmail(): TextInputLayout? =
+        firstAvailableView("tilEmail", "tilIdentifier", "tilUserId", "tilLoginId") as? TextInputLayout
+
+    private fun tilPassword(): TextInputLayout? =
+        firstAvailableView("tilPassword", "tilPass") as? TextInputLayout
+
+    private fun tvForgotPassword(): TextView? =
+        firstAvailableView("tvForgotPassword", "btnForgotPassword") as? TextView
+
+    private fun btnCreateAccount(): View? {
+        return firstAvailableView("btnCreateAccount", "btnRegister", "tvRegister", "tvCreateAccount", "btnRegisterWarrior")
+            ?: findViewByExactText(binding.root, "NEW ACCOUNT? REGISTER WARRIOR")
+    }
+
+    private fun btnFingerprint(): Button? =
+        firstAvailableView("btnFingerprint", "btnBiometric") as? Button
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -100,6 +177,18 @@ class LoginActivity : AppCompatActivity() {
                         Toast.LENGTH_LONG
                     ).show()
                 }
+        }
+
+        btnStudentCoachPortal()?.setOnClickListener {
+            try {
+                startActivity(Intent(this, PortalLoginActivity::class.java))
+            } catch (e: Exception) {
+                Toast.makeText(
+                    this,
+                    "Unable to open student/coach portal",
+                    Toast.LENGTH_SHORT
+                ).show()
+            }
         }
 
         tvForgotPassword()?.setOnClickListener {
@@ -237,7 +326,7 @@ class LoginActivity : AppCompatActivity() {
                         cacheFallbackSession(
                             academyId,
                             academyName.ifEmpty {
-                                "Nasir Shaolin Kung Fu Academy"
+                                "Universal Warrior"
                             }
                         )
                         openFallbackCoachScreen()
@@ -246,7 +335,7 @@ class LoginActivity : AppCompatActivity() {
                         cacheFallbackSession(
                             academyId,
                             academyName.ifEmpty {
-                                "Nasir Shaolin Kung Fu Academy"
+                                "Universal Warrior"
                             }
                         )
                         openFallbackAcademyScreen()
@@ -255,7 +344,7 @@ class LoginActivity : AppCompatActivity() {
             }
             .addOnFailureListener {
                 if (isFinishing || isDestroyed) return@addOnFailureListener
-                cacheFallbackSession(uid, "Nasir Shaolin Kung Fu Academy")
+                cacheFallbackSession(uid, "Universal Warrior")
                 setLoading(false)
                 openFallbackAcademyScreen()
             }
@@ -274,6 +363,7 @@ class LoginActivity : AppCompatActivity() {
 
     private fun setLoading(isLoading: Boolean) {
         btnLogin()?.isEnabled = !isLoading
+        btnStudentCoachPortal()?.isEnabled = !isLoading
         btnCreateAccount()?.isEnabled = !isLoading
         btnFingerprint()?.isEnabled = !isLoading
         tvForgotPassword()?.isEnabled = !isLoading
@@ -281,7 +371,7 @@ class LoginActivity : AppCompatActivity() {
         btnLogin()?.text = if (isLoading) {
             "LOGGING IN..."
         } else {
-            "LOGIN"
+            "SIGN IN TO COMMAND CENTER"
         }
     }
 
@@ -452,7 +542,7 @@ class LoginActivity : AppCompatActivity() {
                     }
                 }
 
-                override fun onAuthenticationError(
+                                override fun onAuthenticationError(
                     errorCode: Int,
                     errString: CharSequence
                 ) {
