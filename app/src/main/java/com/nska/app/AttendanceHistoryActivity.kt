@@ -1,7 +1,10 @@
 package com.nska.app
 
 import android.os.Bundle
+import android.text.Editable
+import android.text.TextWatcher
 import android.view.LayoutInflater
+import android.view.View
 import android.view.ViewGroup
 import androidx.appcompat.app.AppCompatActivity
 import androidx.recyclerview.widget.LinearLayoutManager
@@ -19,7 +22,8 @@ class AttendanceHistoryActivity : AppCompatActivity() {
     private val auth by lazy { FirebaseAuth.getInstance() }
     private val firestore by lazy { FirebaseFirestore.getInstance() }
 
-    private val records = mutableListOf<AttendanceRecord>()
+    private val allRecords = mutableListOf<AttendanceRecord>()
+    private val displayedRecords = mutableListOf<AttendanceRecord>()
     private lateinit var adapter: AttendanceHistoryAdapter
 
     private fun academyDocRef() = firestore.collection("academies")
@@ -30,14 +34,45 @@ class AttendanceHistoryActivity : AppCompatActivity() {
         binding = ActivityAttendanceHistoryBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
-        binding.btnBack.setOnClickListener { finish() }
+        adapter = AttendanceHistoryAdapter(displayedRecords)
+        binding.rvAttendanceHistoryList.layoutManager = LinearLayoutManager(this)
+        binding.rvAttendanceHistoryList.adapter = adapter
 
-        adapter = AttendanceHistoryAdapter(records)
-        binding.rvAttendanceHistory.layoutManager = LinearLayoutManager(this)
-        binding.rvAttendanceHistory.adapter = adapter
+        setupSearchFilter()
 
         val filterStudentId = intent.getStringExtra("EXTRA_STUDENT_ID").orEmpty()
         loadAttendanceRecords(filterStudentId)
+    }
+
+    private fun setupSearchFilter() {
+        binding.etSearchAttendanceHistory.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+                applyFilter(s?.toString().orEmpty())
+            }
+            override fun afterTextChanged(s: Editable?) = Unit
+        })
+    }
+
+    private fun applyFilter(queryText: String) {
+        val q = queryText.trim().lowercase()
+        displayedRecords.clear()
+        if (q.isEmpty()) {
+            displayedRecords.addAll(allRecords)
+        } else {
+            displayedRecords.addAll(
+                allRecords.filter { r ->
+                    r.studentName.lowercase().contains(q) ||
+                        r.studentCode.lowercase().contains(q) ||
+                        r.studentId.lowercase().contains(q) ||
+                        r.date.lowercase().contains(q) ||
+                        r.branchName.lowercase().contains(q)
+                }
+            )
+        }
+        binding.tvAttendanceHistoryEmpty.visibility =
+            if (displayedRecords.isEmpty()) View.VISIBLE else View.GONE
+        adapter.notifyDataSetChanged()
     }
 
     private fun loadAttendanceRecords(filterStudentId: String) {
@@ -51,30 +86,14 @@ class AttendanceHistoryActivity : AppCompatActivity() {
         }
 
         finalQuery.get().addOnSuccessListener { snap ->
-            records.clear()
-            var presentCount = 0
-            var absentCount = 0
-            var leaveCount = 0
-
+            allRecords.clear()
             for (doc in snap.documents) {
                 val r = doc.toObject(AttendanceRecord::class.java)
                 if (r != null) {
-                    records.add(r)
-                    when (r.status) {
-                        "P" -> presentCount++
-                        "A" -> absentCount++
-                        "L" -> leaveCount++
-                    }
+                    allRecords.add(r)
                 }
             }
-
-            val total = records.size
-            val pct = if (total > 0) ((presentCount * 100) / total) else 0
-            binding.tvOverallAttendancePct.text = "$pct%"
-            binding.pbOverallAttendance.progress = pct
-            binding.tvAttendanceBreakdown.text =
-                "Present: $presentCount • Absent: $absentCount • Leave: $leaveCount"
-            adapter.notifyDataSetChanged()
+            applyFilter(binding.etSearchAttendanceHistory.text?.toString().orEmpty())
         }
     }
 
