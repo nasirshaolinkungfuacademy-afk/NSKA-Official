@@ -115,26 +115,38 @@ class AttendanceHistoryActivity : AppCompatActivity() {
         override fun onBindViewHolder(holder: VH, position: Int) {
             val r = items[position]
             val b = holder.binding
-            b.tvHistTitle.text = "${r.studentName} • ${r.date}"
-            b.tvHistSub.text = listOf(r.studentCode, r.branchName.ifBlank { "General" })
+
+            b.tvAttendanceHistoryDate.text = r.date.ifBlank { "ATTENDANCE RECORD" }
+            b.tvAttendanceHistoryWarrior.text = listOf(r.studentName, r.studentCode)
                 .filter { it.isNotBlank() }
                 .joinToString(" • ")
+                .ifBlank { "WARRIOR" }
+            b.tvAttendanceHistoryMode.text = listOf(
+                r.branchName.ifBlank { "General" },
+                r.note.ifBlank { "Attendance Log" }
+            ).joinToString(" • ")
 
-            when (r.status) {
-                "A" -> {
-                    b.tvHistBadge.text = "ABSENT"
-                    b.tvHistBadge.setTextColor(holder.itemView.context.getColor(R.color.nska_red_bright))
-                    b.tvHistBadge.setBackgroundResource(R.drawable.bg_red_pill_badge)
+            when (r.status.uppercase()) {
+                "A", "ABSENT" -> {
+                    b.tvAttendanceHistoryStatusBadge.text = "ABSENT"
+                    b.tvAttendanceHistoryStatusBadge.setTextColor(
+                        holder.itemView.context.getColor(R.color.nska_red_bright)
+                    )
+                    b.tvAttendanceHistoryStatusBadge.setBackgroundResource(R.drawable.bg_red_pill_badge)
                 }
-                "L" -> {
-                    b.tvHistBadge.text = "LEAVE"
-                    b.tvHistBadge.setTextColor(holder.itemView.context.getColor(R.color.nska_amber_warning))
-                    b.tvHistBadge.setBackgroundResource(R.drawable.bg_status_amber)
+                "L", "LEAVE" -> {
+                    b.tvAttendanceHistoryStatusBadge.text = "LEAVE"
+                    b.tvAttendanceHistoryStatusBadge.setTextColor(
+                        holder.itemView.context.getColor(R.color.nska_amber_warning)
+                    )
+                    b.tvAttendanceHistoryStatusBadge.setBackgroundResource(R.drawable.bg_status_amber)
                 }
                 else -> {
-                    b.tvHistBadge.text = "PRESENT"
-                    b.tvHistBadge.setTextColor(holder.itemView.context.getColor(R.color.nska_green_success))
-                    b.tvHistBadge.setBackgroundResource(R.drawable.bg_status_green)
+                    b.tvAttendanceHistoryStatusBadge.text = "PRESENT"
+                    b.tvAttendanceHistoryStatusBadge.setTextColor(
+                        holder.itemView.context.getColor(R.color.nska_green_success)
+                    )
+                    b.tvAttendanceHistoryStatusBadge.setBackgroundResource(R.drawable.bg_status_green)
                 }
             }
         }
