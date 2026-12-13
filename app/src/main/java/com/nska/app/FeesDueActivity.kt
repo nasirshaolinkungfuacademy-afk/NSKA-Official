@@ -1,4 +1,4 @@
-package com.nska.app.ui
+package com.nska.app
 
 import android.content.Intent
 import android.net.Uri
@@ -13,12 +13,14 @@ import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import com.nska.app.databinding.ActivityFeesDueBinding
 import com.nska.app.databinding.ItemFeeDueBinding
-import com.nska.app.model.FeeTransaction
-import com.nska.app.model.StudentModel
 import java.text.NumberFormat
-import java.text.SimpleDateFormat
-import java.util.Date
 import java.util.Locale
+
+data class DueItem(
+    val student: StudentModel,
+    val dueAmountPkr: Double,
+    val dueMonthsLabel: String
+)
 
 class FeesDueActivity : AppCompatActivity() {
 
@@ -26,14 +28,8 @@ class FeesDueActivity : AppCompatActivity() {
     private val auth by lazy { FirebaseAuth.getInstance() }
     private val firestore by lazy { FirebaseFirestore.getInstance() }
 
-    private val dueList = mutableListOf<DueItem>()
-    private val studentPhones = mutableMapOf<String, String>()
+    private val dueItems = mutableListOf<DueItem>()
     private lateinit var adapter: FeesDueAdapter
-
-    data class DueItem(
-        val tx: FeeTransaction,
-        val phone: String
-    )
 
     private fun academyDocRef() = firestore.collection("academies")
         .document(auth.currentUser?.uid ?: "default_academy")
@@ -46,89 +42,120 @@ class FeesDueActivity : AppCompatActivity() {
         binding.btnBack.setOnClickListener { finish() }
 
         adapter = FeesDueAdapter(
-            items = dueList,
-            onRemind = { item -> sendWhatsappReminder(item) },
-            onCollect = { item -> settleDue(item) }
+            items = dueItems,
+            onRemindClick = { item -> sendWhatsappReminder(item) },
+            onCollectClick = { item -> markDueCollected(item) }
         )
         binding.rvFeesDue.layoutManager = LinearLayoutManager(this)
         binding.rvFeesDue.adapter = adapter
 
-        loadStudentsAndDues()
+        loadDues()
     }
 
-    private fun loadStudentsAndDues() {
+    private fun loadDues() {
         academyDocRef().collection("students").get()
-            .addOnSuccessListener { sSnap ->
-                studentPhones.clear()
-                for (doc in sSnap.documents) {
-                    val s = doc.toObject(StudentModel::class.java)?.copy(id = doc.id)
-                    if (s != null) {
-                        studentPhones[s.id] = s.phone
-                    }
+            .addOnSuccessListener { studentSnap ->
+                if (isFinishing || isDestroyed) return@addOnSuccessListener
+                val students = studentSnap.documents.mapNotNull { doc ->
+                    doc.toObject(StudentModel::class.java)?.copy(id = doc.id)
                 }
-                loadDueTransactions()
-            }
-    }
 
-    private fun loadDueTransactions() {
-        academyDocRef().collection("fee_transactions")
-            .whereGreaterThan("dueAmountPkr", 0.0)
-            .addSnapshotListener { snap, err ->
-                if (err != null || snap == null) return@addSnapshotListener
-                dueList.clear()
-                var totalDue = 0.0
-                for (doc in snap.documents) {
-                    val tx = doc.toObject(FeeTransaction::class.java)?.copy(id = doc.id)
-                    if (tx != null && tx.dueAmountPkr > 0.0) {
-                        val phone = studentPhones[tx.studentId].orEmpty()
-                        dueList.add(DueItem(tx, phone))
-                        totalDue += tx.dueAmountPkr
+                academyDocRef().collection("fee_transactions").get()
+                    .addOnSuccessListener { txSnap ->
+                        if (isFinishing || isDestroyed) return@addOnSuccessListener
+                        val transactions = txSnap.documents.mapNotNull { doc ->
+                            doc.toObject(FeeTransaction::class.java)?.copy(id = doc.id)
+                        }
+
+                        dueItems.clear()
+                        var totalDue = 0.0
+
+                        for (student in students) {
+                            val studentTx = transactions.filter {
+                                it.studentId == student.id ||
+                                    (student.studentCode.isNotBlank() && it.studentCode == student.studentCode)
+                            }
+                            val explicitDue = studentTx.sumOf { it.dueAmountPkr }
+                            val dueAmount = if (explicitDue > 0.0) explicitDue else 0.0
+
+                            if (dueAmount > 0.0) {
+                                val months = studentTx
+                                    .filter { it.dueAmountPkr > 0.0 && it.feeMonth.isNotBlank() }
+                                    .map { it.feeMonth }
+                                    .distinct()
+                                    .joinToString(", ")
+                                    .ifBlank { "Pending" }
+
+                                dueItems.add(DueItem(student, dueAmount, months))
+                                totalDue += dueAmount
+                            }
+                        }
+
+                        binding.tvTotalPendingDues.text = formatRs(totalDue)
+                        adapter.notifyDataSetChanged()
                     }
-                }
-                val formatted = NumberFormat.getNumberInstance(Locale.US).format(totalDue.toLong())
-                binding.tvTotalPendingDues.text = "Rs $formatted"
-                adapter.notifyDataSetChanged()
+                    .addOnFailureListener {
+                        Toast.makeText(this, "Failed to load fee transactions", Toast.LENGTH_SHORT).show()
+                    }
+            }
+            .addOnFailureListener {
+                Toast.makeText(this, "Failed to load students", Toast.LENGTH_SHORT).show()
             }
     }
 
     private fun sendWhatsappReminder(item: DueItem) {
-        val amountStr = NumberFormat.getNumberInstance(Locale.US).format(item.tx.dueAmountPkr.toLong())
-        val msg = "Assalam-o-Alaikum ${item.tx.studentName} (${item.tx.studentCode}), your pending fee balance is Rs $amountStr for ${item.tx.feeMonth}."
-        val cleanPhone = item.phone.replace("+", "").replace(" ", "").replace("-", "")
-
-        val intent = if (cleanPhone.isNotEmpty()) {
-            Intent(Intent.ACTION_VIEW, Uri.parse("https://wa.me/$cleanPhone?text=${Uri.encode(msg)}"))
-        } else {
-            Intent(Intent.ACTION_SEND).apply {
-                type = "text/plain"
-                putExtra(Intent.EXTRA_TEXT, msg)
-            }
+        val rawPhone = item.student.phone.replace(Regex("[^0-9]"), "")
+        if (rawPhone.isBlank()) {
+            Toast.makeText(this, "Student phone number not found", Toast.LENGTH_SHORT).show()
+            return
         }
-        startActivity(Intent.createChooser(intent, "Send Fee Reminder"))
+        val normalizedPhone = when {
+            rawPhone.startsWith("92") -> rawPhone
+            rawPhone.startsWith("0") -> "92${rawPhone.drop(1)}"
+            else -> "92$rawPhone"
+        }
+        val message = "Assalam-o-Alaikum, fee reminder for ${item.student.fullName} (${item.student.studentCode}) - Pending Due: ${formatRs(item.dueAmountPkr)} (${item.dueMonthsLabel})."
+        val intent = Intent(Intent.ACTION_VIEW).apply {
+            data = Uri.parse("https://wa.me/$normalizedPhone?text=${Uri.encode(message)}")
+        }
+        startActivity(intent)
     }
 
-    private fun settleDue(item: DueItem) {
-        if (item.tx.id.isEmpty()) return
-        val addedPaid = item.tx.amountPkr + item.tx.dueAmountPkr
-        val today = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
-
-        academyDocRef().collection("fee_transactions").document(item.tx.id)
-            .update(
-                mapOf(
-                    "amountPkr" to addedPaid,
-                    "dueAmountPkr" to 0.0,
-                    "paidDate" to today
-                )
-            )
-            .addOnSuccessListener {
-                Toast.makeText(this, "Fee cleared for ${item.tx.studentName}", Toast.LENGTH_SHORT).show()
+    private fun markDueCollected(item: DueItem) {
+        academyDocRef().collection("fee_transactions")
+            .whereEqualTo("studentId", item.student.id)
+            .get()
+            .addOnSuccessListener { snap ->
+                if (isFinishing || isDestroyed) return@addOnSuccessListener
+                for (doc in snap.documents) {
+                    val currentDue = doc.getDouble("dueAmountPkr") ?: 0.0
+                    if (currentDue > 0.0) {
+                        val currentPaid = doc.getDouble("amountPkr") ?: 0.0
+                        doc.reference.update(
+                            mapOf<String, Any>(
+                                "amountPkr" to (currentPaid + currentDue),
+                                "dueAmountPkr" to 0.0
+                            )
+                        )
+                    }
+                }
+                Toast.makeText(this, "Due marked as collected", Toast.LENGTH_SHORT).show()
+                loadDues()
             }
+            .addOnFailureListener { e ->
+                Toast.makeText(this, "Update failed: ${e.message}", Toast.LENGTH_SHORT).show()
+            }
+    }
+
+    private fun formatRs(amount: Double): String {
+        val f = NumberFormat.getNumberInstance(Locale.US).format(amount.toLong())
+        return "Rs $f"
     }
 
     private class FeesDueAdapter(
         private val items: List<DueItem>,
-        private val onRemind: (DueItem) -> Unit,
-        private val onCollect: (DueItem) -> Unit
+        private val onRemindClick: (DueItem) -> Unit,
+        private val onCollectClick: (DueItem) -> Unit
     ) : RecyclerView.Adapter<FeesDueAdapter.VH>() {
 
         class VH(val binding: ItemFeeDueBinding) : RecyclerView.ViewHolder(binding.root)
@@ -141,15 +168,13 @@ class FeesDueActivity : AppCompatActivity() {
         override fun onBindViewHolder(holder: VH, position: Int) {
             val item = items[position]
             val b = holder.binding
-            b.tvDueStudentName.text = item.tx.studentName
-            val dueFormatted = NumberFormat.getNumberInstance(Locale.US).format(item.tx.dueAmountPkr.toLong())
-            b.tvDueAmountPkr.text = "Rs $dueFormatted"
-            b.tvDueIdAndPhone.text = listOf(item.tx.studentCode, item.phone)
-                .filter { it.isNotBlank() }
-                .joinToString(" • ")
-            b.tvDueMonths.text = "Due Month: ${item.tx.feeMonth.ifBlank { "-" }}"
-            b.btnRemindWhatsapp.setOnClickListener { onRemind(item) }
-            b.btnCollectDueNow.setOnClickListener { onCollect(item) }
+            b.tvDueStudentName.text = item.student.fullName
+            val formatted = NumberFormat.getNumberInstance(Locale.US).format(item.dueAmountPkr.toLong())
+            b.tvDueAmountPkr.text = "Rs $formatted"
+            b.tvDueIdAndPhone.text = "${item.student.studentCode} • ${item.student.phone.ifBlank { "No Phone" }}"
+            b.tvDueMonths.text = "Months: ${item.dueMonthsLabel}"
+            b.btnRemindWhatsapp.setOnClickListener { onRemindClick(item) }
+            b.btnCollectDueNow.setOnClickListener { onCollectClick(item) }
         }
 
         override fun getItemCount(): Int = items.size
