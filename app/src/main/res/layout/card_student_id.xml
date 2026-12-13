@@ -1,0 +1,221 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res/android"
+    android:id="@+id/studentIdCardRoot"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@drawable/bg_student_id_card"
+    android:padding="16dp">
+
+    <!-- Top Header: Logo + Academy Title + Status Pill -->
+    <ImageView
+        android:id="@+id/ivIdCardLogo"
+        android:layout_width="40dp"
+        android:layout_height="40dp"
+        android:background="@drawable/bg_red_pill_badge"
+        android:contentDescription="@string/app_name"
+        android:padding="5dp"
+        android:scaleType="centerCrop"
+        android:src="@drawable/app_logo"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent" />
+
+    <LinearLayout
+        android:id="@+id/layoutIdHeaderText"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="10dp"
+        android:layout_marginEnd="8dp"
+        android:orientation="vertical"
+        app:layout_constraintBottom_toBottomOf="@+id/ivIdCardLogo"
+        app:layout_constraintEnd_toStartOf="@+id/tvIdFeeStatus"
+        app:layout_constraintStart_toEndOf="@+id/ivIdCardLogo"
+        app:layout_constraintTop_toTopOf="@+id/ivIdCardLogo">
+
+        <TextView
+            android:id="@+id/tvIdCardTitle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="STUDENT ID CARD"
+            android:textColor="@color/nska_text_primary"
+            android:textSize="15sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/tvIdAcademySubtitle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="NASIR SHAOLIN KUNG FU ACADEMY"
+            android:textColor="@color/nska_crimson_bright"
+            android:textSize="10sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/tvIdFeeStatus"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:background="@drawable/bg_red_pill_badge"
+        android:paddingHorizontal="10dp"
+        android:paddingVertical="4dp"
+        android:text="ACTIVE"
+        android:textColor="@color/nska_text_primary"
+        android:textSize="10sp"
+        android:textStyle="bold"
+        app:layout_constraintBottom_toBottomOf="@+id/ivIdCardLogo"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintTop_toTopOf="@+id/ivIdCardLogo" />
+
+    <!-- Divider Line -->
+    <View
+        android:id="@+id/viewIdDivider"
+        android:layout_width="0dp"
+        android:layout_height="1dp"
+        android:layout_marginTop="12dp"
+        android:background="#4D1420"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@+id/ivIdCardLogo" />
+
+    <!-- Left Photo Box -->
+    <ImageView
+        android:id="@+id/ivStudentPhoto"
+        android:layout_width="86dp"
+        android:layout_height="104dp"
+        android:layout_marginTop="12dp"
+        android:background="@drawable/bg_warrior_stat_pill"
+        android:contentDescription="Student Photo"
+        android:padding="4dp"
+        android:scaleType="centerCrop"
+        android:src="@drawable/app_logo"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@+id/viewIdDivider" />
+
+    <!-- Middle Student Details -->
+    <LinearLayout
+        android:id="@+id/layoutStudentFields"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="12dp"
+        android:layout_marginEnd="10dp"
+        android:orientation="vertical"
+        app:layout_constraintEnd_toStartOf="@+id/ivStudentQrCode"
+        app:layout_constraintStart_toEndOf="@+id/ivStudentPhoto"
+        app:layout_constraintTop_toTopOf="@+id/ivStudentPhoto">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="NAME"
+            android:textColor="@color/nska_crimson_bright"
+            android:textSize="9sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/tvStudentName"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:text="STUDENT NAME"
+            android:textColor="@color/nska_text_primary"
+            android:textSize="13sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:text="STUDENT ID"
+            android:textColor="@color/nska_crimson_bright"
+            android:textSize="9sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/tvStudentCode"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="NSKA-001"
+            android:textColor="@color/nska_text_primary"
+            android:textSize="12sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:text="RANK &amp; PROGRAM"
+            android:textColor="@color/nska_crimson_bright"
+            android:textSize="9sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/tvStudentRankProgram"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:text="Level 1 • Kung Fu"
+            android:textColor="#D4D4DC"
+            android:textSize="11sp" />
+    </LinearLayout>
+
+    <!-- Right QR Code Box -->
+    <LinearLayout
+        android:id="@+id/layoutQrBox"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:background="@drawable/bg_warrior_stat_pill"
+        android:gravity="center"
+        android:orientation="vertical"
+        android:padding="6dp"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintTop_toTopOf="@+id/ivStudentPhoto">
+
+        <ImageView
+            android:id="@+id/ivStudentQrCode"
+            android:layout_width="68dp"
+            android:layout_height="68dp"
+            android:background="#FFFFFF"
+            android:contentDescription="Student QR Pass"
+            android:padding="4dp"
+            android:scaleType="fitCenter" />
+
+        <TextView
+            android:id="@+id/tvScanToVerify"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:text="SCAN PASS"
+            android:textColor="#C8C8D2"
+            android:textSize="9sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+
+    <!-- Bottom Footer Strip -->
+    <TextView
+        android:id="@+id/tvIdCardFooter"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
+        android:text="DISCIPLINE • STRENGTH • RESPECT • HONOR"
+        android:textColor="#B8B8C2"
+        android:textSize="10sp"
+        android:textStyle="bold"
+        app:layout_constraintEnd_toStartOf="@+id/tvIdDueSummary"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@+id/ivStudentPhoto" />
+
+    <TextView
+        android:id="@+id/tvIdDueSummary"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="DUE: PKR 0"
+        android:textColor="@color/nska_crimson_bright"
+        android:textSize="11sp"
+        android:textStyle="bold"
+        app:layout_constraintBottom_toBottomOf="@+id/tvIdCardFooter"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintTop_toTopOf="@+id/tvIdCardFooter" />
+
+</androidx.constraintlayout.widget.ConstraintLayout>
