@@ -13,6 +13,9 @@
     <color name="nska_red_dark">#8E0000</color>
     <color name="nska_red_bright">#FF1E42</color>
 
+    <!-- Accent & Champion Tokens -->
+    <color name="nska_gold_champion">#FFD54F</color>
+
     <!-- Text Tokens -->
     <color name="nska_text_primary">#FFFFFF</color>
     <color name="nska_text_secondary">#C8C8D2</color>
