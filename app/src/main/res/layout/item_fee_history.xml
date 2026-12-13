@@ -1,84 +1,67 @@
 <?xml version="1.0" encoding="utf-8"?>
-<com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/cardFeeHistoryRoot"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_marginBottom="10dp">
+    android:layout_marginBottom="10dp"
+    android:background="@drawable/bg_crimson_glow_card"
+    android:clickable="true"
+    android:focusable="true"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:padding="14dp">
 
+    <!-- Warrior, Month & Payment Date -->
     <LinearLayout
-        android:layout_width="match_parent"
+        android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:gravity="center_vertical"
-        android:orientation="horizontal"
-        android:padding="14dp">
+        android:layout_weight="1"
+        android:orientation="vertical">
 
-        <LinearLayout
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:orientation="vertical">
-
-            <TextView
-                android:id="@+id/tvFeeStudentName"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="Student Name"
-                android:textColor="@color/nska_text_primary"
-                android:textSize="16sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:id="@+id/tvFeeIdAndMethod"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="3dp"
-                android:text="ID • Cash"
-                android:textColor="@color/nska_text_secondary"
-                android:textSize="12sp" />
-
-            <TextView
-                android:id="@+id/tvFeeReceiptNo"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="2dp"
-                android:text="Receipt: NSKA-RCP-..."
-                android:textColor="@color/nska_red_bright"
-                android:textSize="12sp" />
-        </LinearLayout>
-
-        <LinearLayout
+        <TextView
+            android:id="@+id/tvFeeHistoryStudentName"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:gravity="end"
-            android:orientation="vertical">
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:text="WARRIOR NAME"
+            android:textColor="@color/nska_text_primary"
+            android:textSize="15sp"
+            android:textStyle="bold" />
 
-            <TextView
-                android:id="@+id/tvFeeAmountPkr"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="Rs 0"
-                android:textColor="@color/nska_green_success"
-                android:textSize="16sp"
-                android:textStyle="bold" />
+        <TextView
+            android:id="@+id/tvFeeHistoryMonthAndId"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:text="ID: NSKA-101 • CLEARED: DEC 2026"
+            android:textColor="#C8C8D2"
+            android:textSize="11sp" />
 
-            <TextView
-                android:id="@+id/tvFeePaidDate"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="2dp"
-                android:text="2026-12-13"
-                android:textColor="@color/nska_text_secondary"
-                android:textSize="11sp" />
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnExportFeePdf"
-                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
-                android:layout_width="wrap_content"
-                android:layout_height="34dp"
-                android:layout_marginTop="6dp"
-                android:paddingHorizontal="10dp"
-                android:text="PDF"
-                android:textColor="@color/nska_red_bright"
-                android:textSize="11sp" />
-        </LinearLayout>
+        <TextView
+            android:id="@+id/tvFeeHistoryDateAndMethod"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:text="PAID ON: 13 DEC 2026  |  CASH / RECORDED"
+            android:textColor="#A0A0B0"
+            android:textSize="10sp" />
     </LinearLayout>
-</com.google.android.material.card.MaterialCardView>
+
+    <!-- Paid PKR Amount Pill Badge -->
+    <TextView
+        android:id="@+id/tvFeeHistoryAmountBadge"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="8dp"
+        android:background="@drawable/bg_red_pill_badge"
+        android:paddingHorizontal="10dp"
+        android:paddingVertical="6dp"
+        android:text="PAID: PKR 0"
+        android:textColor="@color/nska_crimson_bright"
+        android:textSize="10sp"
+        android:textStyle="bold" />
+
+</LinearLayout>
