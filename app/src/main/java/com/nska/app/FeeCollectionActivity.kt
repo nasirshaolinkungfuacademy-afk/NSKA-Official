@@ -27,7 +27,10 @@ data class StudentModel(
     val studentCode: String = "",
     val branchName: String = "",
     val phone: String = "",
-    val monthlyFeePkr: Double = 0.0
+    val monthlyFeePkr: Double = 0.0,
+    val practiceMinutes: Int = 0,
+    val beltRank: String = "",
+    val streakDays: Int = 0
 )
 
 data class FeeTransaction(
