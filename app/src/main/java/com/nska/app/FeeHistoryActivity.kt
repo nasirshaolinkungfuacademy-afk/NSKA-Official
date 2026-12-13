@@ -20,7 +20,6 @@ import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.Query
 import com.nska.app.databinding.ActivityFeeHistoryBinding
 import com.nska.app.databinding.ItemFeeHistoryBinding
-import com.nska.app.model.FeeTransaction
 import java.io.File
 import java.io.FileOutputStream
 import java.text.NumberFormat
