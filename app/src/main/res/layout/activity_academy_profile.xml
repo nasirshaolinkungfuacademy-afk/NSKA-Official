@@ -93,7 +93,7 @@
                 android:paddingHorizontal="14dp"
                 android:text="Defence Road, Near DM School, Street 1, Ghazi Road, Lahore"
                 android:textColor="@color/nska_text_primary"
-                android:textColorHint="#8A8A98"
+                android:textColorHint="@color/nska_text_muted"
                 android:textSize="13sp" />
 
             <TextView
@@ -116,7 +116,7 @@
                 android:paddingHorizontal="14dp"
                 android:text="DHA Phase 1, Lahore"
                 android:textColor="@color/nska_text_primary"
-                android:textColorHint="#8A8A98"
+                android:textColorHint="@color/nska_text_muted"
                 android:textSize="13sp" />
 
             <TextView
@@ -138,7 +138,7 @@
                 android:inputType="phone"
                 android:paddingHorizontal="14dp"
                 android:textColor="@color/nska_text_primary"
-                android:textColorHint="#8A8A98"
+                android:textColorHint="@color/nska_text_muted"
                 android:textSize="14sp" />
 
             <TextView
@@ -161,7 +161,7 @@
                 android:paddingHorizontal="14dp"
                 android:text="Shaolin Kung Fu • Weapons • Sanda • Self-Defense"
                 android:textColor="@color/nska_text_primary"
-                android:textColorHint="#8A8A98"
+                android:textColorHint="@color/nska_text_muted"
                 android:textSize="13sp" />
 
             <com.google.android.material.button.MaterialButton
