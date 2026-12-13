@@ -1,12 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/layoutFeesDueRoot"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/nska_bg_dark"
-    android:padding="14dp">
+    android:padding="14dp"
+    tools:context=".ui.FeesDueActivity">
 
     <!-- Reusable Top Header & Stat Strip -->
     <include
@@ -42,7 +43,7 @@
             android:maxLines="1"
             android:paddingHorizontal="12dp"
             android:textColor="@color/nska_text_primary"
-            android:textColorHint="#8A8A98"
+            android:textColorHint="@color/nska_text_muted"
             android:textSize="13sp" />
 
         <com.google.android.material.button.MaterialButton
