@@ -73,7 +73,8 @@ class AttendanceHistoryActivity : AppCompatActivity() {
             val pct = if (total > 0) ((presentCount * 100) / total) else 0
             binding.tvOverallAttendancePct.text = "$pct%"
             binding.pbOverallAttendance.progress = pct
-            binding.tvAttendanceBreakdown.text = "Present: $presentCount • Absent: $absentCount • Leave: $leaveCount"
+            binding.tvAttendanceBreakdown.text =
+                "Present: $presentCount • Absent: $absentCount • Leave: $leaveCount"
             adapter.notifyDataSetChanged()
         }
     }
@@ -85,7 +86,11 @@ class AttendanceHistoryActivity : AppCompatActivity() {
         class VH(val binding: ItemAttendanceHistoryBinding) : RecyclerView.ViewHolder(binding.root)
 
         override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): VH {
-            val b = ItemAttendanceHistoryBinding.inflate(LayoutInflater.from(parent.context), parent, false)
+            val b = ItemAttendanceHistoryBinding.inflate(
+                LayoutInflater.from(parent.context),
+                parent,
+                false
+            )
             return VH(b)
         }
 
