@@ -1,68 +1,86 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/dialogAboutNskaRoot"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:background="@color/nska_card_dark"
+    android:background="@drawable/bg_crimson_glow_card"
     android:orientation="vertical"
-    android:padding="22dp">
+    android:padding="18dp">
 
-    <ImageView
-        android:layout_width="54dp"
-        android:layout_height="54dp"
-        android:contentDescription="NSKA Emblem"
-        android:src="@drawable/ic_nska_warrior_emblem" />
-
-    <TextView
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="12dp"
-        android:text="NSKA — Universal Warrior"
-        android:textColor="@color/nska_text_primary"
-        android:textSize="20sp"
-        android:textStyle="bold" />
-
-    <TextView
-        android:id="@+id/tvAppVersionInfo"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="2dp"
-        android:text="Version 1.0.0 • com.nska.app"
-        android:textColor="@color/nska_red_bright"
-        android:textSize="12sp"
-        android:textStyle="bold" />
-
-    <TextView
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="12dp"
-        android:lineSpacingExtra="3dp"
-        android:text="Nasir Shaolin Kung Fu Academy (NSKA) — Built for multi-branch martial arts and fitness management: attendance, monthly fees (PKR), belt examinations, equipment sales, daily quests, leaderboards, tournaments, and notices."
-        android:textColor="@color/nska_text_secondary"
-        android:textSize="13sp" />
-
+    <!-- Header Row: Emblem & Badge -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="16dp"
-        android:gravity="end"
+        android:gravity="center_vertical"
         android:orientation="horizontal">
 
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnViewLicenses"
-            style="@style/Widget.MaterialComponents.Button.TextButton"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="View Licenses"
-            android:textColor="@color/nska_red_bright" />
+        <ImageView
+            android:id="@+id/ivAboutDialogLogo"
+            android:layout_width="52dp"
+            android:layout_height="52dp"
+            android:background="@drawable/bg_red_pill_badge"
+            android:contentDescription="@string/app_name"
+            android:padding="6dp"
+            android:scaleType="centerCrop"
+            android:src="@drawable/app_logo" />
 
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnCloseAbout"
-            style="@style/Widget.MaterialComponents.Button.TextButton"
-            android:layout_width="wrap_content"
+        <LinearLayout
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginStart="8dp"
-            android:text="Close"
-            android:textColor="@color/nska_text_primary" />
+            android:layout_marginStart="12dp"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/tvAboutDialogBadge"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:background="@drawable/bg_red_pill_badge"
+                android:paddingHorizontal="10dp"
+                android:paddingVertical="3dp"
+                android:text="NSKA OFFICIAL"
+                android:textColor="@color/nska_crimson_bright"
+                android:textSize="10sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tvAboutDialogTitle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:text="NASIR SHAOLIN KUNG FU ACADEMY"
+                android:textColor="@color/nska_text_primary"
+                android:textSize="16sp"
+                android:textStyle="bold" />
+        </LinearLayout>
     </LinearLayout>
+
+    <!-- About Content -->
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
+        android:scrollbars="none">
+
+        <TextView
+            android:id="@+id/tvAboutDialogBody"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:lineSpacingExtra="4dp"
+            android:text="Traditional Shaolin Kung Fu, Sanda combat, weapons forms, and self-defense training.\n\nBranches: Defence Road (near DM School, Street 1, Ghazi Road) &amp; DHA Phase 1, Lahore."
+            android:textColor="#D0D0D8"
+            android:textSize="13sp" />
+    </ScrollView>
+
+    <!-- Action Button -->
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/btnCloseAboutDialog"
+        android:layout_width="match_parent"
+        android:layout_height="46dp"
+        android:layout_marginTop="16dp"
+        android:backgroundTint="@color/nska_crimson_bright"
+        android:text="CLOSE"
+        android:textColor="@color/nska_text_primary"
+        android:textStyle="bold" />
 
 </LinearLayout>
