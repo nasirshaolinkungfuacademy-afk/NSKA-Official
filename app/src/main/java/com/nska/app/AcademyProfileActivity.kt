@@ -1,52 +1,30 @@
 package com.nska.app
 
 import android.content.Context
-import android.graphics.Bitmap
-import android.graphics.BitmapFactory
-import android.net.Uri
 import android.os.Bundle
-import android.util.Base64
 import android.widget.Button
 import android.widget.EditText
 import android.widget.ImageView
+import android.widget.TextView
 import android.widget.Toast
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.SetOptions
-import com.nska.app.R
-import java.io.ByteArrayOutputStream
 
 class AcademyProfileActivity : AppCompatActivity() {
 
     private val auth: FirebaseAuth by lazy { FirebaseAuth.getInstance() }
     private val firestore: FirebaseFirestore by lazy { FirebaseFirestore.getInstance() }
 
-    private lateinit var ivAcademyLogoPreview: ImageView
-    private lateinit var btnPickAcademyLogo: Button
-    private lateinit var etAcademyName: EditText
-    private lateinit var etAcademyLocation: EditText
+    private lateinit var ivAcademyProfileLogo: ImageView
+    private lateinit var tvAcademyProfileName: TextView
+    private lateinit var etAcademyPrimaryAddress: EditText
+    private lateinit var etAcademySecondBranch: EditText
+    private lateinit var etAcademyContactPhone: EditText
+    private lateinit var etAcademyPrograms: EditText
     private lateinit var btnSaveAcademyProfile: Button
-
-    private var currentLogoBase64: String = ""
-
-    private val pickLogoLauncher = registerForActivityResult(
-        ActivityResultContracts.GetContent()
-    ) { uri: Uri? ->
-        if (uri == null || isFinishing || isDestroyed) return@registerForActivityResult
-        val encoded = encodeUriToBase64(uri)
-        if (encoded != null) {
-            currentLogoBase64 = encoded
-            val bitmap = StudentImageHelper.decodeBase64ToBitmap(encoded)
-            if (bitmap != null) {
-                ivAcademyLogoPreview.setImageBitmap(bitmap)
-            }
-        } else {
-            Toast.makeText(this, "Could not load selected logo image.", Toast.LENGTH_SHORT).show()
-        }
-    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -59,15 +37,13 @@ class AcademyProfileActivity : AppCompatActivity() {
 
         setContentView(R.layout.activity_academy_profile)
 
-        ivAcademyLogoPreview = findViewById(R.id.ivAcademyLogoPreview)
-        btnPickAcademyLogo = findViewById(R.id.btnPickAcademyLogo)
-        etAcademyName = findViewById(R.id.etAcademyName)
-        etAcademyLocation = findViewById(R.id.etAcademyLocation)
+        ivAcademyProfileLogo = findViewById(R.id.ivAcademyProfileLogo)
+        tvAcademyProfileName = findViewById(R.id.tvAcademyProfileName)
+        etAcademyPrimaryAddress = findViewById(R.id.etAcademyPrimaryAddress)
+        etAcademySecondBranch = findViewById(R.id.etAcademySecondBranch)
+        etAcademyContactPhone = findViewById(R.id.etAcademyContactPhone)
+        etAcademyPrograms = findViewById(R.id.etAcademyPrograms)
         btnSaveAcademyProfile = findViewById(R.id.btnSaveAcademyProfile)
-
-        btnPickAcademyLogo.setOnClickListener {
-            pickLogoLauncher.launch("image/*")
-        }
 
         btnSaveAcademyProfile.setOnClickListener {
             saveAcademyProfile()
@@ -81,12 +57,25 @@ class AcademyProfileActivity : AppCompatActivity() {
 
         val prefs = getSharedPreferences("academy_prefs", Context.MODE_PRIVATE)
         val cachedName = prefs.getString("academy_name", "").orEmpty()
-        val cachedLocation = prefs.getString("academy_location", "").orEmpty()
-        if (cachedName.isNotBlank() && etAcademyName.text.isNullOrBlank()) {
-            etAcademyName.setText(cachedName)
+        val cachedPrimaryAddress = prefs.getString("primary_address", "").orEmpty()
+        val cachedSecondBranch = prefs.getString("second_branch", "").orEmpty()
+        val cachedPhone = prefs.getString("contact_phone", "").orEmpty()
+        val cachedPrograms = prefs.getString("programs", "").orEmpty()
+
+        if (cachedName.isNotBlank()) {
+            tvAcademyProfileName.text = cachedName
         }
-        if (cachedLocation.isNotBlank() && etAcademyLocation.text.isNullOrBlank()) {
-            etAcademyLocation.setText(cachedLocation)
+        if (cachedPrimaryAddress.isNotBlank() && etAcademyPrimaryAddress.text.isNullOrBlank()) {
+            etAcademyPrimaryAddress.setText(cachedPrimaryAddress)
+        }
+        if (cachedSecondBranch.isNotBlank() && etAcademySecondBranch.text.isNullOrBlank()) {
+            etAcademySecondBranch.setText(cachedSecondBranch)
+        }
+        if (cachedPhone.isNotBlank() && etAcademyContactPhone.text.isNullOrBlank()) {
+            etAcademyContactPhone.setText(cachedPhone)
+        }
+        if (cachedPrograms.isNotBlank() && etAcademyPrograms.text.isNullOrBlank()) {
+            etAcademyPrograms.setText(cachedPrograms)
         }
 
         firestore.collection("academies")
@@ -98,22 +87,27 @@ class AcademyProfileActivity : AppCompatActivity() {
                 val name = doc.getString("name")
                     ?: doc.getString("academyName")
                     ?: ""
-                val location = doc.getString("location") ?: ""
-                val logo = doc.getString("logoBase64")
-                    ?: doc.getString("academyLogoBase64")
+                val primaryAddress = doc.getString("primaryAddress")
+                    ?: doc.getString("location")
                     ?: ""
+                val secondBranch = doc.getString("secondBranch") ?: ""
+                val phone = doc.getString("contactPhone") ?: ""
+                val programs = doc.getString("programs") ?: ""
 
                 if (name.isNotBlank()) {
-                    etAcademyName.setText(name)
+                    tvAcademyProfileName.text = name
                 }
-                if (location.isNotBlank()) {
-                    etAcademyLocation.setText(location)
+                if (primaryAddress.isNotBlank()) {
+                    etAcademyPrimaryAddress.setText(primaryAddress)
                 }
-                if (logo.isNotBlank()) {
-                    currentLogoBase64 = logo
-                    StudentImageHelper.decodeBase64ToBitmap(logo)?.let { bmp ->
-                        ivAcademyLogoPreview.setImageBitmap(bmp)
-                    }
+                if (secondBranch.isNotBlank()) {
+                    etAcademySecondBranch.setText(secondBranch)
+                }
+                if (phone.isNotBlank()) {
+                    etAcademyContactPhone.setText(phone)
+                }
+                if (programs.isNotBlank()) {
+                    etAcademyPrograms.setText(programs)
                 }
             }
             .addOnFailureListener {
@@ -128,13 +122,18 @@ class AcademyProfileActivity : AppCompatActivity() {
             return
         }
 
-        val academyName = etAcademyName.text?.toString()?.trim().orEmpty()
-        val location = etAcademyLocation.text?.toString()?.trim().orEmpty()
+        val academyName = tvAcademyProfileName.text?.toString()?.trim()
+            ?.takeIf { it.isNotBlank() }
+            ?: "NASIR SHAOLIN KUNG FU ACADEMY"
+        val primaryAddress = etAcademyPrimaryAddress.text?.toString()?.trim().orEmpty()
+        val secondBranch = etAcademySecondBranch.text?.toString()?.trim().orEmpty()
+        val phone = etAcademyContactPhone.text?.toString()?.trim().orEmpty()
+        val programs = etAcademyPrograms.text?.toString()?.trim().orEmpty()
 
-        etAcademyName.error = null
-        if (academyName.isEmpty()) {
-            etAcademyName.error = "Please enter academy name"
-            etAcademyName.requestFocus()
+        etAcademyPrimaryAddress.error = null
+        if (primaryAddress.isEmpty()) {
+            etAcademyPrimaryAddress.error = "Please enter primary branch address"
+            etAcademyPrimaryAddress.requestFocus()
             return
         }
 
@@ -145,16 +144,21 @@ class AcademyProfileActivity : AppCompatActivity() {
             "academyId" to uid,
             "name" to academyName,
             "academyName" to academyName,
-            "location" to location,
-            "logoBase64" to currentLogoBase64,
-            "academyLogoBase64" to currentLogoBase64,
+            "primaryAddress" to primaryAddress,
+            "location" to primaryAddress,
+            "secondBranch" to secondBranch,
+            "contactPhone" to phone,
+            "programs" to programs,
             "updatedAt" to FieldValue.serverTimestamp()
         )
 
         getSharedPreferences("academy_prefs", Context.MODE_PRIVATE)
             .edit()
             .putString("academy_name", academyName)
-            .putString("academy_location", location)
+            .putString("primary_address", primaryAddress)
+            .putString("second_branch", secondBranch)
+            .putString("contact_phone", phone)
+            .putString("programs", programs)
             .apply()
 
         firestore.collection("academies")
@@ -175,37 +179,5 @@ class AcademyProfileActivity : AppCompatActivity() {
                     Toast.LENGTH_LONG
                 ).show()
             }
-    }
-
-    private fun encodeUriToBase64(uri: Uri): String? {
-        return try {
-            contentResolver.openInputStream(uri)?.use { inputStream ->
-                val originalBitmap = BitmapFactory.decodeStream(inputStream) ?: return null
-                val scaledBitmap = scaleDownBitmap(originalBitmap, 512)
-                val outputStream = ByteArrayOutputStream()
-                scaledBitmap.compress(Bitmap.CompressFormat.JPEG, 80, outputStream)
-                Base64.encodeToString(outputStream.toByteArray(), Base64.NO_WRAP)
-            }
-        } catch (_: Exception) {
-            null
-        }
-    }
-
-    private fun scaleDownBitmap(bitmap: Bitmap, maxDimension: Int): Bitmap {
-        val width = bitmap.width
-        val height = bitmap.height
-        if (width <= maxDimension && height <= maxDimension) return bitmap
-
-        val ratio = width.toFloat() / height.toFloat()
-        val targetWidth: Int
-        val targetHeight: Int
-        if (ratio > 1f) {
-            targetWidth = maxDimension
-            targetHeight = (maxDimension / ratio).toInt().coerceAtLeast(1)
-        } else {
-            targetHeight = maxDimension
-            targetWidth = (maxDimension * ratio).toInt().coerceAtLeast(1)
-        }
-        return Bitmap.createScaledBitmap(bitmap, targetWidth, targetHeight, true)
     }
 }
