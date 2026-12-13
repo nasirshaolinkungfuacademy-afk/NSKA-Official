@@ -1,9 +1,12 @@
 package com.nska.app
 
+import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import android.view.View
+import android.view.ViewGroup
 import android.widget.TextView
+import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
@@ -24,14 +27,51 @@ class AcademyDashboardActivity : AppCompatActivity() {
         return if (id != 0) binding.root.findViewById(id) else null
     }
 
+    private fun firstAvailableView(vararg idNames: String): View? {
+        for (name in idNames) {
+            val view = findViewByName(name)
+            if (view != null) return view
+        }
+        return null
+    }
+
+    private fun findViewByText(root: View, textToMatch: String): View? {
+        if (root is TextView) {
+            val current = root.text?.toString()?.trim().orEmpty()
+            if (current.equals(textToMatch, ignoreCase = true)) {
+                return root
+            }
+        }
+        if (root is ViewGroup) {
+            for (i in 0 until root.childCount) {
+                val found = findViewByText(root.getChildAt(i), textToMatch)
+                if (found != null) return found
+            }
+        }
+        return null
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
         binding = ActivityAcademyDashboardBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
+        val prefs = getSharedPreferences("academy_prefs", Context.MODE_PRIVATE)
         academyId = intent.getStringExtra("EXTRA_USER_UID")
-            ?: auth.currentUser?.uid.orEmpty()
+            ?.trim()
+            .orEmpty()
+            .ifEmpty { prefs.getString("academy_id", "").orEmpty().trim() }
+            .ifEmpty { auth.currentUser?.uid.orEmpty() }
+
+        if (academyId.isNotEmpty()) {
+            prefs.edit().putString("academy_id", academyId).apply()
+        }
+
+        val cachedName = prefs.getString("academy_name", "").orEmpty().trim()
+        if (cachedName.isNotEmpty()) {
+            applyAcademyTitle(cachedName)
+        }
 
         setupNavigation()
         loadAcademyOverview()
@@ -42,30 +82,66 @@ class AcademyDashboardActivity : AppCompatActivity() {
         loadAcademyOverview()
     }
 
+    private fun safeStartActivity(targetClass: Class<*>, errorMessage: String) {
+        try {
+            val intent = Intent(this, targetClass).apply {
+                if (academyId.isNotEmpty()) {
+                    putExtra("EXTRA_USER_UID", academyId)
+                    putExtra("academy_id", academyId)
+                }
+            }
+            startActivity(intent)
+        } catch (e: Exception) {
+            Toast.makeText(this, errorMessage, Toast.LENGTH_SHORT).show()
+        }
+    }
+
     private fun setupNavigation() {
-        findViewByName("tvBranchBadge")?.setOnClickListener {
-            startActivity(Intent(this, MainActivity::class.java))
+        val branchView = firstAvailableView("tvBranchBadge", "btnWarriorHq", "tvWarriorHq")
+        branchView?.setOnClickListener {
+            safeStartActivity(MainActivity::class.java, "Unable to open HQ screen")
         }
 
-        findViewByName("cardKungFu")?.setOnClickListener {
-            startActivity(Intent(this, StudentDirectoryActivity::class.java))
+        val kungFuCard = firstAvailableView("cardKungFu", "btnKungFu")
+            ?: findViewByText(binding.root, "KUNG FU")
+        kungFuCard?.setOnClickListener {
+            safeStartActivity(StudentDirectoryActivity::class.java, "Unable to open Kung Fu / Students")
         }
 
-        findViewByName("cardSanda")?.setOnClickListener {
-            startActivity(Intent(this, MarkAttendanceActivity::class.java))
+        val sandaCard = firstAvailableView("cardSanda", "btnSanda")
+            ?: findViewByText(binding.root, "SANDA")
+        sandaCard?.setOnClickListener {
+            safeStartActivity(MarkAttendanceActivity::class.java, "Unable to open Sanda / Attendance")
         }
 
-        findViewByName("cardStudents")?.setOnClickListener {
-            startActivity(Intent(this, StudentDirectoryActivity::class.java))
+        val studentsCard = firstAvailableView("cardStudents", "cardStudentsId", "btnStudentsList", "btnStudents")
+            ?: findViewByText(binding.root, "STUDENTS & ID")
+        studentsCard?.setOnClickListener {
+            safeStartActivity(StudentDirectoryActivity::class.java, "Unable to open Students Directory")
         }
 
-        findViewByName("cardFeesAndQr")?.setOnClickListener {
-            startActivity(Intent(this, FeeCollectionActivity::class.java))
+        val addStudentBtn = firstAvailableView("btnAddStudent", "fabAddStudent", "cardAddStudent")
+            ?: findViewByText(binding.root, "ADD STUDENT")
+        addStudentBtn?.setOnClickListener {
+            safeStartActivity(AddStudentActivity::class.java, "Unable to open Add Student")
         }
 
-        findViewByName("cardAttendanceAction")?.setOnClickListener {
-            startActivity(Intent(this, MarkAttendanceActivity::class.java))
+        val feesCard = firstAvailableView("cardFeesAndQr", "cardFees", "btnFees")
+            ?: findViewByText(binding.root, "FEES & QR SCAN")
+        feesCard?.setOnClickListener {
+            safeStartActivity(FeeCollectionActivity::class.java, "Unable to open Fees & QR Scan")
         }
+
+        val attendanceCard = firstAvailableView("cardAttendanceAction", "cardAttendance", "btnMarkAttendance", "btnOpenAttendance")
+            ?: findViewByText(binding.root, "MARK DAILY ATTENDANCE")
+        attendanceCard?.setOnClickListener {
+            safeStartActivity(MarkAttendanceActivity::class.java, "Unable to open Daily Attendance")
+        }
+    }
+
+    private fun applyAcademyTitle(name: String) {
+        val titleView = firstAvailableView("tvDashboardTitle", "tvAcademyName", "tvHeaderAcademyName") as? TextView
+        titleView?.text = name
     }
 
     private fun loadAcademyOverview() {
@@ -77,9 +153,13 @@ class AcademyDashboardActivity : AppCompatActivity() {
             .addOnSuccessListener { doc ->
                 if (isFinishing || isDestroyed) return@addOnSuccessListener
                 if (doc.exists()) {
-                    val name = doc.getString("academyName").orEmpty()
+                    val name = doc.getString("academyName")?.trim().orEmpty()
                     if (name.isNotBlank()) {
-                        (findViewByName("tvDashboardTitle") as? TextView)?.text = name
+                        applyAcademyTitle(name)
+                        getSharedPreferences("academy_prefs", Context.MODE_PRIVATE)
+                            .edit()
+                            .putString("academy_name", name)
+                            .apply()
                     }
                 }
             }
@@ -90,7 +170,8 @@ class AcademyDashboardActivity : AppCompatActivity() {
             .get()
             .addOnSuccessListener { snap ->
                 if (isFinishing || isDestroyed) return@addOnSuccessListener
-                (findViewByName("tvStatActiveStudents") as? TextView)?.text = snap.size().toString()
+                val countView = firstAvailableView("tvStatActiveStudents", "tvWarriorsCount") as? TextView
+                countView?.text = snap.size().toString()
             }
 
         firestore.collection("academies")
@@ -103,7 +184,8 @@ class AcademyDashboardActivity : AppCompatActivity() {
                 for (doc in snap.documents) {
                     dues += doc.getDouble("dueAmountPkr") ?: 0.0
                 }
-                (findViewByName("tvStatPendingDues") as? TextView)?.text = formatPkr(dues)
+                val duesView = firstAvailableView("tvStatPendingDues", "tvFeeDue") as? TextView
+                duesView?.text = formatPkr(dues)
             }
     }
 
