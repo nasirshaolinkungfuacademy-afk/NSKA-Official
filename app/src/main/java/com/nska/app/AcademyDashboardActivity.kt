@@ -44,7 +44,7 @@ class AcademyDashboardActivity : AppCompatActivity() {
 
     private fun setupNavigation() {
         findViewByName("tvBranchBadge")?.setOnClickListener {
-            startActivity(Intent(this, AcademySettingsActivity::class.java))
+            startActivity(Intent(this, MainActivity::class.java))
         }
 
         findViewByName("cardKungFu")?.setOnClickListener {
