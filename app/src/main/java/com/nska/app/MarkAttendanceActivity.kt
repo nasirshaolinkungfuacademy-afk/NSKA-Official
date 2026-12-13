@@ -17,7 +17,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-class AttendanceActivity : AppCompatActivity() {
+class MarkAttendanceActivity : AppCompatActivity() {
 
     private lateinit var etAttendanceDate: EditText
     private lateinit var etStudentId: EditText
@@ -117,7 +117,7 @@ class AttendanceActivity : AppCompatActivity() {
                 rvAttendanceList.visibility = if (records.isEmpty()) View.GONE else View.VISIBLE
             },
             onError = { err ->
-                if (isFinishing || isDestroyed) return@fetchAttendanceByDate
+                if (isFinishing || isDestroyed) return@fetchAttendanceForDate
                 Toast.makeText(this, err, Toast.LENGTH_SHORT).show()
             }
         )
@@ -147,6 +147,7 @@ class AttendanceActivity : AppCompatActivity() {
             holder.tvAttendanceStudentName.text = item.studentName
             holder.tvAttendanceStatus.text = statusLabel.uppercase()
             val notePart = if (item.note.isNotBlank()) " • ${item.note}" else ""
+
             holder.tvAttendanceMeta.text = "Date: ${item.date}$notePart"
         }
 
