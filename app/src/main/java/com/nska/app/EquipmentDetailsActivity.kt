@@ -1,11 +1,14 @@
 package com.nska.app.ui
 
 import android.app.AlertDialog
+import android.graphics.Color
 import android.os.Bundle
 import android.view.LayoutInflater
+import android.view.View
 import android.view.ViewGroup
 import android.widget.EditText
 import android.widget.LinearLayout
+import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.recyclerview.widget.LinearLayoutManager
@@ -13,18 +16,24 @@ import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.tabs.TabLayout
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
-import com.nska.app.R
-import com.nska.app.databinding.ActivityEquipmentDetailsBinding
-import com.nska.app.databinding.ItemEquipmentRecordBinding
-import com.nska.app.model.EquipmentSaleRecord
 import java.text.NumberFormat
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
+data class EquipmentSaleRecord(
+    val id: String = "",
+    val studentName: String = "",
+    val studentCode: String = "",
+    val itemName: String = "",
+    val totalAmountPkr: Double = 0.0,
+    val paidAmountPkr: Double = 0.0,
+    val saleDate: String = "",
+    val updatedAt: Long = 0L
+)
+
 class EquipmentDetailsActivity : AppCompatActivity() {
 
-    private lateinit var binding: ActivityEquipmentDetailsBinding
     private val auth by lazy { FirebaseAuth.getInstance() }
     private val firestore by lazy { FirebaseFirestore.getInstance() }
 
@@ -38,24 +47,33 @@ class EquipmentDetailsActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        binding = ActivityEquipmentDetailsBinding.inflate(layoutInflater)
-        setContentView(binding.root)
 
-        binding.btnBack.setOnClickListener { finish() }
+        val layoutId = resources.getIdentifier("activity_equipment_details", "layout", packageName)
+        if (layoutId == 0) {
+            Toast.makeText(this, "Equipment details layout not found.", Toast.LENGTH_LONG).show()
+            finish()
+            return
+        }
+        setContentView(layoutId)
+
+        findViewByName("btnBack")?.setOnClickListener { finish() }
 
         adapter = EquipmentAdapter(
             items = shownRecords,
             onEdit = { rec -> showEquipmentDialog(rec) },
             onDelete = { rec -> deleteEquipmentRecord(rec) }
         )
-        binding.rvEquipmentRecords.layoutManager = LinearLayoutManager(this)
-        binding.rvEquipmentRecords.adapter = adapter
 
-        binding.btnSaleEquipment.setOnClickListener {
+        val rvEquipmentRecords = findViewByName("rvEquipmentRecords") as? RecyclerView
+        rvEquipmentRecords?.layoutManager = LinearLayoutManager(this)
+        rvEquipmentRecords?.adapter = adapter
+
+        findViewByName("btnSaleEquipment")?.setOnClickListener {
             showEquipmentDialog(existing = null)
         }
 
-        binding.tabEquipmentFilter.addOnTabSelectedListener(object : TabLayout.OnTabSelectedListener {
+        val tabEquipmentFilter = findViewByName("tabEquipmentFilter") as? TabLayout
+        tabEquipmentFilter?.addOnTabSelectedListener(object : TabLayout.OnTabSelectedListener {
             override fun onTabSelected(tab: TabLayout.Tab?) {
                 showOnlyPendingDues = (tab?.position == 0)
                 applyTabFilter()
@@ -65,6 +83,11 @@ class EquipmentDetailsActivity : AppCompatActivity() {
         })
 
         loadEquipmentRecords()
+    }
+
+    private fun findViewByName(name: String): View? {
+        val id = resources.getIdentifier(name, "id", packageName)
+        return if (id != 0) findViewById(id) else null
     }
 
     private fun loadEquipmentRecords() {
@@ -181,41 +204,66 @@ class EquipmentDetailsActivity : AppCompatActivity() {
         private val onDelete: (EquipmentSaleRecord) -> Unit
     ) : RecyclerView.Adapter<EquipmentAdapter.VH>() {
 
-        class VH(val binding: ItemEquipmentRecordBinding) : RecyclerView.ViewHolder(binding.root)
+        class VH(itemView: View) : RecyclerView.ViewHolder(itemView) {
+            private fun findId(name: String): Int {
+                return itemView.resources.getIdentifier(name, "id", itemView.context.packageName)
+            }
+
+            val tvEquipBuyer: TextView? = itemView.findViewById(findId("tvEquipBuyer"))
+            val tvEquipItemName: TextView? = itemView.findViewById(findId("tvEquipItemName"))
+            val tvEquipTotalPkr: TextView? = itemView.findViewById(findId("tvEquipTotalPkr"))
+            val tvEquipPaidPkr: TextView? = itemView.findViewById(findId("tvEquipPaidPkr"))
+            val tvEquipStatusBadge: TextView? = itemView.findViewById(findId("tvEquipStatusBadge"))
+            val btnEditEquipment: View? = itemView.findViewById(findId("btnEditEquipment"))
+            val btnDeleteEquipment: View? = itemView.findViewById(findId("btnDeleteEquipment"))
+        }
 
         override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): VH {
-            val b = ItemEquipmentRecordBinding.inflate(LayoutInflater.from(parent.context), parent, false)
-            return VH(b)
+            val context = parent.context
+            val layoutRes = context.resources.getIdentifier(
+                "item_equipment_record",
+                "layout",
+                context.packageName
+            )
+            val resolvedLayout = if (layoutRes != 0) layoutRes else android.R.layout.simple_list_item_2
+            val view = LayoutInflater.from(context).inflate(resolvedLayout, parent, false)
+            return VH(view)
         }
 
         override fun onBindViewHolder(holder: VH, position: Int) {
             val rec = items[position]
-            val b = holder.binding
             val ctx = holder.itemView.context
             val nf = NumberFormat.getNumberInstance(Locale.US)
 
-            b.tvEquipBuyer.text = if (rec.studentCode.isNotBlank()) {
+            holder.tvEquipBuyer?.text = if (rec.studentCode.isNotBlank()) {
                 "${rec.studentName} (${rec.studentCode})"
             } else {
                 rec.studentName
             }
-            b.tvEquipItemName.text = "Item: ${rec.itemName}"
-            b.tvEquipTotalPkr.text = "Total: Rs ${nf.format(rec.totalAmountPkr.toLong())}"
-            b.tvEquipPaidPkr.text = "Paid: Rs ${nf.format(rec.paidAmountPkr.toLong())}"
+            holder.tvEquipItemName?.text = "Item: ${rec.itemName}"
+            holder.tvEquipTotalPkr?.text = "Total: Rs ${nf.format(rec.totalAmountPkr.toLong())}"
+            holder.tvEquipPaidPkr?.text = "Paid: Rs ${nf.format(rec.paidAmountPkr.toLong())}"
 
             val isPaid = rec.paidAmountPkr >= rec.totalAmountPkr
-            if (isPaid) {
-                b.tvEquipStatusBadge.text = "PAID"
-                b.tvEquipStatusBadge.setTextColor(ctx.getColor(R.color.nska_green_success))
-                b.tvEquipStatusBadge.setBackgroundResource(R.drawable.bg_status_green)
-            } else {
-                b.tvEquipStatusBadge.text = "DUE"
-                b.tvEquipStatusBadge.setTextColor(ctx.getColor(R.color.nska_amber_warning))
-                b.tvEquipStatusBadge.setBackgroundResource(R.drawable.bg_status_amber)
+            val badge = holder.tvEquipStatusBadge
+            if (badge != null) {
+                if (isPaid) {
+                    badge.text = "PAID"
+                    val greenRes = ctx.resources.getIdentifier("nska_green_success", "color", ctx.packageName)
+                    badge.setTextColor(if (greenRes != 0) ctx.getColor(greenRes) else Color.parseColor("#2E7D32"))
+                    val greenBg = ctx.resources.getIdentifier("bg_status_green", "drawable", ctx.packageName)
+                    if (greenBg != 0) badge.setBackgroundResource(greenBg)
+                } else {
+                    badge.text = "DUE"
+                    val amberRes = ctx.resources.getIdentifier("nska_amber_warning", "color", ctx.packageName)
+                    badge.setTextColor(if (amberRes != 0) ctx.getColor(amberRes) else Color.parseColor("#EF6C00"))
+                    val amberBg = ctx.resources.getIdentifier("bg_status_amber", "drawable", ctx.packageName)
+                    if (amberBg != 0) badge.setBackgroundResource(amberBg)
+                }
             }
 
-            b.btnEditEquipment.setOnClickListener { onEdit(rec) }
-            b.btnDeleteEquipment.setOnClickListener { onDelete(rec) }
+            holder.btnEditEquipment?.setOnClickListener { onEdit(rec) }
+            holder.btnDeleteEquipment?.setOnClickListener { onDelete(rec) }
         }
 
         override fun getItemCount(): Int = items.size
