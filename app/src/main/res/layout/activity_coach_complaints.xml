@@ -1,79 +1,72 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/layoutCoachComplaintsRoot"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@android:color/transparent"
-    android:orientation="vertical"
-    android:padding="16dp">
+    android:background="@color/nska_bg_dark"
+    android:padding="14dp">
 
-    <TextView
-        android:id="@+id/tvComplaintsHeader"
-        android:layout_width="match_parent"
+    <!-- Reusable Top Header & Stat Strip -->
+    <include
+        android:id="@+id/layoutCoachComplaintsHeader"
+        layout="@layout/view_warrior_stat_header"
+        android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:text="COMPLAINTS INBOX"
-        android:textColor="@color/nska_crimson_bright"
-        android:textSize="18sp"
-        android:textStyle="bold" />
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent" />
 
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="10dp"
-        android:orientation="horizontal">
+    <!-- Filter Search Box -->
+    <EditText
+        android:id="@+id/etSearchCoachComplaints"
+        android:layout_width="0dp"
+        android:layout_height="48dp"
+        android:layout_marginTop="12dp"
+        android:background="@drawable/bg_dark_input_box"
+        android:hint="Search complaints by topic, status, or warrior..."
+        android:imeOptions="actionSearch"
+        android:inputType="text"
+        android:maxLines="1"
+        android:paddingHorizontal="14dp"
+        android:textColor="@color/nska_text_primary"
+        android:textColorHint="#8A8A98"
+        android:textSize="13sp"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@+id/layoutCoachComplaintsHeader" />
 
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnFilterAll"
-            style="@style/Widget.MaterialComponents.Button.OutlinedButton"
-            android:layout_width="0dp"
-            android:layout_height="40dp"
-            android:layout_weight="1"
-            android:text="ALL"
-            android:textColor="@color/nska_text_primary"
-            android:textSize="12sp"
-            app:strokeColor="@color/nska_crimson" />
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnFilterOpen"
-            style="@style/Widget.MaterialComponents.Button.OutlinedButton"
-            android:layout_width="0dp"
-            android:layout_height="40dp"
-            android:layout_marginStart="8dp"
-            android:layout_weight="1"
-            android:text="OPEN"
-            android:textColor="@color/nska_text_primary"
-            android:textSize="12sp"
-            app:strokeColor="@color/nska_crimson" />
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnFilterResolved"
-            style="@style/Widget.MaterialComponents.Button.OutlinedButton"
-            android:layout_width="0dp"
-            android:layout_height="40dp"
-            android:layout_marginStart="8dp"
-            android:layout_weight="1"
-            android:text="RESOLVED"
-            android:textColor="@color/nska_text_primary"
-            android:textSize="12sp"
-            app:strokeColor="@color/nska_crimson" />
-    </LinearLayout>
-
-    <TextView
-        android:id="@+id/tvComplaintsEmpty"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="24dp"
-        android:gravity="center"
-        android:text="No complaints found."
-        android:textColor="@color/nska_text_secondary"
-        android:textSize="14sp"
-        android:visibility="gone" />
-
+    <!-- Complaints RecyclerView -->
     <androidx.recyclerview.widget.RecyclerView
-        android:id="@+id/rvComplaints"
-        android:layout_width="match_parent"
+        android:id="@+id/rvCoachComplaintsList"
+        android:layout_width="0dp"
         android:layout_height="0dp"
         android:layout_marginTop="12dp"
-        android:layout_weight="1" />
+        android:clipToPadding="false"
+        android:paddingBottom="16dp"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@+id/etSearchCoachComplaints"
+        tools:listitem="@layout/item_complaint_ticket" />
 
-</LinearLayout>
+    <!-- Empty State -->
+    <TextView
+        android:id="@+id/tvCoachComplaintsEmpty"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:background="@drawable/bg_crimson_glow_card"
+        android:paddingHorizontal="20dp"
+        android:paddingVertical="14dp"
+        android:text="NO OPEN COMPLAINTS OR TICKETS"
+        android:textColor="@color/nska_crimson_bright"
+        android:textSize="12sp"
+        android:textStyle="bold"
+        android:visibility="gone"
+        app:layout_constraintBottom_toBottomOf="@+id/rvCoachComplaintsList"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="@+id/rvCoachComplaintsList" />
+
+</androidx.constraintlayout.widget.ConstraintLayout>
