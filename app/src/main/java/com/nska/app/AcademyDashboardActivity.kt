@@ -35,32 +35,28 @@ class AcademyDashboardActivity : AppCompatActivity() {
     }
 
     private fun setupNavigation() {
-        binding.btnSettings.setOnClickListener {
+        binding.tvBranchBadge.setOnClickListener {
             startActivity(Intent(this, AcademySettingsActivity::class.java))
+        }
+
+        binding.cardKungFu.setOnClickListener {
+            startActivity(Intent(this, StudentDirectoryActivity::class.java))
+        }
+
+        binding.cardSanda.setOnClickListener {
+            startActivity(Intent(this, MarkAttendanceActivity::class.java))
         }
 
         binding.cardStudents.setOnClickListener {
             startActivity(Intent(this, StudentDirectoryActivity::class.java))
         }
 
-        binding.cardAttendance.setOnClickListener {
-            startActivity(Intent(this, MarkAttendanceActivity::class.java))
-        }
-
-        binding.cardFees.setOnClickListener {
+        binding.cardFeesAndQr.setOnClickListener {
             startActivity(Intent(this, FeeCollectionActivity::class.java))
         }
 
-        binding.cardEquipment.setOnClickListener {
-            startActivity(Intent(this, EquipmentDetailsActivity::class.java))
-        }
-
-        binding.cardExamsEvents.setOnClickListener {
-            startActivity(Intent(this, BeltExamActivity::class.java))
-        }
-
-        binding.cardQuestsNotices.setOnClickListener {
-            startActivity(Intent(this, NoticeBoardActivity::class.java))
+        binding.cardAttendanceAction.setOnClickListener {
+            startActivity(Intent(this, MarkAttendanceActivity::class.java))
         }
     }
 
@@ -73,7 +69,7 @@ class AcademyDashboardActivity : AppCompatActivity() {
                 if (doc.exists()) {
                     val name = doc.getString("academyName").orEmpty()
                     if (name.isNotBlank()) {
-                        binding.tvAcademyName.text = name
+                        binding.tvDashboardTitle.text = name
                     }
                 }
             }
@@ -82,26 +78,23 @@ class AcademyDashboardActivity : AppCompatActivity() {
             .collection("students")
             .get()
             .addOnSuccessListener { snap ->
-                binding.tvTotalStudents.text = snap.size().toString()
+                binding.tvStatActiveStudents.text = snap.size().toString()
             }
 
         firestore.collection("academies").document(academyId)
             .collection("fee_transactions")
             .get()
             .addOnSuccessListener { snap ->
-                var collected = 0.0
                 var dues = 0.0
                 for (doc in snap.documents) {
-                    collected += doc.getDouble("amountPkr") ?: 0.0
                     dues += doc.getDouble("dueAmountPkr") ?: 0.0
                 }
-                binding.tvMonthlyCollected.text = formatPkr(collected)
-                binding.tvPendingDues.text = formatPkr(dues)
+                binding.tvStatPendingDues.text = formatPkr(dues)
             }
     }
 
     private fun formatPkr(amount: Double): String {
         val formatted = NumberFormat.getNumberInstance(Locale.US).format(amount.toLong())
-        return "Rs $formatted"
+        return "PKR $formatted"
     }
 }
