@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- Compatibility Surface & Crimson Variants -->
     <color name="nska_surface_card">#16161C</color>
     <color name="nska_surface_elevated">#1E1E26</color>
     <color name="nska_crimson">#88001F</color>
