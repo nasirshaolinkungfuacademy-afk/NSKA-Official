@@ -3,12 +3,16 @@ package com.nska.app
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
+import android.view.View
+import android.widget.Button
+import android.widget.EditText
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricPrompt
 import androidx.core.content.ContextCompat
+import com.google.android.material.textfield.TextInputLayout
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import com.nska.app.databinding.ActivityLoginBinding
@@ -20,6 +24,20 @@ class LoginActivity : AppCompatActivity() {
     private lateinit var binding: ActivityLoginBinding
     private lateinit var auth: FirebaseAuth
     private lateinit var db: FirebaseFirestore
+
+    private fun findView(idName: String): View? {
+        val id = resources.getIdentifier(idName, "id", packageName)
+        return if (id != 0) binding.root.findViewById(id) else null
+    }
+
+    private fun btnLogin(): Button? = findView("btnLogin") as? Button
+    private fun etEmail(): EditText? = findView("etEmail") as? EditText
+    private fun etPassword(): EditText? = findView("etPassword") as? EditText
+    private fun tilEmail(): TextInputLayout? = findView("tilEmail") as? TextInputLayout
+    private fun tilPassword(): TextInputLayout? = findView("tilPassword") as? TextInputLayout
+    private fun tvForgotPassword(): TextView? = findView("tvForgotPassword") as? TextView
+    private fun btnCreateAccount(): View? = findView("btnCreateAccount")
+    private fun btnFingerprint(): Button? = findView("btnFingerprint") as? Button
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -37,22 +55,22 @@ class LoginActivity : AppCompatActivity() {
 
         updateFingerprintButtonLabel()
 
-        binding.btnLogin.setOnClickListener {
-            val email = binding.etEmail.text?.toString()?.trim().orEmpty()
-            val password = binding.etPassword.text?.toString()?.trim().orEmpty()
+        btnLogin()?.setOnClickListener {
+            val email = etEmail()?.text?.toString()?.trim().orEmpty()
+            val password = etPassword()?.text?.toString()?.trim().orEmpty()
 
-            binding.tilEmail.error = null
-            binding.tilPassword.error = null
+            tilEmail()?.error = null
+            tilPassword()?.error = null
 
             if (email.isEmpty()) {
-                binding.tilEmail.error = "Please enter your email"
-                binding.etEmail.requestFocus()
+                tilEmail()?.error = "Please enter your email"
+                etEmail()?.requestFocus()
                 return@setOnClickListener
             }
 
             if (password.isEmpty()) {
-                binding.tilPassword.error = "Please enter your password"
-                binding.etPassword.requestFocus()
+                tilPassword()?.error = "Please enter your password"
+                etPassword()?.requestFocus()
                 return@setOnClickListener
             }
 
@@ -81,11 +99,11 @@ class LoginActivity : AppCompatActivity() {
                 }
         }
 
-        findViewById<TextView?>(R.id.tvForgotPassword)?.setOnClickListener {
+        tvForgotPassword()?.setOnClickListener {
             handleForgotPassword()
         }
 
-        binding.btnCreateAccount.setOnClickListener {
+        btnCreateAccount()?.setOnClickListener {
             try {
                 startActivity(Intent(this, CreateAccountActivity::class.java))
             } catch (e: Exception) {
@@ -93,7 +111,7 @@ class LoginActivity : AppCompatActivity() {
             }
         }
 
-        binding.btnFingerprint.setOnClickListener {
+        btnFingerprint()?.setOnClickListener {
             checkAndShowFingerprint()
         }
     }
@@ -104,12 +122,12 @@ class LoginActivity : AppCompatActivity() {
     }
 
     private fun handleForgotPassword() {
-        val email = binding.etEmail.text?.toString()?.trim().orEmpty()
-        binding.tilEmail.error = null
+        val email = etEmail()?.text?.toString()?.trim().orEmpty()
+        tilEmail()?.error = null
 
         if (email.isEmpty()) {
-            binding.tilEmail.error = "Enter your email first to reset password"
-            binding.etEmail.requestFocus()
+            tilEmail()?.error = "Enter your email first to reset password"
+            etEmail()?.requestFocus()
             return
         }
 
@@ -145,7 +163,7 @@ class LoginActivity : AppCompatActivity() {
     private fun updateFingerprintButtonLabel() {
         val hasStoredAccount = BiometricCredentialStore.getEmail(this).isNotBlank() &&
             BiometricCredentialStore.getPassword(this).isNotBlank()
-        binding.btnFingerprint.text = if (BiometricCredentialStore.isEnabled(this) && hasStoredAccount) {
+        btnFingerprint()?.text = if (BiometricCredentialStore.isEnabled(this) && hasStoredAccount) {
             "FINGERPRINT LOGIN"
         } else if (BiometricCredentialStore.isEnabled(this)) {
             "FINGERPRINT LOGIN (LINK ACCOUNT)"
@@ -212,11 +230,11 @@ class LoginActivity : AppCompatActivity() {
     }
 
     private fun setLoading(isLoading: Boolean) {
-        binding.btnLogin.isEnabled = !isLoading
-        binding.btnCreateAccount.isEnabled = !isLoading
-        binding.btnFingerprint.isEnabled = !isLoading
-        findViewById<TextView?>(R.id.tvForgotPassword)?.isEnabled = !isLoading
-        binding.btnLogin.text = if (isLoading) "LOGGING IN..." else "LOGIN"
+        btnLogin()?.isEnabled = !isLoading
+        btnCreateAccount()?.isEnabled = !isLoading
+        btnFingerprint()?.isEnabled = !isLoading
+        tvForgotPassword()?.isEnabled = !isLoading
+        btnLogin()?.text = if (isLoading) "LOGGING IN..." else "LOGIN"
     }
 
     private fun openFallbackStudentScreen() {
