@@ -1,9 +1,14 @@
 package com.nska.app
 
 import android.os.Bundle
-import android.widget.ArrayAdapter
+import android.view.LayoutInflater
+import android.view.View
+import android.view.ViewGroup
+import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
+import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.RecyclerView
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import com.nska.app.databinding.ActivityViewStudentsBinding
@@ -12,6 +17,7 @@ class ViewStudentsActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityViewStudentsBinding
     private lateinit var dbHelper: DBHelper
+    private lateinit var adapter: StudentTextAdapter
     private val auth = FirebaseAuth.getInstance()
     private val firestore = FirebaseFirestore.getInstance()
 
@@ -22,6 +28,11 @@ class ViewStudentsActivity : AppCompatActivity() {
 
         dbHelper = DBHelper(this)
         DataHelper.ensureCurrentOwner()
+
+        adapter = StudentTextAdapter(emptyList())
+        binding.rvViewStudents.layoutManager = LinearLayoutManager(this)
+        binding.rvViewStudents.adapter = adapter
+
         loadStudents()
     }
 
@@ -60,23 +71,19 @@ class ViewStudentsActivity : AppCompatActivity() {
                     list.addAll(localStudents)
                 }
 
-                if (list.isEmpty()) {
-                    list.add("No Students Found")
-                }
-
-                setListAdapter(list)
+                updateList(list)
             }
             .addOnFailureListener { e ->
                 if (isFinishing || isDestroyed) return@addOnFailureListener
                 if (localStudents.isNotEmpty()) {
-                    setListAdapter(localStudents)
+                    updateList(localStudents)
                     Toast.makeText(
                         this,
                         "Offline mode: showing cached local students",
                         Toast.LENGTH_SHORT
                     ).show()
                 } else {
-                    setListAdapter(listOf("No Students Found"))
+                    updateList(emptyList())
                     Toast.makeText(
                         this,
                         "Error: ${e.localizedMessage ?: "Unable to load students"}",
@@ -86,11 +93,41 @@ class ViewStudentsActivity : AppCompatActivity() {
             }
     }
 
-    private fun setListAdapter(items: List<String>) {
-        binding.listStudents.adapter = ArrayAdapter(
-            this,
-            android.R.layout.simple_list_item_1,
-            items
-        )
+    private fun updateList(items: List<String>) {
+        adapter.submitList(items)
+        val isEmpty = items.isEmpty()
+        binding.tvViewStudentsEmpty.visibility = if (isEmpty) View.VISIBLE else View.GONE
+        binding.rvViewStudents.visibility = if (isEmpty) View.GONE else View.VISIBLE
+    }
+
+    private class StudentTextAdapter(
+        private var items: List<String>
+    ) : RecyclerView.Adapter<StudentTextAdapter.StudentViewHolder>() {
+
+        class StudentViewHolder(val textView: TextView) : RecyclerView.ViewHolder(textView)
+
+        override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): StudentViewHolder {
+            val tv = TextView(parent.context).apply {
+                layoutParams = RecyclerView.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT
+                )
+                setPadding(24, 24, 24, 24)
+                textSize = 14f
+                setTextColor(parent.context.getColor(R.color.nska_text_primary))
+            }
+            return StudentViewHolder(tv)
+        }
+
+        override fun onBindViewHolder(holder: StudentViewHolder, position: Int) {
+            holder.textView.text = items[position]
+        }
+
+        override fun getItemCount(): Int = items.size
+
+        fun submitList(newItems: List<String>) {
+            items = newItems
+            notifyDataSetChanged()
+        }
     }
 }
