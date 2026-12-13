@@ -1,7 +1,6 @@
 package com.nska.app.ui
 
-import android.app.AlertDialog
-import android.content.Intent
+import android.content.Context
 import android.os.Bundle
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
@@ -9,8 +8,6 @@ import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.SetOptions
 import com.nska.app.databinding.ActivityAcademySettingsBinding
-import com.nska.app.databinding.DialogAboutNskaBinding
-import com.nska.app.databinding.DialogPrivacyPolicyBinding
 
 class AcademySettingsActivity : AppCompatActivity() {
 
@@ -26,130 +23,88 @@ class AcademySettingsActivity : AppCompatActivity() {
         binding = ActivityAcademySettingsBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
-        binding.btnBack.setOnClickListener { finish() }
+        loadLocalSettings()
+        loadRemoteSettings()
 
-        loadAcademySettings()
-
-        binding.btnSaveProfileChanges.setOnClickListener {
-            saveAcademyProfile()
+        binding.btnOpenFingerprintSettings.setOnClickListener {
+            Toast.makeText(
+                this,
+                "Biometric lock preferences can be configured on your device lock screen.",
+                Toast.LENGTH_SHORT
+            ).show()
         }
 
-        binding.tvOpenHelpSupport.setOnClickListener {
-            startActivity(Intent(this, HelpSupportActivity::class.java))
-        }
-
-        binding.tvOpenPrivacyPolicy.setOnClickListener {
-            showPrivacyDialog()
-        }
-
-        binding.tvOpenAboutApp.setOnClickListener {
-            showAboutDialog()
-        }
-
-        binding.tvDeleteAccountAction.setOnClickListener {
-            confirmDeleteAccount()
+        binding.btnSaveAcademySettings.setOnClickListener {
+            saveAcademySettings()
         }
     }
 
-    private fun loadAcademySettings() {
+    private fun loadLocalSettings() {
+        val prefs = getSharedPreferences("academy_settings_prefs", Context.MODE_PRIVATE)
+        binding.switchCloudSync.isChecked = prefs.getBoolean("cloud_sync", true)
+        binding.switchFeeAlerts.isChecked = prefs.getBoolean("fee_alerts", true)
+        binding.switchQrAutoAttendance.isChecked = prefs.getBoolean("qr_auto_attendance", true)
+
+        val savedFee = prefs.getInt("default_monthly_fee", 0)
+        if (savedFee > 0) {
+            binding.etDefaultMonthlyFee.setText(savedFee.toString())
+        }
+    }
+
+    private fun loadRemoteSettings() {
         academyDocRef().get()
             .addOnSuccessListener { doc ->
-                if (!doc.exists()) return@addOnSuccessListener
-                val academyName = doc.getString("academyName").orEmpty()
-                val coachName = doc.getString("headCoachName").orEmpty()
-                val phone = doc.getString("contactPhone").orEmpty()
-                val code = doc.getString("academyCode").orEmpty()
+                if (isFinishing || isDestroyed || !doc.exists()) return@addOnSuccessListener
 
-                if (academyName.isNotBlank()) {
-                    binding.tvSettingsAcademyTitle.text = academyName
-                    binding.etSettingsAcademyName.setText(academyName)
-                }
-                if (coachName.isNotBlank()) {
-                    binding.etSettingsCoachName.setText(coachName)
-                }
-                if (phone.isNotBlank()) {
-                    binding.etSettingsPhone.setText(phone)
-                }
-                if (code.isNotBlank()) {
-                    binding.tvSettingsAcademyCode.text = "Code: $code"
-                }
-            }
+                doc.getBoolean("cloudSync")?.let { binding.switchCloudSync.isChecked = it }
+                doc.getBoolean("feeAlerts")?.let { binding.switchFeeAlerts.isChecked = it }
+                doc.getBoolean("qrAutoAttendance")?.let { binding.switchQrAutoAttendance.isChecked = it }
 
-        academyDocRef().collection("branches").limit(1).get()
-            .addOnSuccessListener { snap ->
-                val address = snap.documents.firstOrNull()?.getString("address").orEmpty()
-                if (address.isNotBlank()) {
-                    binding.etSettingsLocation.setText(address)
+                val fee = doc.getLong("defaultMonthlyFee")?.toInt() ?: 0
+                if (fee > 0) {
+                    binding.etDefaultMonthlyFee.setText(fee.toString())
                 }
             }
     }
 
-    private fun saveAcademyProfile() {
-        val coachName = binding.etSettingsCoachName.text?.toString()?.trim().orEmpty()
-        val academyName = binding.etSettingsAcademyName.text?.toString()?.trim().orEmpty()
-        val phone = binding.etSettingsPhone.text?.toString()?.trim().orEmpty()
-        val location = binding.etSettingsLocation.text?.toString()?.trim().orEmpty()
+    private fun saveAcademySettings() {
+        val cloudSync = binding.switchCloudSync.isChecked
+        val feeAlerts = binding.switchFeeAlerts.isChecked
+        val qrAutoAttendance = binding.switchQrAutoAttendance.isChecked
+        val feeText = binding.etDefaultMonthlyFee.text?.toString()?.trim().orEmpty()
+        val defaultFee = feeText.toIntOrNull() ?: 0
 
-        if (academyName.isEmpty()) {
-            binding.etSettingsAcademyName.error = "Academy name required"
-            return
-        }
+        getSharedPreferences("academy_settings_prefs", Context.MODE_PRIVATE)
+            .edit()
+            .putBoolean("cloud_sync", cloudSync)
+            .putBoolean("fee_alerts", feeAlerts)
+            .putBoolean("qr_auto_attendance", qrAutoAttendance)
+            .putInt("default_monthly_fee", defaultFee)
+            .apply()
 
-        binding.btnSaveProfileChanges.isEnabled = false
         val updates = mapOf(
-            "headCoachName" to coachName,
-            "academyName" to academyName,
-            "contactPhone" to phone,
-            "location" to location
+            "cloudSync" to cloudSync,
+            "feeAlerts" to feeAlerts,
+            "qrAutoAttendance" to qrAutoAttendance,
+            "defaultMonthlyFee" to defaultFee
         )
 
+        binding.btnSaveAcademySettings.isEnabled = false
         academyDocRef().set(updates, SetOptions.merge())
             .addOnSuccessListener {
-                binding.btnSaveProfileChanges.isEnabled = true
-                binding.tvSettingsAcademyTitle.text = academyName
-                Toast.makeText(this, "Profile updated", Toast.LENGTH_SHORT).show()
-            }
-            .addOnFailureListener { e ->
-                binding.btnSaveProfileChanges.isEnabled = true
-                Toast.makeText(this, "Error: ${e.message}", Toast.LENGTH_LONG).show()
-            }
-    }
-
-    private fun showPrivacyDialog() {
-        val dialogBinding = DialogPrivacyPolicyBinding.inflate(layoutInflater)
-        val dialog = AlertDialog.Builder(this)
-            .setView(dialogBinding.root)
-            .create()
-        dialogBinding.btnClosePrivacy.setOnClickListener { dialog.dismiss() }
-        dialog.show()
-    }
-
-    private fun showAboutDialog() {
-        val dialogBinding = DialogAboutNskaBinding.inflate(layoutInflater)
-        val dialog = AlertDialog.Builder(this)
-            .setView(dialogBinding.root)
-            .create()
-        dialogBinding.btnViewLicenses.setOnClickListener {
-            dialog.dismiss()
-            Toast.makeText(this, "Open-source Android & Firebase libraries in use", Toast.LENGTH_SHORT).show()
-        }
-        dialogBinding.btnCloseAbout.setOnClickListener { dialog.dismiss() }
-        dialog.show()
-    }
-
-    private fun confirmDeleteAccount() {
-        AlertDialog.Builder(this)
-            .setTitle("Delete Account")
-            .setMessage("Are you sure you want to sign out and request account deletion?")
-            .setPositiveButton("Delete / Sign Out") { _, _ ->
-                auth.signOut()
-                val intent = Intent(this, RoleSelectionActivity::class.java).apply {
-                    flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
-                }
-                startActivity(intent)
+                if (isFinishing || isDestroyed) return@addOnSuccessListener
+                binding.btnSaveAcademySettings.isEnabled = true
+                Toast.makeText(this, "Settings saved.", Toast.LENGTH_SHORT).show()
                 finish()
             }
-            .setNegativeButton("Cancel", null)
-            .show()
+            .addOnFailureListener { e ->
+                if (isFinishing || isDestroyed) return@addOnFailureListener
+                binding.btnSaveAcademySettings.isEnabled = true
+                Toast.makeText(
+                    this,
+                    "Saved locally; cloud sync error: ${e.localizedMessage ?: "Network error"}",
+                    Toast.LENGTH_LONG
+                ).show()
+            }
     }
 }
