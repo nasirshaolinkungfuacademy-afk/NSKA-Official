@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/layoutSplashRoot"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
@@ -65,7 +65,7 @@
             android:paddingHorizontal="14dp"
             android:paddingVertical="6dp"
             android:text="KUNG FU • SANDA • SELF-DEFENSE"
-            android:textColor="#D4D4DC"
+            android:textColor="@color/nska_text_secondary"
             android:textSize="11sp"
             android:textStyle="bold" />
 
@@ -86,7 +86,7 @@
         android:layout_height="wrap_content"
         android:gravity="center"
         android:text="DISCIPLINE • STRENGTH • RESPECT • HONOR"
-        android:textColor="#9E9EAE"
+        android:textColor="@color/nska_text_muted"
         android:textSize="11sp"
         android:textStyle="bold"
         app:layout_constraintBottom_toBottomOf="parent"
