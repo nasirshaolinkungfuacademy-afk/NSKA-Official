@@ -1,136 +1,68 @@
-package com.nska.app
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/cardAttendanceHistoryItemRoot"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginBottom="10dp"
+    android:background="@drawable/bg_crimson_glow_card"
+    android:clickable="true"
+    android:focusable="true"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:padding="14dp">
 
-import android.os.Bundle
-import android.text.Editable
-import android.text.TextWatcher
-import android.view.LayoutInflater
-import android.view.View
-import android.view.ViewGroup
-import androidx.appcompat.app.AppCompatActivity
-import androidx.recyclerview.widget.LinearLayoutManager
-import androidx.recyclerview.widget.RecyclerView
-import com.google.firebase.auth.FirebaseAuth
-import com.google.firebase.firestore.FirebaseFirestore
-import com.google.firebase.firestore.Query
-import com.nska.app.databinding.ActivityAttendanceHistoryBinding
-import com.nska.app.databinding.ItemAttendanceHistoryBinding
-import com.nska.app.model.AttendanceRecord
+    <!-- History Date, Session & Warrior Info -->
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:orientation="vertical">
 
-class AttendanceHistoryActivity : AppCompatActivity() {
+        <TextView
+            android:id="@+id/tvAttendanceHistoryDate"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:text="13 DEC 2026 • EVENING BATCH"
+            android:textColor="@color/nska_text_primary"
+            android:textSize="14sp"
+            android:textStyle="bold" />
 
-    private lateinit var binding: ActivityAttendanceHistoryBinding
-    private val auth by lazy { FirebaseAuth.getInstance() }
-    private val firestore by lazy { FirebaseFirestore.getInstance() }
+        <TextView
+            android:id="@+id/tvAttendanceHistoryWarrior"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:text="WARRIOR NSKA-101 • SHAOLIN KUNG FU"
+            android:textColor="#C8C8D2"
+            android:textSize="11sp" />
 
-    private val allRecords = mutableListOf<AttendanceRecord>()
-    private val displayedRecords = mutableListOf<AttendanceRecord>()
-    private lateinit var adapter: AttendanceHistoryAdapter
+        <TextView
+            android:id="@+id/tvAttendanceHistoryMode"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:text="CHECK-IN: ROLL CALL / QR SCAN"
+            android:textColor="#9A9AA8"
+            android:textSize="10sp" />
 
-    private fun academyDocRef() = firestore.collection("academies")
-        .document(auth.currentUser?.uid ?: "default_academy")
+    </LinearLayout>
 
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
-        binding = ActivityAttendanceHistoryBinding.inflate(layoutInflater)
-        setContentView(binding.root)
+    <!-- Attendance Status Pill Badge -->
+    <TextView
+        android:id="@+id/tvAttendanceHistoryStatusBadge"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="8dp"
+        android:background="@drawable/bg_red_pill_badge"
+        android:paddingHorizontal="10dp"
+        android:paddingVertical="5dp"
+        android:text="PRESENT"
+        android:textColor="@color/nska_crimson_bright"
+        android:textSize="10sp"
+        android:textStyle="bold" />
 
-        adapter = AttendanceHistoryAdapter(displayedRecords)
-        binding.rvAttendanceHistoryList.layoutManager = LinearLayoutManager(this)
-        binding.rvAttendanceHistoryList.adapter = adapter
-
-        setupSearchFilter()
-
-        val filterStudentId = intent.getStringExtra("EXTRA_STUDENT_ID").orEmpty()
-        loadAttendanceRecords(filterStudentId)
-    }
-
-    private fun setupSearchFilter() {
-        binding.etSearchAttendanceHistory.addTextChangedListener(object : TextWatcher {
-            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
-            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
-                applyFilter(s?.toString().orEmpty())
-            }
-            override fun afterTextChanged(s: Editable?) = Unit
-        })
-    }
-
-    private fun applyFilter(queryText: String) {
-        val q = queryText.trim().lowercase()
-        displayedRecords.clear()
-        if (q.isEmpty()) {
-            displayedRecords.addAll(allRecords)
-        } else {
-            displayedRecords.addAll(
-                allRecords.filter { r ->
-                    r.studentName.lowercase().contains(q) ||
-                        r.studentCode.lowercase().contains(q) ||
-                        r.studentId.lowercase().contains(q) ||
-                        r.date.lowercase().contains(q) ||
-                        r.branchName.lowercase().contains(q)
-                }
-            )
-        }
-        binding.tvAttendanceHistoryEmpty.visibility =
-            if (displayedRecords.isEmpty()) View.VISIBLE else View.GONE
-        adapter.notifyDataSetChanged()
-    }
-
-    private fun loadAttendanceRecords(filterStudentId: String) {
-        val baseQuery = academyDocRef().collection("attendance")
-            .orderBy("timestamp", Query.Direction.DESCENDING)
-
-        val finalQuery = if (filterStudentId.isNotEmpty()) {
-            baseQuery.whereEqualTo("studentId", filterStudentId)
-        } else {
-            baseQuery
-        }
-
-        finalQuery.get().addOnSuccessListener { snap ->
-            allRecords.clear()
-            for (doc in snap.documents) {
-                val r = doc.toObject(AttendanceRecord::class.java)
-                if (r != null) {
-                    allRecords.add(r)
-                }
-            }
-            applyFilter(binding.etSearchAttendanceHistory.text?.toString().orEmpty())
-        }
-    }
-
-    private class AttendanceHistoryAdapter(
-        private val items: List<AttendanceRecord>
-    ) : RecyclerView.Adapter<AttendanceHistoryAdapter.VH>() {
-
-        class VH(val binding: ItemAttendanceHistoryBinding) : RecyclerView.ViewHolder(binding.root)
-
-        override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): VH {
-            val b = ItemAttendanceHistoryBinding.inflate(
-                LayoutInflater.from(parent.context),
-                parent,
-                false
-            )
-            return VH(b)
-        }
-
-        override fun onBindViewHolder(holder: VH, position: Int) {
-            val r = items[position]
-            val b = holder.binding
-
-            b.tvAttendanceHistoryDate.text = r.date.ifBlank { "ATTENDANCE RECORD" }
-            b.tvAttendanceHistoryWarrior.text = listOf(r.studentName, r.studentCode)
-                .filter { it.isNotBlank() }
-                .joinToString(" • ")
-                .ifBlank { "WARRIOR" }
-            b.tvAttendanceHistoryMode.text = listOf(
-                r.branchName.ifBlank { "General" },
-                r.note.ifBlank { "Attendance Log" }
-            ).joinToString(" • ")
-
-            when (r.status.uppercase()) {
-                "A", "ABSENT" -> {
-                    b.tvAttendanceHistoryStatusBadge.text = "ABSENT"
-                    b.tvAttendanceHistoryStatusBadge.setTextColor(
-                        holder.itemView.context.getColor(R.color.nska_red_bright)
-                    )
-
-        
+</LinearLayout>
