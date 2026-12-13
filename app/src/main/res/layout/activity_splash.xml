@@ -1,45 +1,96 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res/android"
+    android:id="@+id/layoutSplashRoot"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@android:color/transparent"
-    android:gravity="center"
-    android:orientation="vertical"
+    android:background="@color/nska_bg_dark"
     android:padding="24dp">
 
-    <ImageView
-        android:layout_width="160dp"
-        android:layout_height="160dp"
-        android:contentDescription="Universal Warrior Logo"
-        android:src="@drawable/app_logo" />
+    <!-- Center Emblem & Brand Card -->
+    <LinearLayout
+        android:id="@+id/cardSplashEmblem"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:background="@drawable/bg_warrior_hero_panel"
+        android:gravity="center"
+        android:orientation="vertical"
+        android:paddingHorizontal="24dp"
+        android:paddingVertical="30dp"
+        app:layout_constraintBottom_toTopOf="@+id/tvSplashFooter"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintVertical_chainStyle="packed">
 
+        <ImageView
+            android:id="@+id/ivSplashLogo"
+            android:layout_width="104dp"
+            android:layout_height="104dp"
+            android:background="@drawable/bg_red_pill_badge"
+            android:contentDescription="@string/app_name"
+            android:padding="10dp"
+            android:scaleType="centerCrop"
+            android:src="@drawable/app_logo" />
+
+        <TextView
+            android:id="@+id/tvSplashAcademyName"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:gravity="center"
+            android:text="NASIR SHAOLIN KUNG FU ACADEMY"
+            android:textColor="@color/nska_crimson_bright"
+            android:textSize="12sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/tvSplashAppTitle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:gravity="center"
+            android:text="NSKA UNIVERSAL WARRIOR"
+            android:textColor="@color/nska_text_primary"
+            android:textSize="22sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/tvSplashTagline"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:background="@drawable/bg_warrior_stat_pill"
+            android:gravity="center"
+            android:paddingHorizontal="14dp"
+            android:paddingVertical="6dp"
+            android:text="KUNG FU • SANDA • SELF-DEFENSE"
+            android:textColor="#D4D4DC"
+            android:textSize="11sp"
+            android:textStyle="bold" />
+
+        <ProgressBar
+            android:id="@+id/progressSplashLoader"
+            style="?android:attr/progressBarStyleHorizontal"
+            android:layout_width="180dp"
+            android:layout_height="6dp"
+            android:layout_marginTop="22dp"
+            android:indeterminate="true"
+            android:indeterminateTint="@color/nska_crimson_bright" />
+    </LinearLayout>
+
+    <!-- Bottom Motto -->
     <TextView
+        android:id="@+id/tvSplashFooter"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginTop="20dp"
         android:gravity="center"
-        android:text="UNIVERSAL WARRIOR"
-        android:textColor="#E53935"
-        android:textSize="28sp"
-        android:textStyle="bold" />
+        android:text="DISCIPLINE • STRENGTH • RESPECT • HONOR"
+        android:textColor="#9E9EAE"
+        android:textSize="11sp"
+        android:textStyle="bold"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent" />
 
-    <TextView
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="6dp"
-        android:gravity="center"
-        android:text="GLOBAL ACADEMY PORTAL"
-        android:textColor="#FFFFFF"
-        android:textSize="15sp"
-        android:textStyle="bold" />
-
-    <TextView
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="40dp"
-        android:gravity="center"
-        android:text="DISCIPLINE • POWER • RESPECT"
-        android:textColor="#B8B8B8"
-        android:textSize="12sp" />
-
-</LinearLayout>
+</androidx.constraintlayout.widget.ConstraintLayout>
