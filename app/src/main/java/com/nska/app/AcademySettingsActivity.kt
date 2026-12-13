@@ -7,6 +7,7 @@ import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.SetOptions
 import com.nska.app.databinding.ActivityAcademySettingsBinding
 import com.nska.app.databinding.DialogAboutNskaBinding
 import com.nska.app.databinding.DialogPrivacyPolicyBinding
@@ -102,7 +103,7 @@ class AcademySettingsActivity : AppCompatActivity() {
             "location" to location
         )
 
-        academyDocRef().update(updates)
+        academyDocRef().set(updates, SetOptions.merge())
             .addOnSuccessListener {
                 binding.btnSaveProfileChanges.isEnabled = true
                 binding.tvSettingsAcademyTitle.text = academyName
