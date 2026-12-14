@@ -32,15 +32,15 @@ import java.util.Date
 import java.util.Locale
 
 data class NoticeItem(
-    val id: String,
-    val title: String,
-    val message: String,
-    val category: String,
-    val styleTag: String,
-    val publishedDate: String,
-    val expiryDate: String,
-    val pinned: Boolean,
-    val createdAt: Long
+    val id: String = "",
+    val title: String = "",
+    val message: String = "",
+    val category: String = "General",
+    val styleTag: String = "All Styles",
+    val publishedDate: String = "",
+    val expiryDate: String = "",
+    val pinned: Boolean = false,
+    val createdAt: Long = 0L
 )
 
 class NoticeBoardActivity : AppCompatActivity() {
@@ -80,6 +80,7 @@ class NoticeBoardActivity : AppCompatActivity() {
     )
 
     private var selectedCategory = "All"
+    private var selectedStyle = "All Styles"
     private var searchQuery = ""
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -103,6 +104,11 @@ class NoticeBoardActivity : AppCompatActivity() {
         loadNotices()
     }
 
+    private fun findOptionalViewByName(name: String): View? {
+        val id = resources.getIdentifier(name, "id", packageName)
+        return if (id != 0) findViewById(id) else null
+    }
+
     private fun setupFilters() {
         val catAdapter = ArrayAdapter(this, android.R.layout.simple_spinner_item, categories).apply {
             setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
@@ -115,6 +121,22 @@ class NoticeBoardActivity : AppCompatActivity() {
             }
 
             override fun onNothingSelected(parent: AdapterView<*>?) = Unit
+        }
+
+        val styleSpinner = findOptionalViewByName("spNoticeStyleFilter") as? Spinner
+        if (styleSpinner != null) {
+            val stAdapter = ArrayAdapter(this, android.R.layout.simple_spinner_item, styleOptions).apply {
+                setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
+            }
+            styleSpinner.adapter = stAdapter
+            styleSpinner.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
+                override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) {
+                    selectedStyle = styleOptions[position]
+                    applyFilters()
+                }
+
+                override fun onNothingSelected(parent: AdapterView<*>?) = Unit
+            }
         }
 
         binding.etSearchNotice.addTextChangedListener(object : TextWatcher {
@@ -142,6 +164,7 @@ class NoticeBoardActivity : AppCompatActivity() {
     private fun loadNotices() {
         if (academyId.isEmpty()) {
             Toast.makeText(this, "Academy session not found", Toast.LENGTH_SHORT).show()
+            applyFilters()
             return
         }
 
@@ -187,6 +210,7 @@ class NoticeBoardActivity : AppCompatActivity() {
             .addOnFailureListener { e ->
                 if (isFinishing || isDestroyed) return@addOnFailureListener
                 Toast.makeText(this, "Failed to load notices: ${e.message}", Toast.LENGTH_SHORT).show()
+                applyFilters()
             }
     }
 
@@ -197,13 +221,16 @@ class NoticeBoardActivity : AppCompatActivity() {
         for (item in allNotices) {
             val matchesCat = selectedCategory.equals("All", ignoreCase = true) ||
                 item.category.equals(selectedCategory, ignoreCase = true)
+            val matchesStyle = selectedStyle.equals("All Styles", ignoreCase = true) ||
+                item.styleTag.equals(selectedStyle, ignoreCase = true) ||
+                item.styleTag.equals("All Styles", ignoreCase = true)
             val matchesQuery = q.isEmpty() ||
                 item.title.lowercase(Locale.US).contains(q) ||
                 item.message.lowercase(Locale.US).contains(q) ||
                 item.styleTag.lowercase(Locale.US).contains(q) ||
                 item.category.lowercase(Locale.US).contains(q)
 
-            if (matchesCat && matchesQuery) {
+            if (matchesCat && matchesStyle && matchesQuery) {
                 visibleNotices.add(item)
             }
         }
@@ -282,7 +309,7 @@ class NoticeBoardActivity : AppCompatActivity() {
             setPadding(4, 18, 4, 14)
             setOnClickListener {
                 val cal = Calendar.getInstance()
-                DatePickerDialog(
+                val dialog = DatePickerDialog(
                     this@NoticeBoardActivity,
                     { _, year, month, dayOfMonth ->
                         cal.set(year, month, dayOfMonth)
@@ -292,7 +319,9 @@ class NoticeBoardActivity : AppCompatActivity() {
                     cal.get(Calendar.YEAR),
                     cal.get(Calendar.MONTH),
                     cal.get(Calendar.DAY_OF_MONTH)
-                ).show()
+                )
+                dialog.datePicker.minDate = System.currentTimeMillis() - 1000L
+                dialog.show()
             }
         }
 
@@ -405,7 +434,7 @@ class NoticeBoardActivity : AppCompatActivity() {
     }
 
     private fun togglePinNotice(notice: NoticeItem) {
-        if (academyId.isEmpty()) return
+        if (academyId.isEmpty() || notice.id.isEmpty()) return
         val nextPin = !notice.pinned
         firestore.collection("academies")
             .document(academyId)
@@ -421,13 +450,22 @@ class NoticeBoardActivity : AppCompatActivity() {
                 ).show()
                 loadNotices()
             }
+            .addOnFailureListener { e ->
+                if (isFinishing || isDestroyed) return@addOnFailureListener
+                Toast.makeText(this, "Pin update failed: ${e.message}", Toast.LENGTH_SHORT).show()
+            }
     }
 
     private fun shareNotice(notice: NoticeItem) {
+        val styleLine = if (notice.styleTag.isNotEmpty() && !notice.styleTag.equals("All Styles", ignoreCase = true)) {
+            "\nDiscipline: ${notice.styleTag}"
+        } else {
+            ""
+        }
         val expiryLine = if (notice.expiryDate.isNotEmpty()) "\nExpires: ${notice.expiryDate}" else ""
         val shareBody =
             "[${notice.category.uppercase(Locale.US)}] ${notice.title}\n" +
-                "Published: ${notice.publishedDate}$expiryLine\n\n" +
+                "Published: ${notice.publishedDate}$styleLine$expiryLine\n\n" +
                 notice.message
         val intent = Intent(Intent.ACTION_SEND).apply {
             type = "text/plain"
@@ -437,7 +475,7 @@ class NoticeBoardActivity : AppCompatActivity() {
     }
 
     private fun confirmDeleteNotice(notice: NoticeItem) {
-        if (academyId.isEmpty()) return
+        if (academyId.isEmpty() || notice.id.isEmpty()) return
         AlertDialog.Builder(this)
             .setTitle("Delete Notice")
             .setMessage("Delete \"${notice.title}\" from Academy Notice Board?")
@@ -451,6 +489,80 @@ class NoticeBoardActivity : AppCompatActivity() {
                         if (isFinishing || isDestroyed) return@addOnSuccessListener
                         Toast.makeText(this, "Notice deleted", Toast.LENGTH_SHORT).show()
                         loadNotices()
+                    }
+                    .addOnFailureListener { e ->
+                        if (isFinishing || isDestroyed) return@addOnFailureListener
+                        Toast.makeText(this, "Delete failed: ${e.message}", Toast.LENGTH_SHORT).show()
+                    }
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
+    }
+
+    private class NoticeBoardAdapter(
+        private val items: List<NoticeItem>,
+        private val onPinClick: (NoticeItem) -> Unit,
+        private val onEditClick: (NoticeItem) -> Unit,
+            private fun togglePinNotice(notice: NoticeItem) {
+        if (academyId.isEmpty() || notice.id.isEmpty()) return
+        val nextPin = !notice.pinned
+        firestore.collection("academies")
+            .document(academyId)
+            .collection("notices")
+            .document(notice.id)
+            .update("pinned", nextPin)
+            .addOnSuccessListener {
+                if (isFinishing || isDestroyed) return@addOnSuccessListener
+                Toast.makeText(
+                    this,
+                    if (nextPin) "Notice pinned" else "Notice unpinned",
+                    Toast.LENGTH_SHORT
+                ).show()
+                loadNotices()
+            }
+            .addOnFailureListener { e ->
+                if (isFinishing || isDestroyed) return@addOnFailureListener
+                Toast.makeText(this, "Pin update failed: ${e.message}", Toast.LENGTH_SHORT).show()
+            }
+    }
+
+    private fun shareNotice(notice: NoticeItem) {
+        val styleLine = if (notice.styleTag.isNotEmpty() && !notice.styleTag.equals("All Styles", ignoreCase = true)) {
+            "\nDiscipline: ${notice.styleTag}"
+        } else {
+            ""
+        }
+        val expiryLine = if (notice.expiryDate.isNotEmpty()) "\nExpires: ${notice.expiryDate}" else ""
+        val shareBody =
+            "[${notice.category.uppercase(Locale.US)}] ${notice.title}\n" +
+                "Published: ${notice.publishedDate}$styleLine$expiryLine\n\n" +
+                notice.message
+        val intent = Intent(Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(Intent.EXTRA_TEXT, shareBody)
+        }
+        startActivity(Intent.createChooser(intent, "Share Notice"))
+    }
+
+    private fun confirmDeleteNotice(notice: NoticeItem) {
+        if (academyId.isEmpty() || notice.id.isEmpty()) return
+        AlertDialog.Builder(this)
+            .setTitle("Delete Notice")
+            .setMessage("Delete \"${notice.title}\" from Academy Notice Board?")
+            .setPositiveButton("Delete") { _, _ ->
+                firestore.collection("academies")
+                    .document(academyId)
+                    .collection("notices")
+                    .document(notice.id)
+                    .delete()
+                    .addOnSuccessListener {
+                        if (isFinishing || isDestroyed) return@addOnSuccessListener
+                        Toast.makeText(this, "Notice deleted", Toast.LENGTH_SHORT).show()
+                        loadNotices()
+                    }
+                    .addOnFailureListener { e ->
+                        if (isFinishing || isDestroyed) return@addOnFailureListener
+                        Toast.makeText(this, "Delete failed: ${e.message}", Toast.LENGTH_SHORT).show()
                     }
             }
             .setNegativeButton("Cancel", null)
@@ -508,4 +620,5 @@ class NoticeBoardActivity : AppCompatActivity() {
 
         override fun getItemCount(): Int = items.size
     }
-}
+        }
+        
