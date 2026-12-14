@@ -518,12 +518,16 @@
                         android:orientation="vertical"
                         android:padding="8dp">
 
-                        <ImageView
+                                                <ImageView
                             android:layout_width="40dp"
                             android:layout_height="40dp"
                             android:background="#251536"
-                            android:content
-                                                        android:contentDescription="Belt Examination"
+                            android:contentDescription="Belt Examination"
+                            android:padding="9dp"
+                            android:src="@android:drawable/ic_menu_sort_by_size"
+                            app:tint="#C084FC" />
+
+                            
                             android:padding="9dp"
                             android:src="@android:drawable/ic_menu_sort_by_size"
                             app:tint="#C084FC" />
