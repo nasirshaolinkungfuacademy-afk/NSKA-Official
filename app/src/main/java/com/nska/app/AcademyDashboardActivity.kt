@@ -132,17 +132,22 @@ class AcademyDashboardActivity : AppCompatActivity() {
         }
     }
 
+    private fun findOptionalViewByIdName(name: String): View? {
+        val id = resources.getIdentifier(name, "id", packageName)
+        return if (id != 0) findViewById(id) else null
+    }
+
     private fun setupQuickActionsIfPresent() {
-        findViewById<View>(R.id.cardQuickAttendance)?.setOnClickListener {
+        findOptionalViewByIdName("cardQuickAttendance")?.setOnClickListener {
             launchModule(MarkAttendanceActivity::class.java, "Mark Attendance")
         }
-        findViewById<View>(R.id.cardQuickStudents)?.setOnClickListener {
+        findOptionalViewByIdName("cardQuickStudents")?.setOnClickListener {
             launchModule(StudentDirectoryActivity::class.java, "Student List")
         }
-        findViewById<View>(R.id.cardQuickFeeCollection)?.setOnClickListener {
+        findOptionalViewByIdName("cardQuickFeeCollection")?.setOnClickListener {
             launchModule(FeeCollectionActivity::class.java, "Fee Collection")
         }
-        findViewById<View>(R.id.cardQuickNoticeBoard)?.setOnClickListener {
+        findOptionalViewByIdName("cardQuickNoticeBoard")?.setOnClickListener {
             launchModule(NoticeBoardActivity::class.java, "Notice Board")
         }
     }
