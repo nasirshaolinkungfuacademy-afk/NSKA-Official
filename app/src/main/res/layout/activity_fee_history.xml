@@ -55,30 +55,51 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="2dp"
-            android:text="Rs 0"
+            android:text="PKR 0"
             android:textColor="@color/nska_green_success"
             android:textSize="22sp"
             android:textStyle="bold" />
     </LinearLayout>
 
     <com.google.android.material.textfield.TextInputLayout
+        style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="10dp"
-        android:hint="Search student, ID or receipt no.">
+        android:hint="Search student, ID or receipt no."
+        android:textColorHint="#8E8E98"
+        app:boxBackgroundColor="#141418"
+        app:boxStrokeColor="#26262E">
 
         <com.google.android.material.textfield.TextInputEditText
             android:id="@+id/etSearchFeeHistory"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:inputType="text"
+            android:maxLines="1"
             android:textColor="@color/nska_text_primary" />
     </com.google.android.material.textfield.TextInputLayout>
 
-    <androidx.recyclerview.widget.RecyclerView
-        android:id="@+id/rvFeeHistory"
+    <FrameLayout
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_marginTop="10dp"
-        android:layout_weight="1" />
+        android:layout_weight="1">
+
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/rvFeeHistory"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent" />
+
+        <TextView
+            android:id="@+id/tvEmptyFeeHistory"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:text="No fee collection records found."
+            android:textColor="#9A9AA8"
+            android:textSize="13sp"
+            android:visibility="gone" />
+    </FrameLayout>
 
 </LinearLayout>
