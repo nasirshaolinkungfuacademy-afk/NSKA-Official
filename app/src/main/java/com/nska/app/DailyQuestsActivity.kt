@@ -1,20 +1,28 @@
 package com.nska.app.ui
 
 import android.app.AlertDialog
+import android.content.Context
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.widget.Button
+import android.widget.AdapterView
+import android.widget.ArrayAdapter
 import android.widget.CheckBox
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ProgressBar
+import android.widget.Spinner
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
+import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.firestore.FirebaseFirestore
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import java.util.UUID
 
 data class QuestTaskItem(
@@ -26,15 +34,39 @@ data class QuestTaskItem(
 
 class DailyQuestsActivity : AppCompatActivity() {
 
+    companion object {
+        private const val MAX_TASKS = 15
+        private val BELT_OPTIONS = listOf("White", "Yellow", "Green", "Blue", "Brown", "Black")
+        private val LEVEL_OPTIONS = listOf("Level 1", "Level 2", "Level 3", "Level 4")
+    }
+
+    private val firestore by lazy { FirebaseFirestore.getInstance() }
+    private val auth by lazy { FirebaseAuth.getInstance() }
+
+    private var academyId: String = ""
+    private var selectedBelt: String = BELT_OPTIONS.first()
+    private var selectedLevel: String = LEVEL_OPTIONS.first()
+    private val todayKey = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
+
     private val tasks = mutableListOf<QuestTaskItem>()
     private val completedIds = mutableSetOf<String>()
     private lateinit var adapter: QuestTaskAdapter
 
     private var tvQuestProgressSummary: TextView? = null
     private var pbQuestCompletion: ProgressBar? = null
+    private var spBelt: Spinner? = null
+    private var spLevel: Spinner? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
+        val prefs = getSharedPreferences("academy_prefs", Context.MODE_PRIVATE)
+        academyId = intent.getStringExtra("EXTRA_USER_UID")
+            ?.trim()
+            .orEmpty()
+            .ifEmpty { intent.getStringExtra("academy_id")?.trim().orEmpty() }
+            .ifEmpty { prefs.getString("academy_id", "").orEmpty().trim() }
+            .ifEmpty { auth.currentUser?.uid.orEmpty() }
 
         val layoutId = resources.getIdentifier("activity_daily_quests", "layout", packageName)
         if (layoutId == 0) {
@@ -46,8 +78,12 @@ class DailyQuestsActivity : AppCompatActivity() {
 
         tvQuestProgressSummary = findViewByName("tvQuestProgressSummary") as? TextView
         pbQuestCompletion = findViewByName("pbQuestCompletion") as? ProgressBar
+        spBelt = findViewByName("spBelt") as? Spinner
+        spLevel = findViewByName("spLevel") as? Spinner
 
         findViewByName("btnBack")?.setOnClickListener { finish() }
+
+        setupBeltAndLevelDropdowns()
 
         adapter = QuestTaskAdapter(tasks, completedIds) { _, _ ->
             refreshQuestProgress()
@@ -58,22 +94,68 @@ class DailyQuestsActivity : AppCompatActivity() {
         rvQuestTasks?.adapter = adapter
 
         findViewByName("btnAddQuestTask")?.setOnClickListener {
+            if (tasks.size >= MAX_TASKS) {
+                Toast.makeText(this, "Maximum $MAX_TASKS daily quests allowed.", Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
+            }
             showAddQuestDialog()
         }
 
         findViewByName("btnSaveQuestProgress")?.setOnClickListener {
-            val doneCount = completedIds.size
-            val earnedMins = tasks.filter { completedIds.contains(it.taskId) }.sumOf { it.rewardMinutes }
-            Toast.makeText(
-                this,
-                "Saved: $doneCount/${tasks.size} quests ($earnedMins min logged)",
-                Toast.LENGTH_LONG
-            ).show()
-            finish()
+            saveQuestsToFirestore()
         }
 
-        seedInitialQuests()
-        refreshQuestProgress()
+        loadQuestsForSelection()
+    }
+
+    private fun setupBeltAndLevelDropdowns() {
+        spBelt?.let { spinner ->
+            spinner.adapter = ArrayAdapter(
+                this,
+                android.R.layout.simple_spinner_dropdown_item,
+                BELT_OPTIONS
+            )
+            spinner.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
+                override fun onItemSelected(
+                    parent: AdapterView<*>?,
+                    view: View?,
+                    position: Int,
+                    id: Long
+                ) {
+                    val chosen = BELT_OPTIONS.getOrElse(position) { BELT_OPTIONS.first() }
+                    if (chosen != selectedBelt) {
+                        selectedBelt = chosen
+                        loadQuestsForSelection()
+                    }
+                }
+
+                override fun onNothingSelected(parent: AdapterView<*>?) = Unit
+            }
+        }
+
+        spLevel?.let { spinner ->
+            spinner.adapter = ArrayAdapter(
+                this,
+                android.R.layout.simple_spinner_dropdown_item,
+                LEVEL_OPTIONS
+            )
+            spinner.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
+                override fun onItemSelected(
+                    parent: AdapterView<*>?,
+                    view: View?,
+                    position: Int,
+                    id: Long
+                ) {
+                    val chosen = LEVEL_OPTIONS.getOrElse(position) { LEVEL_OPTIONS.first() }
+                    if (chosen != selectedLevel) {
+                        selectedLevel = chosen
+                        loadQuestsForSelection()
+                    }
+                }
+
+                override fun onNothingSelected(parent: AdapterView<*>?) = Unit
+            }
+        }
     }
 
     private fun findViewByName(name: String): View? {
@@ -81,15 +163,83 @@ class DailyQuestsActivity : AppCompatActivity() {
         return if (id != 0) findViewById(id) else null
     }
 
-    private fun seedInitialQuests() {
-        tasks.addAll(
-            listOf(
-                QuestTaskItem("q1", "Horse Stance (Ma Bu) Hold", "3 Mins", 10),
-                QuestTaskItem("q2", "Straight Punches & Palm Strikes", "50 Reps", 10),
-                QuestTaskItem("q3", "Front & Side Kick Drills", "30 Reps", 10)
-            )
+    private fun questDocId(): String {
+        val beltSlug = selectedBelt.lowercase(Locale.US).replace(" ", "_")
+        val levelSlug = selectedLevel.lowercase(Locale.US).replace(" ", "_")
+        return "${beltSlug}_${levelSlug}"
+    }
+
+    private fun loadQuestsForSelection() {
+        completedIds.clear()
+        if (academyId.isEmpty()) {
+            seedDefaultQuestsForBeltLevel()
+            return
+        }
+
+        firestore.collection("academies")
+            .document(academyId)
+            .collection("daily_quests")
+            .document(questDocId())
+            .get()
+            .addOnSuccessListener { doc ->
+                if (isFinishing || isDestroyed) return@addOnSuccessListener
+                val rawTasks = doc.get("tasks") as? List<*>
+                if (!rawTasks.isNullOrEmpty()) {
+                    val parsed = mutableListOf<QuestTaskItem>()
+                    for (entry in rawTasks) {
+                        val map = entry as? Map<*, *> ?: continue
+                        val title = (map["title"] as? String)?.trim().orEmpty()
+                        if (title.isEmpty()) continue
+                        parsed.add(
+                            QuestTaskItem(
+                                taskId = (map["taskId"] as? String)?.ifBlank { null }
+                                    ?: UUID.randomUUID().toString(),
+                                title = title,
+                                targetRepsOrTime = (map["targetRepsOrTime"] as? String)?.trim()
+                                    .orEmpty()
+                                    .ifBlank { "1 Set" },
+                                rewardMinutes = ((map["rewardMinutes"] as? Number)?.toInt() ?: 5)
+                            )
+                        )
+                        if (parsed.size >= MAX_TASKS) break
+                    }
+                    if (parsed.isNotEmpty()) {
+                        tasks.clear()
+                        tasks.addAll(parsed)
+                        adapter.notifyDataSetChanged()
+                        refreshQuestProgress()
+                        return@addOnSuccessListener
+                    }
+                }
+                seedDefaultQuestsForBeltLevel()
+            }
+            .addOnFailureListener {
+                if (isFinishing || isDestroyed) return@addOnFailureListener
+                seedDefaultQuestsForBeltLevel()
+            }
+    }
+
+    private fun seedDefaultQuestsForBeltLevel() {
+        tasks.clear()
+        val levelNum = selectedLevel.removePrefix("Level ").trim().toIntOrNull() ?: 1
+        val multiplier = levelNum.coerceIn(1, 4)
+
+        val baseList = listOf(
+            QuestTaskItem("t1", "Horse Stance (Ma Bu) Hold", "${2 * multiplier} Mins", 5 * multiplier),
+            QuestTaskItem("t2", "Straight Punches & Palm Strikes", "${20 * multiplier} Reps", 5),
+            QuestTaskItem("t3", "Front & Side Kick Drills", "${15 * multiplier} Reps", 5),
+            QuestTaskItem("t4", "Bow Stance (Gong Bu) Transitions", "${15 * multiplier} Reps", 5),
+            QuestTaskItem("t5", "Core Conditioning & Plank Hold", "${1 + multiplier} Mins", 5),
+            QuestTaskItem("t6", "Guard & Footwork Movement", "${2 * multiplier} Mins", 5),
+            QuestTaskItem("t7", "Elbow & Knee Strike Combos", "${15 * multiplier} Reps", 5),
+            QuestTaskItem("t8", "Flexibility & Leg Stretch", "${2 * multiplier} Mins", 5),
+            QuestTaskItem("t9", "Basic Form / Pattern Run-Through", "${multiplier} Rounds", 5),
+            QuestTaskItem("t10", "Controlled Breathing & Cool-Down", "2 Mins", 5)
         )
+
+        tasks.addAll(baseList.take(MAX_TASKS))
         adapter.notifyDataSetChanged()
+        refreshQuestProgress()
     }
 
     private fun showAddQuestDialog() {
@@ -106,9 +256,13 @@ class DailyQuestsActivity : AppCompatActivity() {
         listOf(etTitle, etTarget, etReward).forEach { container.addView(it) }
 
         AlertDialog.Builder(this)
-            .setTitle("Add Daily Quest")
+            .setTitle("Add Daily Quest ($selectedBelt • $selectedLevel)")
             .setView(container)
             .setPositiveButton("Add") { _, _ ->
+                if (tasks.size >= MAX_TASKS) {
+                    Toast.makeText(this, "Maximum $MAX_TASKS tasks allowed.", Toast.LENGTH_SHORT).show()
+                    return@setPositiveButton
+                }
                 val title = etTitle.text.toString().trim()
                 if (title.isEmpty()) {
                     Toast.makeText(this, "Enter quest title", Toast.LENGTH_SHORT).show()
@@ -128,12 +282,68 @@ class DailyQuestsActivity : AppCompatActivity() {
             .show()
     }
 
+    private fun saveQuestsToFirestore() {
+        val doneCount = completedIds.size
+        val earnedMins = tasks.filter { completedIds.contains(it.taskId) }.sumOf { it.rewardMinutes }
+        val trimmedTasks = tasks.take(MAX_TASKS)
+
+        if (academyId.isEmpty()) {
+            Toast.makeText(
+                this,
+                "Saved locally: $doneCount/${trimmedTasks.size} quests ($earnedMins min logged)",
+                Toast.LENGTH_LONG
+            ).show()
+            finish()
+            return
+        }
+
+        val serializedTasks = trimmedTasks.map { item ->
+            mapOf(
+                "taskId" to item.taskId,
+                "title" to item.title,
+                "targetRepsOrTime" to item.targetRepsOrTime,
+                "rewardMinutes" to item.rewardMinutes,
+                "completed" to completedIds.contains(item.taskId)
+            )
+        }
+
+        val payload = mapOf(
+            "belt" to selectedBelt,
+            "level" to selectedLevel,
+            "date" to todayKey,
+            "completedCount" to doneCount,
+            "totalTasks" to trimmedTasks.size,
+            "earnedMinutes" to earnedMins,
+            "tasks" to serializedTasks,
+            "updatedAt" to System.currentTimeMillis()
+        )
+
+        firestore.collection("academies")
+            .document(academyId)
+            .collection("daily_quests")
+            .document(questDocId())
+            .set(payload)
+            .addOnSuccessListener {
+                if (isFinishing || isDestroyed) return@addOnSuccessListener
+                Toast.makeText(
+                    this,
+                    "Saved ($selectedBelt • $selectedLevel): $doneCount/${trimmedTasks.size} quests ($earnedMins min)",
+                    Toast.LENGTH_LONG
+                ).show()
+                finish()
+            }
+            .addOnFailureListener { e ->
+                if (isFinishing || isDestroyed) return@addOnFailureListener
+                Toast.makeText(this, "Save failed: ${e.message}", Toast.LENGTH_LONG).show()
+            }
+    }
+
     private fun refreshQuestProgress() {
         val total = tasks.size
         val done = tasks.count { completedIds.contains(it.taskId) }
         val mins = tasks.filter { completedIds.contains(it.taskId) }.sumOf { it.rewardMinutes }
         val pct = if (total > 0) ((done * 100) / total) else 0
-        tvQuestProgressSummary?.text = "$done/$total Tasks Completed • $mins Min Logged"
+        tvQuestProgressSummary?.text = "$selectedBelt • $selectedLevel • $done/$total Tasks • $mins Min"
         pbQuestCompletion?.progress = pct
     }
 
