@@ -14,17 +14,12 @@ import com.google.firebase.firestore.FirebaseFirestore
 import com.nska.app.databinding.ActivityLeaderboardBinding
 import com.nska.app.databinding.ItemLeaderboardRowBinding
 
-data class StudentModel(
+data class LeaderboardStudentModel(
     val id: String = "",
     val fullName: String = "",
     val name: String = "",
     val studentCode: String = "",
-    val phone: String = "",
-    val style: String = "",
-    val branchName: String = "",
     val beltRank: String = "",
-    val monthlyFee: Double = 0.0,
-    val pendingDue: Double = 0.0,
     val practiceMinutes: Int = 0,
     val streakDays: Int = 0
 ) {
@@ -42,7 +37,7 @@ class LeaderboardActivity : AppCompatActivity() {
     private var academyId: String = ""
     private var academyName: String = ""
 
-    private val leaders = mutableListOf<StudentModel>()
+    private val leaders = mutableListOf<LeaderboardStudentModel>()
     private lateinit var adapter: LeaderboardAdapter
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -96,11 +91,11 @@ class LeaderboardActivity : AppCompatActivity() {
                     return@addOnSuccessListener
                 }
 
-                val list = mutableListOf<StudentModel>()
+                val list = mutableListOf<LeaderboardStudentModel>()
 
                 for (doc in snap.documents) {
                     val student = doc
-                        .toObject(StudentModel::class.java)
+                        .toObject(LeaderboardStudentModel::class.java)
                         ?.copy(id = doc.id)
 
                     if (student != null) {
@@ -168,7 +163,7 @@ class LeaderboardActivity : AppCompatActivity() {
     }
 
     private class LeaderboardAdapter(
-        private val items: List<StudentModel>
+        private val items: List<LeaderboardStudentModel>
     ) : RecyclerView.Adapter<LeaderboardAdapter.VH>() {
 
         class VH(
