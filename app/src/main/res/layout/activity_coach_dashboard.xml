@@ -1,219 +1,115 @@
 <?xml version="1.0" encoding="utf-8"?>
-<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
-    android:id="@+id/scrollCoachDashboard"
+<ScrollView
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res/auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/nska_bg_dark"
+    android:background="@color/nska_black"
     android:fillViewport="true">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:padding="14dp">
+        android:padding="16dp">
 
-        <!-- Reusable Top Header & Stat Strip -->
-        <include
-            android:id="@+id/layoutCoachDashHeader"
-            layout="@layout/view_warrior_stat_header"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content" />
-
-        <!-- Primary Quick QR Check-In Card -->
-        <LinearLayout
-            android:id="@+id/cardCoachQuickQrScan"
+        <TextView
+            android:id="@+id/tvCoachAcademyName"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="14dp"
-            android:background="@drawable/bg_warrior_hero_panel"
-            android:clickable="true"
-            android:focusable="true"
-            android:gravity="center_vertical"
-            android:orientation="horizontal"
-            android:padding="16dp">
+            android:text="COACH DASHBOARD"
+            android:textColor="@color/nska_text_white"
+            android:textSize="22sp"
+            android:textStyle="bold" />
 
-            <LinearLayout
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:orientation="vertical">
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="INSTANT MAT CHECK-IN"
-                    android:textColor="@color/nska_crimson_bright"
-                    android:textSize="10sp"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="2dp"
-                    android:text="SCAN STUDENT QR PASS"
-                    android:textColor="@color/nska_text_primary"
-                    android:textSize="16sp"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="2dp"
-                    android:text="Verify ID, log attendance &amp; check fee dues"
-                    android:textColor="#D0D0D8"
-                    android:textSize="11sp" />
-            </LinearLayout>
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:background="@drawable/bg_red_pill_badge"
-                android:paddingHorizontal="12dp"
-                android:paddingVertical="7dp"
-                android:text="SCAN >"
-                android:textColor="@color/nska_text_primary"
-                android:textSize="11sp"
-                android:textStyle="bold" />
-        </LinearLayout>
-
-        <!-- Row 1: Mark Attendance & Student Roster -->
-        <LinearLayout
+        <TextView
+            android:id="@+id/tvCoachSubtitle"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="14dp"
-            android:baselineAligned="false"
-            android:orientation="horizontal">
+            android:layout_marginTop="4dp"
+            android:text="Manage students, attendance, fees, ranks, and events"
+            android:textColor="@color/nska_red_bright"
+            android:textSize="14sp" />
 
-            <LinearLayout
-                android:id="@+id/cardCoachMarkAttendance"
-                android:layout_width="0dp"
-                android:layout_height="118dp"
-                android:layout_marginEnd="6dp"
-                android:layout_weight="1"
-                android:background="@drawable/bg_crimson_glow_card"
-                android:clickable="true"
-                android:focusable="true"
-                android:gravity="center_vertical"
-                android:orientation="vertical"
-                android:padding="14dp">
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="ATTENDANCE"
-                    android:textColor="@color/nska_text_primary"
-                    android:textSize="15sp"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp"
-                    android:text="Manual roll call &amp; session logs"
-                    android:textColor="#C8C8D2"
-                    android:textSize="11sp" />
-            </LinearLayout>
-
-            <LinearLayout
-                android:id="@+id/cardCoachStudentRoster"
-                android:layout_width="0dp"
-                android:layout_height="118dp"
-                android:layout_marginStart="6dp"
-                android:layout_weight="1"
-                android:background="@drawable/bg_crimson_glow_card"
-                android:clickable="true"
-                android:focusable="true"
-                android:gravity="center_vertical"
-                android:orientation="vertical"
-                android:padding="14dp">
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="WARRIORS"
-                    android:textColor="@color/nska_text_primary"
-                    android:textSize="15sp"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp"
-                    android:text="Directory, ranks &amp; ID cards"
-                    android:textColor="#C8C8D2"
-                    android:textSize="11sp" />
-            </LinearLayout>
-        </LinearLayout>
-
-        <!-- Row 2: Fee Collection & Belt Exam / Quests -->
-        <LinearLayout
+        <Button
+            android:id="@+id/btnCoachStudents"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:baselineAligned="false"
-            android:orientation="horizontal">
+            android:layout_height="48dp"
+            android:layout_marginTop="16dp"
+            android:backgroundTint="@color/nska_red"
+            android:text="Students Directory"
+            android:textAllCaps="false"
+            android:textColor="@color/nska_text_white" />
 
-            <LinearLayout
-                android:id="@+id/cardCoachFeeCollection"
-                android:layout_width="0dp"
-                android:layout_height="118dp"
-                android:layout_marginEnd="6dp"
-                android:layout_weight="1"
-                android:background="@drawable/bg_crimson_glow_card"
-                android:clickable="true"
-                android:focusable="true"
-                android:gravity="center_vertical"
-                android:orientation="vertical"
-                android:padding="14dp">
+        <Button
+            android:id="@+id/btnCoachAttendance"
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:layout_marginTop="10dp"
+            android:backgroundTint="@color/nska_card_dark"
+            android:text="Attendance &amp; QR"
+            android:textAllCaps="false"
+            android:textColor="@color/nska_text_white" />
 
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="FEE DESK"
-                    android:textColor="@color/nska_text_primary"
-                    android:textSize="15sp"
-                    android:textStyle="bold" />
+        <Button
+            android:id="@+id/btnCoachFees"
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:layout_marginTop="10dp"
+            android:backgroundTint="@color/nska_card_dark"
+            android:text="Fee Management"
+            android:textAllCaps="false"
+            android:textColor="@color/nska_text_white" />
 
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp"
-                    android:text="Collect fees &amp; track dues"
-                    android:textColor="#C8C8D2"
-                    android:textSize="11sp" />
-            </LinearLayout>
+        <Button
+            android:id="@+id/btnCoachBeltExam"
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:layout_marginTop="10dp"
+            android:backgroundTint="@color/nska_card_dark"
+            android:text="Belt Examinations"
+            android:textAllCaps="false"
+            android:textColor="@color/nska_text_white" />
 
-            <LinearLayout
-                android:id="@+id/cardCoachBeltAndQuests"
-                android:layout_width="0dp"
-                android:layout_height="118dp"
-                android:layout_marginStart="6dp"
-                android:layout_weight="1"
-                android:background="@drawable/bg_crimson_glow_card"
-                android:clickable="true"
-                android:focusable="true"
-                android:gravity="center_vertical"
-                android:orientation="vertical"
-                android:padding="14dp">
+        <Button
+            android:id="@+id/btnCoachEquipment"
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:layout_marginTop="10dp"
+            android:backgroundTint="@color/nska_card_dark"
+            android:text="Equipment Logs"
+            android:textAllCaps="false"
+            android:textColor="@color/nska_text_white" />
 
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="BELT &amp; QUESTS"
-                    android:textColor="@color/nska_text_primary"
-                    android:textSize="15sp"
-                    android:textStyle="bold" />
+        <Button
+            android:id="@+id/btnCoachEvents"
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:layout_marginTop="10dp"
+            android:backgroundTint="@color/nska_card_dark"
+            android:text="Tournaments &amp; Camps"
+            android:textAllCaps="false"
+            android:textColor="@color/nska_text_white" />
 
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp"
-                    android:text="Exams, drills &amp; progress"
-                    android:textColor="#C8C8D2"
-                    android:textSize="11sp" />
-            </LinearLayout>
-        </LinearLayout>
+        <Button
+            android:id="@+id/btnCoachNotices"
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:layout_marginTop="10dp"
+            android:backgroundTint="@color/nska_card_dark"
+            android:text="Notice Board"
+            android:textAllCaps="false"
+            android:textColor="@color/nska_text_white" />
+
+        <Button
+            android:id="@+id/btnCoachProfile"
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:layout_marginTop="10dp"
+            android:backgroundTint="@color/nska_card_dark"
+            android:text="Academy Profile"
+            android:textAllCaps="false"
+            android:textColor="@color/nska_red_bright" />
 
     </LinearLayout>
 </ScrollView>
