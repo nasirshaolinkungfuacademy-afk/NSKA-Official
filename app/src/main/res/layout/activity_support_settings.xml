@@ -40,7 +40,7 @@
                     android:id="@+id/btnOpenFingerprintSettings"
                     style="@style/Widget.MaterialComponents.Button.OutlinedButton"
                     android:layout_width="match_parent"
-                    android:layout_height="46dp"
+                    android:layout_height="48dp"
                     android:layout_marginTop="12dp"
                     android:text="FINGERPRINT LOGIN SETTINGS"
                     android:textColor="@color/nska_text_primary"
@@ -50,7 +50,7 @@
                     android:id="@+id/btnViewAcademyPolicy"
                     style="@style/Widget.MaterialComponents.Button.OutlinedButton"
                     android:layout_width="match_parent"
-                    android:layout_height="46dp"
+                    android:layout_height="48dp"
                     android:layout_marginTop="8dp"
                     android:text="VIEW ACADEMY &amp; PRIVACY POLICY"
                     android:textColor="@color/nska_text_primary"
@@ -87,7 +87,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="4dp"
-                    android:text="Koi masla ya complain ho to yahan bheinjein."
+                    android:text="Have an issue or complaint? Submit it here."
                     android:textColor="@color/nska_text_secondary"
                     android:textSize="13sp" />
 
@@ -100,24 +100,31 @@
                     android:paddingHorizontal="10dp" />
 
                 <com.google.android.material.textfield.TextInputLayout
+                    style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="12dp"
-                    android:hint="Subject / Short Title">
+                    android:hint="Subject / Short Title"
+                    android:textColorHint="@color/nska_text_muted"
+                    app:boxStrokeColor="@color/nska_crimson">
 
                     <com.google.android.material.textfield.TextInputEditText
                         android:id="@+id/etComplaintSubject"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:inputType="textCapSentences"
+                        android:maxLines="1"
                         android:textColor="@color/nska_text_primary" />
                 </com.google.android.material.textfield.TextInputLayout>
 
                 <com.google.android.material.textfield.TextInputLayout
+                    style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="12dp"
-                    android:hint="Complaint / Message Details">
+                    android:hint="Complaint / Message Details"
+                    android:textColorHint="@color/nska_text_muted"
+                    app:boxStrokeColor="@color/nska_crimson">
 
                     <com.google.android.material.textfield.TextInputEditText
                         android:id="@+id/etComplaintMessage"
