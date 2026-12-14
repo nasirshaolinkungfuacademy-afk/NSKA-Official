@@ -398,10 +398,10 @@ class FeeCollectionActivity : AppCompatActivity() {
         }
     }
 
-    private fun setupCollectAction() {
+        private fun setupCollectAction() {
         binding.btnCollectFee.setOnClickListener {
             val typedQuery = binding.actvSearchStudent.text?.toString()?.trim().orEmpty()
-            val student = selectedStudent ?: students.find {
+            val student: FeeStudentOption? = selectedStudent ?: students.find {
                 it.displayLabel.equals(typedQuery, ignoreCase = true) ||
                     it.name.equals(typedQuery, ignoreCase = true) ||
                     it.studentCode.equals(typedQuery, ignoreCase = true)
@@ -409,18 +409,18 @@ class FeeCollectionActivity : AppCompatActivity() {
 
             if (student == null) {
                 Toast.makeText(this, "Please select a valid student", Toast.LENGTH_SHORT).show()
-                return
+                return@setOnClickListener
             }
 
-            val amountVal = binding.etPaymentAmount.text?.toString()?.trim()?.toDoubleOrNull()
+            val amountVal: Double? = binding.etPaymentAmount.text?.toString()?.trim()?.toDoubleOrNull()
             if (amountVal == null || amountVal <= 0.0) {
                 Toast.makeText(this, "Enter a valid payment amount", Toast.LENGTH_SHORT).show()
-                return
+                return@setOnClickListener
             }
 
             if (academyId.isEmpty()) {
                 Toast.makeText(this, "Academy session missing", Toast.LENGTH_SHORT).show()
-                return
+                return@setOnClickListener
             }
 
             saveFeeTransaction(
@@ -432,7 +432,8 @@ class FeeCollectionActivity : AppCompatActivity() {
                 remarks = binding.etRemarks.text?.toString()?.trim().orEmpty()
             )
         }
-    }
+        }
+        
 
     private fun saveFeeTransaction(
         student: FeeStudentOption,
