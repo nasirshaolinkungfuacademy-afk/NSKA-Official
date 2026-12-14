@@ -1,196 +1,509 @@
 package com.nska.app
 
-import android.app.AlertDialog
+import android.app.DatePickerDialog
+import android.content.Context
+import android.content.Intent
 import android.os.Bundle
+import android.text.Editable
+import android.text.TextWatcher
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.AdapterView
+import android.widget.ArrayAdapter
+import android.widget.CheckBox
 import android.widget.EditText
 import android.widget.LinearLayout
+import android.widget.Spinner
 import android.widget.TextView
 import android.widget.Toast
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.Query
+import com.nska.app.databinding.ActivityNoticeBoardBinding
+import com.nska.app.databinding.ItemNoticeCardBinding
 import java.text.SimpleDateFormat
+import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 
 data class NoticeItem(
-    val id: String = "",
-    val category: String = "GENERAL",
-    val title: String = "",
-    val description: String = "",
-    val publishedDate: String = "",
-    val authorName: String = "",
-    val updatedAt: Long = 0L
+    val id: String,
+    val title: String,
+    val message: String,
+    val category: String,
+    val styleTag: String,
+    val publishedDate: String,
+    val expiryDate: String,
+    val pinned: Boolean,
+    val createdAt: Long
 )
 
 class NoticeBoardActivity : AppCompatActivity() {
 
-    private val auth by lazy { FirebaseAuth.getInstance() }
+    private lateinit var binding: ActivityNoticeBoardBinding
     private val firestore by lazy { FirebaseFirestore.getInstance() }
+    private val auth by lazy { FirebaseAuth.getInstance() }
 
-    private val notices = mutableListOf<NoticeItem>()
-    private lateinit var adapter: NoticeAdapter
+    private var academyId: String = ""
+    private val allNotices = mutableListOf<NoticeItem>()
+    private val visibleNotices = mutableListOf<NoticeItem>()
+    private lateinit var adapter: NoticeBoardAdapter
 
-    private fun academyDocRef() = firestore.collection("academies")
-        .document(auth.currentUser?.uid ?: "default_academy")
+    private val dateFormatter = SimpleDateFormat("yyyy-MM-dd", Locale.US)
 
-    private fun findViewByName(idName: String): View? {
-        val id = resources.getIdentifier(idName, "id", packageName)
-        return if (id != 0) findViewById(id) else null
-    }
+    private val categories = listOf(
+        "All",
+        "General",
+        "Competition / Event",
+        "Training Schedule",
+        "Belt Grading",
+        "Fee Reminder"
+    )
+
+    private val styleOptions = listOf(
+        "All Styles",
+        "Shaolin Kung Fu",
+        "Sanda",
+        "Karate",
+        "Taekwondo",
+        "Kickboxing",
+        "Boxing",
+        "Judo",
+        "BJJ",
+        "Fitness",
+        "Self-Defense"
+    )
+
+    private var selectedCategory = "All"
+    private var searchQuery = ""
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        binding = ActivityNoticeBoardBinding.inflate(layoutInflater)
+        setContentView(binding.root)
 
-        val layoutId = resources.getIdentifier("activity_notice_board", "layout", packageName)
-        if (layoutId != 0) {
-            setContentView(layoutId)
-        }
+        val prefs = getSharedPreferences("academy_prefs", Context.MODE_PRIVATE)
+        academyId = intent.getStringExtra("EXTRA_USER_UID")
+            ?.trim()
+            .orEmpty()
+            .ifEmpty { intent.getStringExtra("academy_id")?.trim().orEmpty() }
+            .ifEmpty { prefs.getString("academy_id", "").orEmpty().trim() }
+            .ifEmpty { auth.currentUser?.uid.orEmpty() }
 
-        findViewByName("btnBack")?.setOnClickListener { finish() }
+        binding.btnBack.setOnClickListener { finish() }
+        binding.fabNewNotice.setOnClickListener { showNoticeEditorDialog(existing = null) }
 
-        adapter = NoticeAdapter(
-            items = notices,
-            onEdit = { item -> showNoticeDialog(item) },
-            onDelete = { item -> deleteNotice(item) }
-        )
-
-        val rv = findViewByName("rvNotices") as? RecyclerView
-        rv?.layoutManager = LinearLayoutManager(this)
-        rv?.adapter = adapter
-
-        findViewByName("fabPostNotice")?.setOnClickListener {
-            showNoticeDialog(existing = null)
-        }
-
+        setupFilters()
+        setupRecyclerView()
         loadNotices()
     }
 
+    private fun setupFilters() {
+        val catAdapter = ArrayAdapter(this, android.R.layout.simple_spinner_item, categories).apply {
+            setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
+        }
+        binding.spNoticeCategoryFilter.adapter = catAdapter
+        binding.spNoticeCategoryFilter.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
+            override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) {
+                selectedCategory = categories[position]
+                applyFilters()
+            }
+
+            override fun onNothingSelected(parent: AdapterView<*>?) = Unit
+        }
+
+        binding.etSearchNotice.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+                searchQuery = s?.toString()?.trim().orEmpty()
+                applyFilters()
+            }
+            override fun afterTextChanged(s: Editable?) = Unit
+        })
+    }
+
+    private fun setupRecyclerView() {
+        adapter = NoticeBoardAdapter(
+            items = visibleNotices,
+            onPinClick = { notice -> togglePinNotice(notice) },
+            onEditClick = { notice -> showNoticeEditorDialog(existing = notice) },
+            onShareClick = { notice -> shareNotice(notice) },
+            onDeleteClick = { notice -> confirmDeleteNotice(notice) }
+        )
+        binding.rvNotices.layoutManager = LinearLayoutManager(this)
+        binding.rvNotices.adapter = adapter
+    }
+
     private fun loadNotices() {
-        academyDocRef().collection("notices")
-            .orderBy("updatedAt", Query.Direction.DESCENDING)
-            .addSnapshotListener { snap, err ->
-                if (err != null || snap == null || isFinishing || isDestroyed) return@addSnapshotListener
-                notices.clear()
+        if (academyId.isEmpty()) {
+            Toast.makeText(this, "Academy session not found", Toast.LENGTH_SHORT).show()
+            return
+        }
+
+        firestore.collection("academies")
+            .document(academyId)
+            .collection("notices")
+            .orderBy("createdAt", Query.Direction.DESCENDING)
+            .get()
+            .addOnSuccessListener { snap ->
+                if (isFinishing || isDestroyed) return@addOnSuccessListener
+                allNotices.clear()
                 for (doc in snap.documents) {
-                    val item = doc.toObject(NoticeItem::class.java)?.copy(id = doc.id)
-                    if (item != null) notices.add(item)
+                    val title = doc.getString("title").orEmpty().trim()
+                    val message = doc.getString("message").orEmpty().trim()
+                    if (title.isEmpty() && message.isEmpty()) continue
+
+                    val published = doc.getString("publishedDate")
+                        ?: doc.getString("date")
+                        ?: ""
+                    val expires = doc.getString("expiryDate")
+                        ?: doc.getString("expiresAt")
+                        ?: ""
+
+                    allNotices.add(
+                        NoticeItem(
+                            id = doc.id,
+                            title = title.ifEmpty { "Academy Notice" },
+                            message = message,
+                            category = doc.getString("category")?.trim().orEmpty().ifEmpty { "General" },
+                            styleTag = doc.getString("styleTag")?.trim().orEmpty().ifEmpty { "All Styles" },
+                            publishedDate = published.trim(),
+                            expiryDate = expires.trim(),
+                            pinned = doc.getBoolean("pinned") ?: false,
+                            createdAt = doc.getLong("createdAt") ?: 0L
+                        )
+                    )
                 }
-                adapter.notifyDataSetChanged()
+                allNotices.sortWith(
+                    compareByDescending<NoticeItem> { it.pinned }.thenByDescending { it.createdAt }
+                )
+                applyFilters()
+            }
+            .addOnFailureListener { e ->
+                if (isFinishing || isDestroyed) return@addOnFailureListener
+                Toast.makeText(this, "Failed to load notices: ${e.message}", Toast.LENGTH_SHORT).show()
             }
     }
 
-    private fun showNoticeDialog(existing: NoticeItem?) {
-        val container = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(48, 24, 48, 8)
+    private fun applyFilters() {
+        val q = searchQuery.lowercase(Locale.US)
+        visibleNotices.clear()
+
+        for (item in allNotices) {
+            val matchesCat = selectedCategory.equals("All", ignoreCase = true) ||
+                item.category.equals(selectedCategory, ignoreCase = true)
+            val matchesQuery = q.isEmpty() ||
+                item.title.lowercase(Locale.US).contains(q) ||
+                item.message.lowercase(Locale.US).contains(q) ||
+                item.styleTag.lowercase(Locale.US).contains(q) ||
+                item.category.lowercase(Locale.US).contains(q)
+
+            if (matchesCat && matchesQuery) {
+                visibleNotices.add(item)
+            }
         }
 
-        val etCategory = EditText(this).apply {
-            hint = "Category (e.g. GENERAL, EXAM, CAMP)"
-            setText(existing?.category ?: "GENERAL")
+        binding.tvEmptyNotices.visibility = if (visibleNotices.isEmpty()) View.VISIBLE else View.GONE
+        binding.rvNotices.visibility = if (visibleNotices.isEmpty()) View.GONE else View.VISIBLE
+        adapter.notifyDataSetChanged()
+    }
+
+    private fun showNoticeEditorDialog(existing: NoticeItem?) {
+        if (academyId.isEmpty()) {
+            Toast.makeText(this, "Academy session missing", Toast.LENGTH_SHORT).show()
+            return
         }
+
+        val isEditing = existing != null
+        val container = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(40, 24, 40, 8)
+        }
+
         val etTitle = EditText(this).apply {
             hint = "Notice Title"
             setText(existing?.title.orEmpty())
-        }
-        val etBody = EditText(this).apply {
-            hint = "Notice Details"
-            setText(existing?.description.orEmpty())
+            setTextColor(0xFFFFFFFF.toInt())
+            setHintTextColor(0xFF8E8E98.toInt())
+            maxLines = 2
         }
 
-        listOf(etCategory, etTitle, etBody).forEach { container.addView(it) }
+        val etBody = EditText(this).apply {
+            hint = "Announcement details..."
+            setText(existing?.message.orEmpty())
+            setTextColor(0xFFFFFFFF.toInt())
+            setHintTextColor(0xFF8E8E98.toInt())
+            minLines = 3
+            maxLines = 7
+        }
+
+        val postCategories = categories.filterNot { it == "All" }
+        val spCategory = Spinner(this).apply {
+            adapter = ArrayAdapter(
+                this@NoticeBoardActivity,
+                android.R.layout.simple_spinner_item,
+                postCategories
+            ).apply {
+                setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
+            }
+            val catIdx = existing?.let { ex ->
+                postCategories.indexOfFirst { it.equals(ex.category, ignoreCase = true) }
+            } ?: 0
+            if (catIdx >= 0) setSelection(catIdx)
+        }
+
+        val spStyle = Spinner(this).apply {
+            adapter = ArrayAdapter(
+                this@NoticeBoardActivity,
+                android.R.layout.simple_spinner_item,
+                styleOptions
+            ).apply {
+                setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
+            }
+            val stIdx = existing?.let { ex ->
+                styleOptions.indexOfFirst { it.equals(ex.styleTag, ignoreCase = true) }
+            } ?: 0
+            if (stIdx >= 0) setSelection(stIdx)
+        }
+
+        val defaultCal = Calendar.getInstance().apply { add(Calendar.DAY_OF_MONTH, 15) }
+        var chosenExpiry = existing?.expiryDate?.ifEmpty { null }
+            ?: dateFormatter.format(Date(defaultCal.timeInMillis))
+
+        val tvExpiryPicker = TextView(this).apply {
+            text = "Expires: $chosenExpiry (Tap to change)"
+            setTextColor(0xFFF59E0B.toInt())
+            textSize = 14sp
+            setPadding(4, 18, 4, 14)
+            setOnClickListener {
+                val cal = Calendar.getInstance()
+                DatePickerDialog(
+                    this@NoticeBoardActivity,
+                    { _, year, month, dayOfMonth ->
+                        cal.set(year, month, dayOfMonth)
+                        chosenExpiry = dateFormatter.format(Date(cal.timeInMillis))
+                        text = "Expires: $chosenExpiry (Tap to change)"
+                    },
+                    cal.get(Calendar.YEAR),
+                    cal.get(Calendar.MONTH),
+                    cal.get(Calendar.DAY_OF_MONTH)
+                ).show()
+            }
+        }
+
+        val cbPin = CheckBox(this).apply {
+            text = "Pin this notice at top"
+            isChecked = existing?.pinned ?: false
+            setTextColor(0xFFFFFFFF.toInt())
+        }
+
+        container.addView(etTitle)
+        container.addView(etBody)
+        container.addView(spCategory)
+        container.addView(spStyle)
+        container.addView(tvExpiryPicker)
+        container.addView(cbPin)
 
         AlertDialog.Builder(this)
-            .setTitle(if (existing == null) "Post Notice" else "Edit Notice")
+            .setTitle(if (isEditing) "Edit Notice" else "Post New Notice")
             .setView(container)
-            .setPositiveButton("Save") { _, _ ->
-                val title = etTitle.text.toString().trim()
-                val body = etBody.text.toString().trim()
+            .setPositiveButton(if (isEditing) "Update" else "Publish") { _, _ ->
+                val title = etTitle.text?.toString()?.trim().orEmpty()
+                val body = etBody.text?.toString()?.trim().orEmpty()
                 if (title.isEmpty() || body.isEmpty()) {
-                    Toast.makeText(this, "Title and details required", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this, "Enter both title and notice details", Toast.LENGTH_SHORT).show()
                     return@setPositiveButton
                 }
+                val cat = postCategories[spCategory.selectedItemPosition]
+                val style = styleOptions[spStyle.selectedItemPosition]
 
-                val docRef = if (existing != null && existing.id.isNotEmpty()) {
-                    academyDocRef().collection("notices").document(existing.id)
+                if (existing == null) {
+                    createNoticeInFirestore(title, body, cat, style, chosenExpiry, cbPin.isChecked)
                 } else {
-                    academyDocRef().collection("notices").document()
+                    updateNoticeInFirestore(existing.id, title, body, cat, style, chosenExpiry, cbPin.isChecked)
                 }
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
+    }
 
-                val today = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
-                val model = (existing ?: NoticeItem()).copy(
-                    id = docRef.id,
-                    category = etCategory.text.toString().trim().uppercase(Locale.US).ifEmpty { "GENERAL" },
-                    title = title,
-                    description = body,
-                    publishedDate = existing?.publishedDate?.ifBlank { today } ?: today,
-                    authorName = auth.currentUser?.email ?: "Academy",
-                    updatedAt = System.currentTimeMillis()
-                )
+    private fun createNoticeInFirestore(
+        title: String,
+        message: String,
+        category: String,
+        styleTag: String,
+        expiryDate: String,
+        pinned: Boolean
+    ) {
+        val now = System.currentTimeMillis()
+        val publishedDate = dateFormatter.format(Date(now))
+        val payload = hashMapOf<String, Any>(
+            "title" to title,
+            "message" to message,
+            "category" to category,
+            "styleTag" to styleTag,
+            "date" to publishedDate,
+            "publishedDate" to publishedDate,
+            "expiryDate" to expiryDate,
+            "pinned" to pinned,
+            "createdAt" to now
+        )
 
-                docRef.set(model)
+        firestore.collection("academies")
+            .document(academyId)
+            .collection("notices")
+            .add(payload)
+            .addOnSuccessListener {
+                if (isFinishing || isDestroyed) return@addOnSuccessListener
+                Toast.makeText(this, "Notice published", Toast.LENGTH_SHORT).show()
+                loadNotices()
+            }
+            .addOnFailureListener { e ->
+                if (isFinishing || isDestroyed) return@addOnFailureListener
+                Toast.makeText(this, "Publish failed: ${e.message}", Toast.LENGTH_SHORT).show()
+            }
+    }
+
+    private fun updateNoticeInFirestore(
+        noticeId: String,
+        title: String,
+        message: String,
+        category: String,
+        styleTag: String,
+        expiryDate: String,
+        pinned: Boolean
+    ) {
+        val updates = mapOf<String, Any>(
+            "title" to title,
+            "message" to message,
+            "category" to category,
+            "styleTag" to styleTag,
+            "expiryDate" to expiryDate,
+            "pinned" to pinned,
+            "updatedAt" to System.currentTimeMillis()
+        )
+
+        firestore.collection("academies")
+            .document(academyId)
+            .collection("notices")
+            .document(noticeId)
+            .update(updates)
+            .addOnSuccessListener {
+                if (isFinishing || isDestroyed) return@addOnSuccessListener
+                Toast.makeText(this, "Notice updated", Toast.LENGTH_SHORT).show()
+                loadNotices()
+            }
+            .addOnFailureListener { e ->
+                if (isFinishing || isDestroyed) return@addOnFailureListener
+                Toast.makeText(this, "Update failed: ${e.message}", Toast.LENGTH_SHORT).show()
+            }
+    }
+
+    private fun togglePinNotice(notice: NoticeItem) {
+        if (academyId.isEmpty()) return
+        val nextPin = !notice.pinned
+        firestore.collection("academies")
+            .document(academyId)
+            .collection("notices")
+            .document(notice.id)
+            .update("pinned", nextPin)
+            .addOnSuccessListener {
+                if (isFinishing || isDestroyed) return@addOnSuccessListener
+                Toast.makeText(
+                    this,
+                    if (nextPin) "Notice pinned" else "Notice unpinned",
+                    Toast.LENGTH_SHORT
+                ).show()
+                loadNotices()
+            }
+    }
+
+    private fun shareNotice(notice: NoticeItem) {
+        val expiryLine = if (notice.expiryDate.isNotEmpty()) "\nExpires: ${notice.expiryDate}" else ""
+        val shareBody =
+            "[${notice.category.uppercase(Locale.US)}] ${notice.title}\n" +
+                "Published: ${notice.publishedDate}$expiryLine\n\n" +
+                notice.message
+        val intent = Intent(Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(Intent.EXTRA_TEXT, shareBody)
+        }
+        startActivity(Intent.createChooser(intent, "Share Notice"))
+    }
+
+    private fun confirmDeleteNotice(notice: NoticeItem) {
+        if (academyId.isEmpty()) return
+        AlertDialog.Builder(this)
+            .setTitle("Delete Notice")
+            .setMessage("Delete \"${notice.title}\" from Academy Notice Board?")
+            .setPositiveButton("Delete") { _, _ ->
+                firestore.collection("academies")
+                    .document(academyId)
+                    .collection("notices")
+                    .document(notice.id)
+                    .delete()
                     .addOnSuccessListener {
-                        Toast.makeText(this, "Notice saved", Toast.LENGTH_SHORT).show()
+                        if (isFinishing || isDestroyed) return@addOnSuccessListener
+                        Toast.makeText(this, "Notice deleted", Toast.LENGTH_SHORT).show()
+                        loadNotices()
                     }
             }
             .setNegativeButton("Cancel", null)
             .show()
     }
 
-    private fun deleteNotice(item: NoticeItem) {
-        if (item.id.isEmpty()) return
-        AlertDialog.Builder(this)
-            .setTitle("Delete Notice")
-            .setMessage("Remove \"${item.title}\"?")
-            .setPositiveButton("Delete") { _, _ ->
-                academyDocRef().collection("notices").document(item.id).delete()
-            }
-            .setNegativeButton("Cancel", null)
-            .show()
-    }
-
-    private class NoticeAdapter(
+    private class NoticeBoardAdapter(
         private val items: List<NoticeItem>,
-        private val onEdit: (NoticeItem) -> Unit,
-        private val onDelete: (NoticeItem) -> Unit
-    ) : RecyclerView.Adapter<NoticeAdapter.VH>() {
+        private val onPinClick: (NoticeItem) -> Unit,
+        private val onEditClick: (NoticeItem) -> Unit,
+        private val onShareClick: (NoticeItem) -> Unit,
+        private val onDeleteClick: (NoticeItem) -> Unit
+    ) : RecyclerView.Adapter<NoticeBoardAdapter.ViewHolder>() {
 
-        class VH(val root: View) : RecyclerView.ViewHolder(root)
+        class ViewHolder(val binding: ItemNoticeCardBinding) :
+            RecyclerView.ViewHolder(binding.root)
 
-        override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): VH {
-            val ctx = parent.context
-            val layoutId = ctx.resources.getIdentifier("item_notice_card", "layout", ctx.packageName)
-            val view = if (layoutId != 0) {
-                LayoutInflater.from(ctx).inflate(layoutId, parent, false)
-            } else {
-                View(ctx)
-            }
-            return VH(view)
+        override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ViewHolder {
+            val inflater = LayoutInflater.from(parent.context)
+            return ViewHolder(ItemNoticeCardBinding.inflate(inflater, parent, false))
         }
 
-        override fun onBindViewHolder(holder: VH, position: Int) {
+        override fun onBindViewHolder(holder: ViewHolder, position: Int) {
             val item = items[position]
-            val root = holder.root
-            val ctx = root.context
+            val b = holder.binding
 
-            fun byId(name: String): View? {
-                val resId = ctx.resources.getIdentifier(name, "id", ctx.packageName)
-                return if (resId != 0) root.findViewById(resId) else null
+            b.tvNoticeCategory.text = item.category.uppercase(Locale.US)
+            b.tvPinnedBadge.visibility = if (item.pinned) View.VISIBLE else View.GONE
+            b.tvNoticeTitle.text = item.title
+            b.tvNoticeBody.text = item.message
+
+            b.tvPublishedDate.text = if (item.publishedDate.isNotEmpty()) {
+                "Published: ${item.publishedDate}"
+            } else {
+                ""
             }
 
-            (byId("tvNoticeCategory") as? TextView)?.text = item.category
-            (byId("tvNoticeDate") as? TextView)?.text = item.publishedDate
-            (byId("tvNoticeTitle") as? TextView)?.text = item.title
-            (byId("tvNoticeBody") as? TextView)?.text = item.description
-            byId("btnEditNotice")?.setOnClickListener { onEdit(item) }
-            byId("btnDeleteNotice")?.setOnClickListener { onDelete(item) }
+            if (item.expiryDate.isNotEmpty()) {
+                b.tvExpiryDate.visibility = View.VISIBLE
+                b.tvExpiryDate.text = "Expires: ${item.expiryDate}"
+            } else {
+                b.tvExpiryDate.visibility = View.GONE
+            }
+
+            b.btnPinNotice.setImageResource(
+                if (item.pinned) android.R.drawable.btn_star_big_on
+                else android.R.drawable.btn_star_big_off
+            )
+
+            b.btnPinNotice.setOnClickListener { onPinClick(item) }
+            b.btnEditNotice.setOnClickListener { onEditClick(item) }
+            b.btnShareNotice.setOnClickListener { onShareClick(item) }
+            b.btnDeleteNotice.setOnClickListener { onDeleteClick(item) }
         }
 
         override fun getItemCount(): Int = items.size
