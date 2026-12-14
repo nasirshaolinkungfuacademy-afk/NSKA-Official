@@ -498,10 +498,7 @@ class NoticeBoardActivity : AppCompatActivity() {
             .setNegativeButton("Cancel", null)
             .show()
     }
-
-    private class NoticeBoardAdapter(
-        private val items: List<NoticeItem>,
-        
+        private class NoticeBoardAdapter(
         private val items: List<NoticeItem>,
         private val onPinClick: (NoticeItem) -> Unit,
         private val onEditClick: (NoticeItem) -> Unit,
@@ -531,27 +528,16 @@ class NoticeBoardActivity : AppCompatActivity() {
                 tv?.text = value
             }
 
+            bindTextByName("tvNoticeTitle", notice.title)
+            bindTextByName("tvNoticeCategory", notice.category)
+            bindTextByName("tvNoticeBody", notice.body)
+            bindTextByName("tvNoticeDate", notice.dateText)
+
             fun bindClickByName(name: String, action: () -> Unit) {
                 val id = ctx.resources.getIdentifier(name, "id", ctx.packageName)
-                val view = if (id != 0) b.root.findViewById<View?>(id) else null
-                view?.setOnClickListener { action() }
+                val v = if (id != 0) b.root.findViewById<View?>(id) else null
+                v?.setOnClickListener { action() }
             }
-
-            val prefix = if (notice.pinned) "📌 " else ""
-            bindTextByName("tvNoticeTitle", "$prefix${notice.title}")
-            bindTextByName("tvNoticeMessage", notice.message)
-            bindTextByName("tvNoticeBody", notice.message)
-
-            val metaParts = listOfNotNull(
-                notice.category.takeIf { it.isNotBlank() },
-                notice.styleTag.takeIf { it.isNotBlank() && !it.equals("All Styles", ignoreCase = true) },
-                notice.publishedDate.takeIf { it.isNotBlank() },
-                notice.expiryDate.takeIf { it.isNotBlank() }?.let { "Exp: $it" }
-            )
-            val metaText = metaParts.joinToString(" • ")
-            bindTextByName("tvNoticeCategory", notice.category)
-            bindTextByName("tvNoticeDate", notice.publishedDate)
-            bindTextByName("tvNoticeMeta", metaText)
 
             bindClickByName("btnPinNotice") { onPinClick(notice) }
             bindClickByName("btnEditNotice") { onEditClick(notice) }
@@ -561,5 +547,4 @@ class NoticeBoardActivity : AppCompatActivity() {
 
         override fun getItemCount(): Int = items.size
     }
-
-        
+}
