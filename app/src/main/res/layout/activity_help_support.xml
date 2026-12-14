@@ -43,7 +43,11 @@
         <com.google.android.material.card.MaterialCardView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="16dp">
+            android:layout_marginTop="16dp"
+            app:cardBackgroundColor="@color/nska_bg_card"
+            app:cardCornerRadius="16dp"
+            app:strokeColor="@color/nska_border_subtle"
+            app:strokeWidth="1dp">
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -68,6 +72,8 @@
                         android:id="@+id/etSupportSubject"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
+                        android:inputType="textCapSentences"
+                        android:maxLines="1"
                         android:textColor="@color/nska_text_primary" />
                 </com.google.android.material.textfield.TextInputLayout>
 
@@ -75,14 +81,14 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="12dp"
-                    android:hint="Describe your issue in detail...">
+                    android:hint="Describe your issue...">
 
                     <com.google.android.material.textfield.TextInputEditText
                         android:id="@+id/etSupportDescription"
                         android:layout_width="match_parent"
                         android:layout_height="130dp"
                         android:gravity="top|start"
-                        android:inputType="textMultiLine"
+                        android:inputType="textCapSentences|textMultiLine"
                         android:textColor="@color/nska_text_primary" />
                 </com.google.android.material.textfield.TextInputLayout>
 
@@ -106,7 +112,8 @@
                     android:text="SEND VIA WHATSAPP"
                     android:textColor="@color/nska_green_success"
                     android:textStyle="bold"
-                    app:cornerRadius="12dp" />
+                    app:cornerRadius="12dp"
+                    app:strokeColor="@color/nska_green_success" />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
