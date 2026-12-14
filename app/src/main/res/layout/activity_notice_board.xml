@@ -1,122 +1,107 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.coordinatorlayout.widget.CoordinatorLayout
+<ScrollView
     xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
-    xmlns:tools="http://schemas.android.com/tools"
+    xmlns:app="http://schemas.android.com/apk/res/auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#0D0D10">
+    android:background="@color/nska_black"
+    android:fillViewport="true">
 
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="match_parent"
+        android:layout_height="wrap_content"
         android:orientation="vertical"
         android:padding="16dp">
 
-        <!-- Top Header Row -->
-        <LinearLayout
+        <TextView
+            android:id="@+id/tvNoticeHeader"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:gravity="center_vertical"
-            android:orientation="horizontal">
+            android:text="NOTICE BOARD"
+            android:textColor="@color/nska_text_white"
+            android:textSize="22sp"
+            android:textStyle="bold" />
 
-            <ImageButton
-                android:id="@+id/btnBack"
-                android:layout_width="40dp"
-                android:layout_height="40dp"
-                android:background="?attr/selectableItemBackgroundBorderless"
-                android:contentDescription="Back"
-                android:padding="8dp"
-                android:scaleType="centerInside"
-                android:src="@android:drawable/ic_menu_revert"
-                app:tint="#FFFFFF" />
-
-            <TextView
-                android:id="@+id/tvNoticeBoardTitle"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="8dp"
-                android:layout_weight="1"
-                android:text="Notice Board"
-                android:textColor="#FFFFFF"
-                android:textSize="20sp"
-                android:textStyle="bold" />
-        </LinearLayout>
-
-        <!-- Search Box -->
-        <EditText
-            android:id="@+id/etSearchNotice"
+        <TextView
+            android:id="@+id/tvNoticeSubtitle"
             android:layout_width="match_parent"
-            android:layout_height="48dp"
-            android:layout_marginTop="12dp"
-            android:background="#141418"
-            android:hint="Search notices..."
-            android:inputType="text"
-            android:paddingHorizontal="14dp"
-            android:textColor="#FFFFFF"
-            android:textColorHint="#8E8E98"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:text="Share announcements and updates with students"
+            android:textColor="@color/nska_red_bright"
             android:textSize="14sp" />
 
-        <!-- Filter Spinners Row -->
-        <LinearLayout
+        <com.google.android.material.card.MaterialCardView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="10dp"
-            android:orientation="horizontal">
+            android:layout_marginTop="16dp"
+            app:cardBackgroundColor="@color/nska_card_dark"
+            app:cardCornerRadius="12dp"
+            app:strokeColor="@color/nska_border"
+            app:strokeWidth="1dp">
 
-            <Spinner
-                android:id="@+id/spNoticeCategoryFilter"
-                android:layout_width="0dp"
-                android:layout_height="46dp"
-                android:layout_marginEnd="6dp"
-                android:layout_weight="1"
-                android:background="#141418"
-                android:paddingHorizontal="8dp" />
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="16dp">
 
-            <Spinner
-                android:id="@+id/spNoticeStyleFilter"
-                android:layout_width="0dp"
-                android:layout_height="46dp"
-                android:layout_marginStart="6dp"
-                android:layout_weight="1"
-                android:background="#141418"
-                android:paddingHorizontal="8dp" />
-        </LinearLayout>
+                <EditText
+                    android:id="@+id/etNoticeTitle"
+                    android:layout_width="match_parent"
+                    android:layout_height="48dp"
+                    android:background="@color/nska_black"
+                    android:hint="Notice Title"
+                    android:inputType="textCapSentences"
+                    android:paddingHorizontal="12dp"
+                    android:textColor="@color/nska_text_white"
+                    android:textColorHint="@color/nska_text_gray" />
 
-        <!-- Notices List -->
-        <androidx.recyclerview.widget.RecyclerView
-            android:id="@+id/rvNotices"
-            android:layout_width="match_parent"
-            android:layout_height="0dp"
-            android:layout_marginTop="12dp"
-            android:layout_weight="1"
-            android:clipToPadding="false"
-            android:paddingBottom="80dp"
-            tools:listitem="@layout/item_notice_card" />
+                <EditText
+                    android:id="@+id/etNoticeMessage"
+                    android:layout_width="match_parent"
+                    android:layout_height="110dp"
+                    android:layout_marginTop="10dp"
+                    android:background="@color/nska_black"
+                    android:gravity="top|start"
+                    android:hint="Write notice details..."
+                    android:inputType="textMultiLine|textCapSentences"
+                    android:padding="12dp"
+                    android:textColor="@color/nska_text_white"
+                    android:textColorHint="@color/nska_text_gray" />
 
-        <!-- Empty State Text -->
+                <Button
+                    android:id="@+id/btnPostNotice"
+                    android:layout_width="match_parent"
+                    android:layout_height="48dp"
+                    android:layout_marginTop="14dp"
+                    android:backgroundTint="@color/nska_red"
+                    android:text="Post Notice"
+                    android:textAllCaps="false"
+                    android:textColor="@color/nska_text_white" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
         <TextView
-            android:id="@+id/tvEmptyNotices"
+            android:id="@+id/tvPostedNoticesLabel"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:gravity="center"
-            android:padding="24dp"
-            android:text="No notices found."
-            android:textColor="#8E8E98"
+            android:layout_marginTop="18dp"
+            android:text="RECENT NOTICES"
+            android:textColor="@color/nska_red_bright"
             android:textSize="14sp"
-            android:visibility="gone" />
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/tvPostedNoticesList"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:background="@color/nska_card_dark"
+            android:padding="12dp"
+            android:text="No notices posted yet."
+            android:textColor="@color/nska_text_white"
+            android:textSize="13sp" />
+
     </LinearLayout>
-
-    <!-- Add New Notice FAB -->
-    <com.google.android.material.floatingactionbutton.FloatingActionButton
-        android:id="@+id/fabNewNotice"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_gravity="bottom|end"
-        android:layout_margin="20dp"
-        android:contentDescription="New Notice"
-        android:src="@android:drawable/ic_input_add"
-        app:backgroundTint="#E11D2A"
-        app:tint="#FFFFFF" />
-
-</androidx.coordinatorlayout.widget.CoordinatorLayout>
+</ScrollView>
