@@ -1,15 +1,17 @@
 package com.nska.app.models
 
 data class Student(
-    var uid: String = "",                 // Firestore Document ID
-    var studentCode: String = "",         // Auto-generated e.g., NSKA001
+    var uid: String = "",                  // Firestore document ID
+    var academyPrefix: String = "NSKA",    // Academy code prefix (e.g., NSKA)
+    var studentCode: String = "",          // Auto-generated code (e.g., NSKA001)
     var fullName: String = "",
     var fatherName: String = "",
     var phone: String = "",
-    var style: String = "Shaolin Kung Fu", // Shaolin Kung Fu, Sanda, Karate, etc.
-    var belt: String = "White Belt",
-    var monthlyFeePkr: Int = 3000,
-    var password: String = "",            // Student Dashboard login password
-    var status: String = "Active",        // Active / Inactive
+    var address: String = "",              // Individual student/academy address
+    var style: String = "",                // Martial arts style entered by user
+    var belt: String = "",                 // Current belt rank
+    var monthlyFee: String = "",           // Left empty so each user enters their own fee
+    var password: String = "",             // Student dashboard login password
+    var status: String = "Active",         // Active or Inactive
     var joinedDate: Long = System.currentTimeMillis()
 )
