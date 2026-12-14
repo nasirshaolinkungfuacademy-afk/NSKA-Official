@@ -19,6 +19,7 @@ import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.SetOptions
 import com.nska.app.databinding.ActivityFeeCollectionBinding
 import java.text.SimpleDateFormat
+import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 
@@ -50,16 +51,16 @@ class FeeCollectionActivity : AppCompatActivity() {
     }
     private var selectedCurrencyCode: String = "PKR"
 
-    private val feeMonths by lazy {
-        val currentMonth = SimpleDateFormat("MMM yyyy", Locale.US).format(Date())
-        listOf(
-            currentMonth,
-            "Jan 2027",
-            "Feb 2027",
-            "Mar 2027",
-            "Dec 2026",
-            "Nov 2026"
-        ).distinct()
+    private val feeMonths: List<String> by lazy {
+        val fmt = SimpleDateFormat("MMM yyyy", Locale.US)
+        val cal = Calendar.getInstance()
+        cal.add(Calendar.MONTH, -1)
+        val months = mutableListOf<String>()
+        repeat(5) {
+            months.add(fmt.format(cal.time))
+            cal.add(Calendar.MONTH, 1)
+        }
+        months.distinct()
     }
     private var selectedFeeMonth: String = ""
 
@@ -88,13 +89,14 @@ class FeeCollectionActivity : AppCompatActivity() {
             .ifEmpty { auth.currentUser?.uid.orEmpty() }
 
         selectedCurrencyCode = CurrencyManager.getDefaultCurrencyCode(this)
-        selectedFeeMonth = feeMonths.first()
+        selectedFeeMonth = feeMonths.getOrElse(1) { feeMonths.first() }
 
         binding.btnBack.setOnClickListener { finish() }
 
         setupCurrencyPicker()
         setupFeeMonthSpinner()
         setupPaymentMethodSpinner()
+        setupSearchWatcher()
         setupAmountWatcher()
         setupCollectAction()
         loadStudentsForFee()
@@ -189,6 +191,8 @@ class FeeCollectionActivity : AppCompatActivity() {
             setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
         }
         binding.spFeeMonth.adapter = adapter
+        val defaultIndex = feeMonths.indexOf(selectedFeeMonth).coerceAtLeast(0)
+        binding.spFeeMonth.setSelection(defaultIndex)
         binding.spFeeMonth.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
             override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) {
                 selectedFeeMonth = feeMonths[position]
@@ -212,6 +216,22 @@ class FeeCollectionActivity : AppCompatActivity() {
         }
     }
 
+    private fun setupSearchWatcher() {
+        binding.actvSearchStudent.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+                val currentText = s?.toString()?.trim().orEmpty()
+                val currentSelected = selectedStudent
+                if (currentSelected != null && !currentSelected.displayLabel.equals(currentText, ignoreCase = true)) {
+                    selectedStudent = null
+                    binding.cardStudentSummary.visibility = View.GONE
+                    binding.tvBalancePreview.visibility = View.GONE
+                }
+            }
+            override fun afterTextChanged(s: Editable?) = Unit
+        })
+    }
+
     private fun setupAmountWatcher() {
         binding.etPaymentAmount.addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
@@ -223,7 +243,10 @@ class FeeCollectionActivity : AppCompatActivity() {
     }
 
     private fun loadStudentsForFee() {
-        if (academyId.isEmpty()) return
+        if (academyId.isEmpty()) {
+            Toast.makeText(this, "Academy session not found", Toast.LENGTH_SHORT).show()
+            return
+        }
         val defaultCurr = CurrencyManager.getDefaultCurrencyCode(this)
 
         firestore.collection("academies")
@@ -274,6 +297,10 @@ class FeeCollectionActivity : AppCompatActivity() {
                     )
                 }
                 bindStudentAutocomplete()
+            }
+            .addOnFailureListener { e ->
+                if (isFinishing || isDestroyed) return@addOnFailureListener
+                Toast.makeText(this, "Failed to load students: ${e.message}", Toast.LENGTH_SHORT).show()
             }
     }
 
@@ -386,6 +413,91 @@ class FeeCollectionActivity : AppCompatActivity() {
     ) {
         binding.btnCollectFee.isEnabled = false
         val receiptId = "RCP-${System.currentTimeMillis().toString().takeLast(6)}"
+        val dateStr = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
+        val remainingDue = (student.pendingDue - amount).coerceAtLeast(0.0)
+        val advanceCredit = if (amount > student.pendingDue) (amount - student.pendingDue) else 0.0
+
+        val txPayload = hashMapOf<String, Any>(
+            "receiptId" to receiptId,
+            "studentId" to student.id,
+            "studentName" to student.name,
+            "studentCode" to student.studentCode,
+            "style" to student.style,
+            "feeMonth" to feeMonth,
+            "amountPaid" to amount,
+            "dueAmountPkr" to remainingDue,
+            "remainingDue" to remainingDue,
+            "advanceCredit" to advanceCredit,
+            "currencyCode" to currencyCode,
+            "paymentMethod" to method,
+            "remarks" to remarks,
+            "date" to dateStr,
+            "createdAt" to System.currentTimeMillis()
+        )
+
+        val studentUpdate = mapOf(
+            "pendingDue" to remainingDue,
+            "dueAmountPkr" to remainingDue,
+            "currencyCode" to currencyCode,
+            "lastFeePaidAt" to dateStr,
+            "lastReceiptId" to receiptId
+        )
+
+        val batch = firestore.batch()
+        val txRef = firestore.collection("academies")
+            .document(academyId)
+            .collection("fee_transactions")
+            .document()
+        val studentRef = firestore.collection("academies")
+            .document(academyId)
+            .collection("students")
+            .document(student.id)
+
+        batch.set(txRef, txPayload)
+        batch.set(studentRef, studentUpdate, SetOptions.merge())
+
+        batch.commit()
+            .addOnSuccessListener {
+                if (isFinishing || isDestroyed) return@addOnSuccessListener
+                binding.btnCollectFee.isEnabled = true
+                val formattedAmount = CurrencyManager.formatAmount(amount, currencyCode, this)
+                val formattedRemaining = CurrencyManager.formatAmount(remainingDue, currencyCode, this)
+                showReceiptDialog(
+                    receiptId = receiptId,
+                    studentName = "${student.name} (${student.studentCode})",
+                    feeMonth = feeMonth,
+                    formattedAmount = formattedAmount,
+                    formattedRemaining = formattedRemaining,
+                    method = method,
+                    dateStr = dateStr,
+                    remarks = remarks
+                )
+            }
+            .addOnFailureListener { e ->
+                if (isFinishing || isDestroyed) return@addOnFailureListener
+                binding.btnCollectFee.isEnabled = true
+                Toast.makeText(this, "Fee save failed: ${e.message}", Toast.LENGTH_SHORT).show()
+            }
+    }
+
+    private fun showReceiptDialog(
+        receiptId: String,
+        studentName: String,
+        feeMonth: String,
+        formattedAmount: String,
+        formattedRemaining: String,
+        method: String,
+        dateStr: String,
+        remarks: String
+    ) {
+        val remarkLine = if (remarks.isNotEmpty()) "\nRemarks/Ref: $remarks" else ""
+        val receiptText =
+            "FEE RECEIPT (#$receiptId)\n" +
+                "Date: $dateStr\n" +
+                "Warrior: $studentName\n" +
+                "Month: $feeMonth\n" +
+                "Paid: $formattedAmount\n" +
+                        val receiptId = "RCP-${System.currentTimeMillis().toString().takeLast(6)}"
         val dateStr = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
         val remainingDue = (student.pendingDue - amount).coerceAtLeast(0.0)
         val advanceCredit = if (amount > student.pendingDue) (amount - student.pendingDue) else 0.0
