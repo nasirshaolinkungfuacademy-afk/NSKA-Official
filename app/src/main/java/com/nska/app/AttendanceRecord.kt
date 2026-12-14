@@ -1,15 +1,13 @@
-package com.nska.app.model
-
-import com.google.firebase.Timestamp
+package com.nska.app.models
 
 data class AttendanceRecord(
-    val id: String = "",
-    val studentId: String = "",
-    val studentCode: String = "",
-    val studentName: String = "",
-    val branchName: String = "",
-    val date: String = "",
-    val status: String = "P",
-    val note: String = "",
-    val timestamp: Timestamp? = null
+    var id: String = "",
+    var studentUid: String = "",
+    var studentCode: String = "",          // e.g., NSKA001
+    var studentName: String = "",
+    var date: String = "",                 // Format: yyyy-MM-dd (e.g., 2026-12-14)
+    var time: String = "",                 // Format: HH:mm
+    var status: String = "Present",        // Present, Absent, or Late
+    var markedBy: String = "QR / Admin",
+    var timestamp: Long = System.currentTimeMillis()
 )
