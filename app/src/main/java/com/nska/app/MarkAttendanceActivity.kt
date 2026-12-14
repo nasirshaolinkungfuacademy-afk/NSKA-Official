@@ -5,7 +5,10 @@ import android.content.Context
 import android.graphics.Color
 import android.os.Bundle
 import android.view.LayoutInflater
+import android.view.View
 import android.view.ViewGroup
+import android.widget.Button
+import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.recyclerview.widget.LinearLayoutManager
@@ -13,24 +16,17 @@ import androidx.recyclerview.widget.RecyclerView
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import com.nska.app.databinding.ActivityMarkAttendanceBinding
-import com.nska.app.databinding.ItemAttendanceStudentBinding
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 import kotlin.math.roundToInt
 
-enum class AttendanceStatus(val code: String) {
-    PRESENT("P"),
-    ABSENT("A"),
-    LEAVE("L")
-}
-
 data class AttendanceStudentItem(
     val id: String,
     val name: String,
     val code: String,
-    var status: AttendanceStatus = AttendanceStatus.PRESENT
+    var status: AttendanceRecordStatus = AttendanceRecordStatus.PRESENT
 )
 
 class MarkAttendanceActivity : AppCompatActivity() {
@@ -81,7 +77,7 @@ class MarkAttendanceActivity : AppCompatActivity() {
         }
 
         binding.btnMarkAllPresent.setOnClickListener {
-            students.forEach { it.status = AttendanceStatus.PRESENT }
+            students.forEach { it.status = AttendanceRecordStatus.PRESENT }
             adapter.notifyDataSetChanged()
             updateSummaryText()
         }
@@ -144,7 +140,7 @@ class MarkAttendanceActivity : AppCompatActivity() {
                             id = doc.id,
                             name = name.trim(),
                             code = code.trim(),
-                            status = AttendanceStatus.PRESENT
+                            status = AttendanceRecordStatus.PRESENT
                         )
                     )
                 }
@@ -169,13 +165,13 @@ class MarkAttendanceActivity : AppCompatActivity() {
             .get()
             .addOnSuccessListener { snap ->
                 if (isFinishing || isDestroyed || snap.isEmpty) return@addOnSuccessListener
-                val statusMap = mutableMapOf<String, AttendanceStatus>()
+                val statusMap = mutableMapOf<String, AttendanceRecordStatus>()
                 for (doc in snap.documents) {
                     val code = doc.getString("status").orEmpty().uppercase(Locale.US)
                     val parsed = when (code) {
-                        "A", "ABSENT" -> AttendanceStatus.ABSENT
-                        "L", "LEAVE" -> AttendanceStatus.LEAVE
-                        else -> AttendanceStatus.PRESENT
+                        "A", "ABSENT" -> AttendanceRecordStatus.ABSENT
+                        "L", "LEAVE" -> AttendanceRecordStatus.LEAVE
+                        else -> AttendanceRecordStatus.PRESENT
                     }
                     statusMap[doc.id] = parsed
                 }
@@ -189,9 +185,9 @@ class MarkAttendanceActivity : AppCompatActivity() {
 
     private fun calculateStats(): AttendanceStats {
         val total = students.size
-        val pCount = students.count { it.status == AttendanceStatus.PRESENT }
-        val aCount = students.count { it.status == AttendanceStatus.ABSENT }
-        val lCount = students.count { it.status == AttendanceStatus.LEAVE }
+        val pCount = students.count { it.status == AttendanceRecordStatus.PRESENT }
+        val aCount = students.count { it.status == AttendanceRecordStatus.ABSENT }
+        val lCount = students.count { it.status == AttendanceRecordStatus.LEAVE }
         val percentage = if (total > 0) ((pCount * 100.0) / total).roundToInt() else 0
         return AttendanceStats(total, pCount, aCount, lCount, percentage)
     }
@@ -238,13 +234,18 @@ class MarkAttendanceActivity : AppCompatActivity() {
 
         for (student in students) {
             val recordRef = dayDocRef.collection("records").document(student.id)
+            val statusCode = when (student.status) {
+                AttendanceRecordStatus.PRESENT -> "P"
+                AttendanceRecordStatus.ABSENT -> "A"
+                AttendanceRecordStatus.LEAVE -> "L"
+            }
             batch.set(
                 recordRef,
                 mapOf(
                     "studentId" to student.id,
                     "studentName" to student.name,
                     "studentCode" to student.code,
-                    "status" to student.status.code,
+                    "status" to statusCode,
                     "date" to selectedDateStr
                 )
             )
@@ -280,63 +281,87 @@ class MarkAttendanceActivity : AppCompatActivity() {
         private val onStatusChanged: () -> Unit
     ) : RecyclerView.Adapter<AttendanceAdapter.ViewHolder>() {
 
-        class ViewHolder(val binding: ItemAttendanceStudentBinding) :
-            RecyclerView.ViewHolder(binding.root)
+        class ViewHolder(view: View) : RecyclerView.ViewHolder(view) {
+            val tvStudentName: TextView? = view.findViewById(
+                view.resources.getIdentifier("tvStudentName", "id", view.context.packageName)
+            )
+            val tvStudentId: TextView? = view.findViewById(
+                view.resources.getIdentifier("tvStudentId", "id", view.context.packageName)
+            )
+            val btnPresent: Button? = view.findViewById(
+                view.resources.getIdentifier("btnPresent", "id", view.context.packageName)
+            )
+            val btnAbsent: Button? = view.findViewById(
+                view.resources.getIdentifier("btnAbsent", "id", view.context.packageName)
+            )
+            val btnLeave: Button? = view.findViewById(
+                view.resources.getIdentifier("btnLeave", "id", view.context.packageName)
+            )
+        }
 
         override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ViewHolder {
             val inflater = LayoutInflater.from(parent.context)
-            return ViewHolder(ItemAttendanceStudentBinding.inflate(inflater, parent, false))
+            val layoutId = parent.resources.getIdentifier(
+                "item_attendance_student",
+                "layout",
+                parent.context.packageName
+            )
+            val view = if (layoutId != 0) {
+                inflater.inflate(layoutId, parent, false)
+            } else {
+                inflater.inflate(android.R.layout.simple_list_item_2, parent, false)
+            }
+            return ViewHolder(view)
         }
 
         override fun onBindViewHolder(holder: ViewHolder, position: Int) {
             val item = items[position]
-            val b = holder.binding
 
-            b.tvStudentName.text = item.name
-            b.tvStudentId.text = "ID:\n${item.code}"
+            holder.tvStudentName?.text = item.name
+            holder.tvStudentId?.text = "ID:\n${item.code}"
 
             fun applyButtonStyles() {
                 val neutralBg = Color.parseColor("#1B1B20")
                 val neutralText = Color.parseColor("#B8B8C2")
 
-                b.btnPresent.setBackgroundColor(
-                    if (item.status == AttendanceStatus.PRESENT) Color.parseColor("#2E9E44") else neutralBg
+                holder.btnPresent?.setBackgroundColor(
+                    if (item.status == AttendanceRecordStatus.PRESENT) Color.parseColor("#2E9E44") else neutralBg
                 )
-                b.btnPresent.setTextColor(
-                    if (item.status == AttendanceStatus.PRESENT) Color.WHITE else neutralText
-                )
-
-                b.btnAbsent.setBackgroundColor(
-                    if (item.status == AttendanceStatus.ABSENT) Color.parseColor("#D32F2F") else neutralBg
-                )
-                b.btnAbsent.setTextColor(
-                    if (item.status == AttendanceStatus.ABSENT) Color.WHITE else neutralText
+                holder.btnPresent?.setTextColor(
+                    if (item.status == AttendanceRecordStatus.PRESENT) Color.WHITE else neutralText
                 )
 
-                b.btnLeave.setBackgroundColor(
-                    if (item.status == AttendanceStatus.LEAVE) Color.parseColor("#D9822B") else neutralBg
+                holder.btnAbsent?.setBackgroundColor(
+                    if (item.status == AttendanceRecordStatus.ABSENT) Color.parseColor("#D32F2F") else neutralBg
                 )
-                b.btnLeave.setTextColor(
-                    if (item.status == AttendanceStatus.LEAVE) Color.WHITE else neutralText
+                holder.btnAbsent?.setTextColor(
+                    if (item.status == AttendanceRecordStatus.ABSENT) Color.WHITE else neutralText
+                )
+
+                holder.btnLeave?.setBackgroundColor(
+                    if (item.status == AttendanceRecordStatus.LEAVE) Color.parseColor("#D9822B") else neutralBg
+                )
+                holder.btnLeave?.setTextColor(
+                    if (item.status == AttendanceRecordStatus.LEAVE) Color.WHITE else neutralText
                 )
             }
 
             applyButtonStyles()
 
-            b.btnPresent.setOnClickListener {
-                item.status = AttendanceStatus.PRESENT
+            holder.btnPresent?.setOnClickListener {
+                item.status = AttendanceRecordStatus.PRESENT
                 applyButtonStyles()
                 onStatusChanged()
             }
 
-            b.btnAbsent.setOnClickListener {
-                item.status = AttendanceStatus.ABSENT
+            holder.btnAbsent?.setOnClickListener {
+                item.status = AttendanceRecordStatus.ABSENT
                 applyButtonStyles()
                 onStatusChanged()
             }
 
-            b.btnLeave.setOnClickListener {
-                item.status = AttendanceStatus.LEAVE
+            holder.btnLeave?.setOnClickListener {
+                item.status = AttendanceRecordStatus.LEAVE
                 applyButtonStyles()
                 onStatusChanged()
             }
