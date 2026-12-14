@@ -21,6 +21,21 @@ import com.nska.app.databinding.ItemFeeDueBinding
 import java.text.NumberFormat
 import java.util.Locale
 
+data class StudentModel(
+    val id: String = "",
+    val fullName: String = "",
+    val name: String = "",
+    val studentCode: String = "",
+    val phone: String = "",
+    val style: String = "",
+    val branchName: String = "",
+    val monthlyFee: Double = 0.0,
+    val pendingDue: Double = 0.0
+) {
+    val displayName: String
+        get() = fullName.ifBlank { name }
+}
+
 data class DueItem(
     val student: StudentModel,
     val dueAmountPkr: Double,
@@ -108,14 +123,14 @@ class FeesDueActivity : AppCompatActivity() {
         academyDocRef().collection("students").get()
             .addOnSuccessListener { studentSnap ->
                 if (isFinishing || isDestroyed) return@addOnSuccessListener
-                val students = studentSnap.documents.mapNotNull { doc ->
+                val students: List<StudentModel> = studentSnap.documents.mapNotNull { doc ->
                     doc.toObject(StudentModel::class.java)?.copy(id = doc.id)
                 }
 
                 academyDocRef().collection("fee_transactions").get()
                     .addOnSuccessListener { txSnap ->
                         if (isFinishing || isDestroyed) return@addOnSuccessListener
-                        val transactions = txSnap.documents.mapNotNull { doc ->
+                        val transactions: List<FeeTransaction> = txSnap.documents.mapNotNull { doc ->
                             doc.toObject(FeeTransaction::class.java)?.copy(id = doc.id)
                         }
 
@@ -123,16 +138,16 @@ class FeesDueActivity : AppCompatActivity() {
                         var totalDue = 0.0
 
                         for (student in students) {
-                            val studentTx = transactions.filter {
-                                it.studentId == student.id ||
-                                    (student.studentCode.isNotBlank() && it.studentCode == student.studentCode)
+                            val studentTx: List<FeeTransaction> = transactions.filter { tx ->
+                                tx.studentId == student.id ||
+                                    (student.studentCode.isNotBlank() && tx.studentCode == student.studentCode)
                             }
-                            val dueAmount = studentTx.sumOf { it.dueAmountPkr }
+                            val dueAmount: Double = studentTx.sumOf { tx -> tx.dueAmountPkr }
 
                             if (dueAmount > 0.0) {
-                                val months = studentTx
-                                    .filter { it.dueAmountPkr > 0.0 && it.feeMonth.isNotBlank() }
-                                    .map { it.feeMonth }
+                                val months: String = studentTx
+                                    .filter { tx -> tx.dueAmountPkr > 0.0 && tx.feeMonth.isNotBlank() }
+                                    .map { tx -> tx.feeMonth }
                                     .distinct()
                                     .joinToString(", ")
                                     .ifBlank { "Pending" }
@@ -160,8 +175,9 @@ class FeesDueActivity : AppCompatActivity() {
         val q = binding.etSearchFeesDue.text?.toString()?.trim()?.lowercase(Locale.US).orEmpty()
         visibleDueItems.clear()
         for (item in allDueItems) {
+            val studentName = item.student.displayName
             if (q.isEmpty() ||
-                item.student.fullName.lowercase(Locale.US).contains(q) ||
+                studentName.lowercase(Locale.US).contains(q) ||
                 item.student.studentCode.lowercase(Locale.US).contains(q) ||
                 item.student.phone.lowercase(Locale.US).contains(q) ||
                 item.dueMonthsLabel.lowercase(Locale.US).contains(q)
@@ -186,7 +202,8 @@ class FeesDueActivity : AppCompatActivity() {
         val sb = StringBuilder(header)
         for (item in visibleDueItems) {
             val code = item.student.studentCode.ifBlank { item.student.id }
-            sb.append("• ${item.student.fullName} ($code): ${formatPkr(item.dueAmountPkr)} [${item.dueMonthsLabel}]\n")
+            val studentName = item.student.displayName.ifBlank { "Warrior" }
+            sb.append("• $studentName ($code): ${formatPkr(item.dueAmountPkr)} [${item.dueMonthsLabel}]\n")
         }
         val intent = Intent(Intent.ACTION_SEND).apply {
             type = "text/plain"
@@ -207,7 +224,8 @@ class FeesDueActivity : AppCompatActivity() {
             else -> "92$rawPhone"
         }
         val code = item.student.studentCode.ifBlank { item.student.id }
-        val message = "Assalam-o-Alaikum, fee reminder for ${item.student.fullName} ($code) - Pending Due: ${formatPkr(item.dueAmountPkr)} (${item.dueMonthsLabel})."
+        val studentName = item.student.displayName.ifBlank { "Warrior" }
+        val message = "Assalam-o-Alaikum, fee reminder for $studentName ($code) - Pending Due: ${formatPkr(item.dueAmountPkr)} (${item.dueMonthsLabel})."
         val intent = Intent(Intent.ACTION_VIEW).apply {
             data = Uri.parse("https://wa.me/$normalizedPhone?text=${Uri.encode(message)}")
         }
@@ -282,7 +300,7 @@ class FeesDueActivity : AppCompatActivity() {
             val formatted = NumberFormat.getNumberInstance(Locale.US).format(item.dueAmountPkr.toLong())
             val codeText = item.student.studentCode.ifBlank { item.student.id }
 
-            b.tvFeeDueStudentName.text = item.student.fullName.ifBlank { "Warrior" }
+            b.tvFeeDueStudentName.text = item.student.displayName.ifBlank { "Warrior" }
             b.tvFeeDueIdAndMonth.text = "ID: $codeText • DUE: ${item.dueMonthsLabel}"
             b.tvFeeDueStatus.text = "STATUS: OVERDUE / PENDING"
             b.tvFeeDueAmountBadge.text = "DUE: PKR $formatted"
