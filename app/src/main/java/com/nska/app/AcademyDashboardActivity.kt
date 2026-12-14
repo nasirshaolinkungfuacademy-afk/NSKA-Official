@@ -19,13 +19,15 @@ class AcademyDashboardActivity : AppCompatActivity() {
     private val auth by lazy { FirebaseAuth.getInstance() }
 
     private var academyId: String = ""
-    private var academyName: String = "Nasir Shaolin Kung Fu Academy"
+    private var academyName: String = ""
+    private var academyMotto: String = ""
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_academy_dashboard)
 
         resolveAcademySession()
+        applyAcademyHeaderText()
         setupHeaderActions()
         loadAcademyHeaderDetails()
         setupQuickActionsIfPresent()
@@ -35,6 +37,9 @@ class AcademyDashboardActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+        resolveAcademySession()
+        applyAcademyHeaderText()
+        loadAcademyHeaderDetails()
         findViewById<BottomNavigationView>(R.id.bottomNavigation)?.let { nav ->
             if (nav.selectedItemId != R.id.nav_home) {
                 nav.menu.findItem(R.id.nav_home)?.isChecked = true
@@ -54,6 +59,37 @@ class AcademyDashboardActivity : AppCompatActivity() {
         if (academyId.isNotEmpty()) {
             prefs.edit().putString("academy_id", academyId).apply()
         }
+
+        val intentName = intent.getStringExtra("ACADEMY_NAME")
+            ?.trim()
+            .orEmpty()
+            .ifEmpty { intent.getStringExtra("academy_name")?.trim().orEmpty() }
+
+        val intentMotto = intent.getStringExtra("ACADEMY_MOTTO")
+            ?.trim()
+            .orEmpty()
+            .ifEmpty { intent.getStringExtra("academy_motto")?.trim().orEmpty() }
+
+        academyName = intentName
+            .ifEmpty { prefs.getString("academy_name", "").orEmpty().trim() }
+
+        academyMotto = intentMotto
+            .ifEmpty { prefs.getString("academy_motto", "").orEmpty().trim() }
+
+        if (academyName.isNotEmpty()) {
+            prefs.edit().putString("academy_name", academyName).apply()
+        }
+        if (academyMotto.isNotEmpty()) {
+            prefs.edit().putString("academy_motto", academyMotto).apply()
+        }
+    }
+
+    private fun applyAcademyHeaderText() {
+        findViewById<TextView>(R.id.tvAcademyName)?.text =
+            if (academyName.isNotEmpty()) academyName else "Academy"
+        findViewById<TextView>(R.id.tvAcademyMotto)?.text = academyMotto
+        findViewById<TextView>(R.id.tvAcademyMotto)?.visibility =
+            if (academyMotto.isNotEmpty()) View.VISIBLE else View.GONE
     }
 
     private fun loadAcademyHeaderDetails() {
@@ -64,18 +100,25 @@ class AcademyDashboardActivity : AppCompatActivity() {
             .get()
             .addOnSuccessListener { doc ->
                 if (isFinishing || isDestroyed || !doc.exists()) return@addOnSuccessListener
-                val fetchedName = doc.getString("academyName")
+                val fetchedName = (doc.getString("academyName")
                     ?: doc.getString("name")
                     ?: doc.getString("title")
-                val fetchedMotto = doc.getString("motto")
-                    ?: doc.getString("tagline")
-                    ?: "DISCIPLINE • CONFIDENCE • SELF DEFENSE"
+                    ?: "").trim()
 
-                if (!fetchedName.isNullOrBlank()) {
-                    academyName = fetchedName.trim()
-                    findViewById<TextView>(R.id.tvAcademyName)?.text = academyName
+                val fetchedMotto = (doc.getString("motto")
+                    ?: doc.getString("tagline")
+                    ?: "").trim()
+
+                val prefs = getSharedPreferences("academy_prefs", Context.MODE_PRIVATE)
+                if (fetchedName.isNotEmpty()) {
+                    academyName = fetchedName
+                    prefs.edit().putString("academy_name", academyName).apply()
                 }
-                findViewById<TextView>(R.id.tvAcademyMotto)?.text = fetchedMotto.trim()
+                if (fetchedMotto.isNotEmpty()) {
+                    academyMotto = fetchedMotto
+                    prefs.edit().putString("academy_motto", academyMotto).apply()
+                }
+                applyAcademyHeaderText()
             }
     }
 
@@ -105,7 +148,6 @@ class AcademyDashboardActivity : AppCompatActivity() {
     }
 
     private fun setupAcademyManagementGrid() {
-        // Row 1: Student Management | Attendance | Attendance History
         findViewById<View>(R.id.cardMgmtStudentManagement)?.setOnClickListener {
             launchModule(StudentDirectoryActivity::class.java, "Student Management")
         }
@@ -118,7 +160,6 @@ class AcademyDashboardActivity : AppCompatActivity() {
             launchModule(AttendanceHistoryActivity::class.java, "Attendance History")
         }
 
-        // Row 2: Daily Quests | Practice Leaderboard | Tournament / Camp
         findViewById<View>(R.id.cardMgmtDailyQuests)?.setOnClickListener {
             launchModule(DailyQuestsActivity::class.java, "Daily Quests")
         }
@@ -131,7 +172,6 @@ class AcademyDashboardActivity : AppCompatActivity() {
             launchModule(TournamentCampActivity::class.java, "Tournament / Camp")
         }
 
-        // Row 3: Fee Collection | Fee History | Fees Due
         findViewById<View>(R.id.cardMgmtFeeCollection)?.setOnClickListener {
             launchModule(FeeCollectionActivity::class.java, "Fee Collection")
         }
@@ -144,7 +184,6 @@ class AcademyDashboardActivity : AppCompatActivity() {
             launchModule(FeesDueActivity::class.java, "Fees Due")
         }
 
-        // Row 4: Belt Examination | Equipment Details | Notice Board
         findViewById<View>(R.id.cardMgmtBeltExam)?.setOnClickListener {
             launchModule(BeltExamActivity::class.java, "Belt Examination")
         }
@@ -157,7 +196,6 @@ class AcademyDashboardActivity : AppCompatActivity() {
             launchModule(NoticeBoardActivity::class.java, "Notice Board")
         }
 
-        // Row 5: Help & Support | Settings
         findViewById<View>(R.id.cardMgmtHelpSupport)?.setOnClickListener {
             launchModule(HelpSupportActivity::class.java, "Help & Support")
         }
@@ -200,7 +238,9 @@ class AcademyDashboardActivity : AppCompatActivity() {
                     putExtra("EXTRA_USER_UID", academyId)
                     putExtra("academy_id", academyId)
                 }
-                putExtra("ACADEMY_NAME", academyName)
+                if (academyName.isNotEmpty()) {
+                    putExtra("ACADEMY_NAME", academyName)
+                }
                 putExtra("MODULE_TITLE", moduleTitle)
             }
             startActivity(intent)
@@ -214,13 +254,16 @@ class AcademyDashboardActivity : AppCompatActivity() {
     }
 
     private fun confirmLogout() {
+        val targetLabel = if (academyName.isNotEmpty()) academyName else "this academy"
         AlertDialog.Builder(this)
             .setTitle("Sign Out")
-            .setMessage("Are you sure you want to log out from $academyName?")
+            .setMessage("Are you sure you want to log out from $targetLabel?")
             .setPositiveButton("Log Out") { _, _ ->
                 getSharedPreferences("academy_prefs", Context.MODE_PRIVATE)
                     .edit()
                     .remove("academy_id")
+                    .remove("academy_name")
+                    .remove("academy_motto")
                     .apply()
                 auth.signOut()
                 try {
