@@ -37,14 +37,29 @@
                 android:textStyle="bold" />
         </LinearLayout>
 
-        <androidx.recyclerview.widget.RecyclerView
-            android:id="@+id/rvEvents"
+        <FrameLayout
             android:layout_width="match_parent"
             android:layout_height="0dp"
             android:layout_marginTop="14dp"
-            android:layout_weight="1"
-            android:clipToPadding="false"
-            android:paddingBottom="84dp" />
+            android:layout_weight="1">
+
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/rvEvents"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:clipToPadding="false"
+                android:paddingBottom="84dp" />
+
+            <TextView
+                android:id="@+id/tvEmptyEvents"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center"
+                android:text="No events yet. Tap New Event."
+                android:textColor="#9A9AA8"
+                android:textSize="13sp"
+                android:visibility="gone" />
+        </FrameLayout>
 
     </LinearLayout>
 
@@ -58,5 +73,11 @@
         android:text="+ New Event"
         android:textColor="@color/nska_text_primary"
         android:textStyle="bold" />
+
+    <com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton
+        android:id="@+id/fabAddEvent"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:visibility="gone" />
 
 </androidx.coordinatorlayout.widget.CoordinatorLayout>
