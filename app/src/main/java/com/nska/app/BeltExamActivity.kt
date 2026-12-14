@@ -1,170 +1,133 @@
-package com.nska.app
+package com.nska.app.ui
 
-import android.app.DatePickerDialog
-import android.content.Context
 import android.os.Bundle
-import android.view.View
-import android.widget.ArrayAdapter
+import android.widget.Button
 import android.widget.EditText
-import android.widget.Spinner
+import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
-import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
-import com.nska.app.databinding.ActivityBeltExamBinding
-import com.nska.app.model.BeltExamRecord
+import com.google.firebase.firestore.Query
+import com.nska.app.R
+import com.nska.app.models.Student
 import java.text.SimpleDateFormat
-import java.util.Calendar
+import java.util.Date
 import java.util.Locale
 
 class BeltExamActivity : AppCompatActivity() {
 
-    private lateinit var binding: ActivityBeltExamBinding
-    private val auth by lazy { FirebaseAuth.getInstance() }
-    private val firestore by lazy { FirebaseFirestore.getInstance() }
+    private val db = FirebaseFirestore.getInstance()
 
-    private var academyId: String = ""
-    private val cal = Calendar.getInstance()
-    private var selectedDate: String = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(cal.time)
+    private lateinit var etCode: EditText
+    private lateinit var etNewBelt: EditText
+    private lateinit var etEvaluator: EditText
+    private lateinit var etRemarks: EditText
+    private lateinit var tvRecentExams: TextView
 
-    private val beltRanks = listOf(
-        "White Sash",
-        "Yellow Sash",
-        "Orange Sash",
-        "Green Sash",
-        "Blue Sash",
-        "Brown Sash",
-        "Black Belt (1st Duan)"
-    )
-
-    private val examLevels = listOf(
-        "Level 1",
-        "Level 2",
-        "Level 3",
-        "Level 4"
-    )
-
-    private fun academyDocRef() = firestore.collection("academies")
-        .document(academyId.ifEmpty { "default_academy" })
-
-    private fun findOptionalView(idName: String): View? {
-        val id = resources.getIdentifier(idName, "id", packageName)
-        return if (id != 0) findViewById(id) else null
-    }
+    private val todayDate: String
+        get() = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Date())
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        binding = ActivityBeltExamBinding.inflate(layoutInflater)
-        setContentView(binding.root)
+        setContentView(R.layout.activity_belt_exam)
 
-        val prefs = getSharedPreferences("academy_prefs", Context.MODE_PRIVATE)
-        academyId = intent.getStringExtra("EXTRA_USER_UID")
-            ?.trim()
-            .orEmpty()
-            .ifEmpty { intent.getStringExtra("academy_id")?.trim().orEmpty() }
-            .ifEmpty { prefs.getString("academy_id", "").orEmpty().trim() }
-            .ifEmpty { auth.currentUser?.uid.orEmpty() }
+        etCode = findViewById(R.id.etExamStudentCode)
+        etNewBelt = findViewById(R.id.etExamNewBelt)
+        etEvaluator = findViewById(R.id.etExamEvaluator)
+        etRemarks = findViewById(R.id.etExamRemarks)
+        tvRecentExams = findViewById(R.id.tvRecentExamsList)
+        val btnSave = findViewById<Button>(R.id.btnSaveBeltExam)
 
-        findOptionalView("btnBack")?.setOnClickListener { finish() }
+        btnSave.setOnClickListener { saveBeltExamAndPromote() }
 
-        val rankAdapter = ArrayAdapter(
-            this,
-            android.R.layout.simple_spinner_item,
-            beltRanks
-        ).also {
-            it.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
-        }
-        binding.spinnerTargetBeltRank.adapter = rankAdapter
-
-        val levelSpinner = findOptionalView("spinnerExamLevel") as? Spinner
-        if (levelSpinner != null) {
-            val levelAdapter = ArrayAdapter(
-                this,
-                android.R.layout.simple_spinner_item,
-                examLevels
-            ).also {
-                it.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
-            }
-            levelSpinner.adapter = levelAdapter
-        }
-
-        binding.etBeltExamDate.setText(selectedDate)
-        binding.etBeltExamDate.setOnClickListener {
-            DatePickerDialog(
-                this,
-                { _, y, m, d ->
-                    cal.set(y, m, d)
-                    selectedDate = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(cal.time)
-                    binding.etBeltExamDate.setText(selectedDate)
-                },
-                cal.get(Calendar.YEAR),
-                cal.get(Calendar.MONTH),
-                cal.get(Calendar.DAY_OF_MONTH)
-            ).show()
-        }
-
-        binding.btnPromoteWarriorBelt.setOnClickListener {
-            saveExam()
-        }
+        listenToRecentExams()
     }
 
-    private fun saveExam() {
-        val studentQuery = binding.etBeltExamStudent.text?.toString()?.trim().orEmpty()
-        val nextRank = binding.spinnerTargetBeltRank.selectedItem?.toString()?.trim().orEmpty()
-        val selectedLevel = ((findOptionalView("spinnerExamLevel") as? Spinner)?.selectedItem?.toString()?.trim())
-            .orEmpty()
-            .ifEmpty { examLevels.first() }
-        val examDate = binding.etBeltExamDate.text?.toString()?.trim().orEmpty().ifBlank { selectedDate }
-        val notes = binding.etBeltExamNotes.text?.toString()?.trim().orEmpty()
+    private fun saveBeltExamAndPromote() {
+        val code = etCode.text.toString().trim().uppercase(Locale.getDefault())
+        val newBelt = etNewBelt.text.toString().trim()
+        val examiner = etEvaluator.text.toString().trim()
+        val remarks = etRemarks.text.toString().trim()
 
-        // Optional fee/payment fields (no fee charged by default for level advancement)
-        val feeText = (findOptionalView("etExamFeePkr") as? EditText)?.text?.toString()?.trim().orEmpty()
-        val paidText = (findOptionalView("etPaidAmountPkr") as? EditText)?.text?.toString()?.trim().orEmpty()
-        val examTime = (findOptionalView("etExamTime") as? EditText)?.text?.toString()?.trim().orEmpty()
-        val examinerName = (findOptionalView("etExaminerName") as? EditText)?.text?.toString()?.trim().orEmpty()
-
-        val examFee = feeText.toDoubleOrNull() ?: 0.0
-        val paidAmount = paidText.toDoubleOrNull() ?: 0.0
-        val dueAmount = (examFee - paidAmount).coerceAtLeast(0.0)
-
-        if (studentQuery.isEmpty() || nextRank.isEmpty()) {
-            Toast.makeText(this, "Enter warrior ID or name and target rank", Toast.LENGTH_SHORT).show()
+        if (code.isEmpty()) {
+            Toast.makeText(this, "Please enter student code", Toast.LENGTH_SHORT).show()
+            return
+        }
+        if (newBelt.isEmpty()) {
+            Toast.makeText(this, "Please enter new belt or rank", Toast.LENGTH_SHORT).show()
             return
         }
 
-        if (academyId.isEmpty()) {
-            Toast.makeText(this, "Academy session not found", Toast.LENGTH_SHORT).show()
-            return
-        }
+        db.collection("students")
+            .whereEqualTo("studentCode", code)
+            .limit(1)
+            .get()
+            .addOnSuccessListener { snapshot ->
+                if (snapshot.isEmpty) {
+                    Toast.makeText(this, "Student not found: $code", Toast.LENGTH_SHORT).show()
+                    return@addOnSuccessListener
+                }
 
-        binding.btnPromoteWarriorBelt.isEnabled = false
-        val docRef = academyDocRef().collection("belt_exams").document()
-        val record = BeltExamRecord(
-            id = docRef.id,
-            studentName = studentQuery,
-            nextRank = nextRank,
-            examLevel = selectedLevel,
-            examFeePkr = examFee,
-            paidAmountPkr = paidAmount,
-            dueAmountPkr = dueAmount,
-            examDate = examDate,
-            examTime = examTime,
-            venue = notes,
-            examinerName = examinerName,
-            createdAt = System.currentTimeMillis()
-        )
+                val doc = snapshot.documents[0]
+                val student = doc.toObject(Student::class.java)
+                val studentName = student?.fullName ?: "Student"
+                val previousBelt = student?.belt ?: ""
 
-        docRef.set(record)
-            .addOnSuccessListener {
-                if (isFinishing || isDestroyed) return@addOnSuccessListener
-                binding.btnPromoteWarriorBelt.isEnabled = true
-                Toast.makeText(this, "Belt rank promotion saved", Toast.LENGTH_SHORT).show()
-                finish()
+                val examDoc = db.collection("belt_exams").document()
+                val examData = hashMapOf(
+                    "id" to examDoc.id,
+                    "studentCode" to code,
+                    "studentName" to studentName,
+                    "previousBelt" to previousBelt,
+                    "newBelt" to newBelt,
+                    "examiner" to examiner,
+                    "remarks" to remarks,
+                    "examDate" to todayDate,
+                    "timestamp" to System.currentTimeMillis()
+                )
+
+                examDoc.set(examData)
+                    .addOnSuccessListener {
+                        doc.reference.update("belt", newBelt)
+                        etCode.text.clear()
+                        etNewBelt.text.clear()
+                        etRemarks.text.clear()
+                        Toast.makeText(this, "Belt updated to $newBelt for $code", Toast.LENGTH_SHORT).show()
+                    }
+                    .addOnFailureListener { e ->
+                        Toast.makeText(this, "Save failed: ${e.message}", Toast.LENGTH_SHORT).show()
+                    }
             }
             .addOnFailureListener { e ->
-                if (isFinishing || isDestroyed) return@addOnFailureListener
-                binding.btnPromoteWarriorBelt.isEnabled = true
-                Toast.makeText(this, "Error: ${e.message}", Toast.LENGTH_LONG).show()
+                Toast.makeText(this, "Lookup failed: ${e.message}", Toast.LENGTH_SHORT).show()
+            }
+    }
+
+    private fun listenToRecentExams() {
+        db.collection("belt_exams")
+            .orderBy("timestamp", Query.Direction.DESCENDING)
+            .limit(10)
+            .addSnapshotListener { snapshots, error ->
+                if (error != null) {
+                    tvRecentExams.text = "Unable to load exam logs."
+                    return@addSnapshotListener
+                }
+
+                if (snapshots == null || snapshots.isEmpty) {
+                    tvRecentExams.text = "No exam records yet."
+                    return@addSnapshotListener
+                }
+
+                val sb = StringBuilder()
+                snapshots.forEach { doc ->
+                    val code = doc.getString("studentCode") ?: ""
+                    val name = doc.getString("studentName") ?: ""
+                    val newBelt = doc.getString("newBelt") ?: ""
+                    val date = doc.getString("examDate") ?: ""
+                    if (sb.isNotEmpty()) sb.append("\n\n")
+                    sb.append("• $code ($name) → $newBelt [$date]")
+                }
+                tvRecentExams.text = sb.toString()
             }
     }
 }
