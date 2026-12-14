@@ -563,5 +563,5 @@ class NoticeBoardActivity : AppCompatActivity() {
 
         override fun getItemCount(): Int = items.size
     }
-        }
+
         
