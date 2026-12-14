@@ -1,278 +1,436 @@
 package com.nska.app
 
-import android.app.AlertDialog
+import android.content.Context
+import android.content.Intent
+import android.graphics.Color
 import android.os.Bundle
 import android.text.Editable
-import android.text.InputType
 import android.text.TextWatcher
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.AdapterView
 import android.widget.ArrayAdapter
-import android.widget.EditText
-import android.widget.LinearLayout
-import android.widget.Spinner
-import android.widget.TextView
 import android.widget.Toast
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import com.nska.app.databinding.ActivityStudentDirectoryBinding
-import com.nska.app.databinding.ItemStudentCardBinding
-import java.text.NumberFormat
+import com.nska.app.databinding.ItemStudentDirectoryBinding
 import java.util.Locale
+
+data class StudentDirectoryItem(
+    val id: String,
+    val name: String,
+    val studentCode: String,
+    val belt: String,
+    val style: String,
+    val status: String,
+    val phone: String,
+    val guardian: String,
+    val feeAmount: Double,
+    val currencyCode: String
+)
 
 class StudentDirectoryActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityStudentDirectoryBinding
-    private val auth by lazy { FirebaseAuth.getInstance() }
     private val firestore by lazy { FirebaseFirestore.getInstance() }
+    private val auth by lazy { FirebaseAuth.getInstance() }
 
-    private val allStudents = mutableListOf<StudentModel>()
-    private val filteredStudents = mutableListOf<StudentModel>()
-    private val branchOptions = mutableListOf("All Branches")
-    private lateinit var adapter: StudentAdapter
+    private var academyId: String = ""
+    private val allStudents = mutableListOf<StudentDirectoryItem>()
+    private val filteredStudents = mutableListOf<StudentDirectoryItem>()
+    private lateinit var adapter: StudentDirectoryAdapter
 
-    private fun academyDocRef() = firestore.collection("academies")
-        .document(auth.currentUser?.uid ?: "default_academy")
+    private var selectedStatus = "All"
+    private var selectedBelt = "All"
+    private var selectedStyle = "All Styles"
+    private var searchQuery = ""
 
-    private fun findView(root: View, idName: String): View? {
-        val id = resources.getIdentifier(idName, "id", packageName)
-        return if (id != 0) root.findViewById(id) else null
-    }
+    private val baseStyles = listOf(
+        "All Styles",
+        "Shaolin Kung Fu",
+        "Sanda",
+        "Karate",
+        "Taekwondo",
+        "Kickboxing",
+        "Boxing",
+        "Judo",
+        "BJJ",
+        "Fitness",
+        "Self-Defense"
+    )
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         binding = ActivityStudentDirectoryBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
-        findView(binding.root, "btnBack")?.setOnClickListener { finish() }
+        val prefs = getSharedPreferences("academy_prefs", Context.MODE_PRIVATE)
+        academyId = intent.getStringExtra("EXTRA_USER_UID")
+            ?.trim()
+            .orEmpty()
+            .ifEmpty { intent.getStringExtra("academy_id")?.trim().orEmpty() }
+            .ifEmpty { prefs.getString("academy_id", "").orEmpty().trim() }
+            .ifEmpty { auth.currentUser?.uid.orEmpty() }
 
-        adapter = StudentAdapter(
-            items = filteredStudents,
-            onEdit = { student -> showStudentFormDialog(student) },
-            onDelete = { student -> confirmDeleteStudent(student) }
-        )
+        setupTopActions()
+        setupFilters()
+        setupRecyclerView()
+        loadStudents()
+    }
 
-        val rv = findView(binding.root, "rvStudents") as? RecyclerView
-        rv?.layoutManager = LinearLayoutManager(this)
-        rv?.adapter = adapter
+    override fun onResume() {
+        super.onResume()
+        loadStudents()
+    }
 
-        findView(binding.root, "fabAddStudent")?.setOnClickListener {
-            showStudentFormDialog(existing = null)
+    private fun setupTopActions() {
+        binding.btnBack.setOnClickListener { finish() }
+
+        binding.btnAddStudent.setOnClickListener {
+            try {
+                val intent = Intent(this, AddStudentActivity::class.java).apply {
+                    if (academyId.isNotEmpty()) {
+                        putExtra("EXTRA_USER_UID", academyId)
+                        putExtra("academy_id", academyId)
+                    }
+                }
+                startActivity(intent)
+            } catch (e: Exception) {
+                Toast.makeText(this, "Add Student screen not configured yet", Toast.LENGTH_SHORT).show()
+            }
         }
 
-        val etSearch = findView(binding.root, "etSearchStudent") as? EditText
-        etSearch?.addTextChangedListener(object : TextWatcher {
+        binding.btnResetFilters.setOnClickListener {
+            selectedStatus = "All"
+            selectedBelt = "All"
+            selectedStyle = "All Styles"
+            searchQuery = ""
+            binding.etSearchStudent.setText("")
+            binding.spStatusFilter.setSelection(0, false)
+            binding.spBeltFilter.setSelection(0, false)
+            binding.spStyleFilter.setSelection(0, false)
+            applyFilters()
+        }
+    }
+
+    private fun setupFilters() {
+        val statusOptions = listOf("All", "Active", "Inactive")
+        val statusAdapter = ArrayAdapter(this, android.R.layout.simple_spinner_item, statusOptions).apply {
+            setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
+        }
+        binding.spStatusFilter.adapter = statusAdapter
+        binding.spStatusFilter.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
+            override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) {
+                selectedStatus = statusOptions[position]
+                applyFilters()
+            }
+
+            override fun onNothingSelected(parent: AdapterView<*>?) = Unit
+        }
+
+        val defaultBelts = listOf("All", "Level 1", "Level 2", "Level 3", "Black Belt")
+        val beltAdapter = ArrayAdapter(this, android.R.layout.simple_spinner_item, defaultBelts).apply {
+            setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
+        }
+        binding.spBeltFilter.adapter = beltAdapter
+        binding.spBeltFilter.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
+            override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) {
+                selectedBelt = defaultBelts[position]
+                applyFilters()
+            }
+
+            override fun onNothingSelected(parent: AdapterView<*>?) = Unit
+        }
+
+        val styleAdapter = ArrayAdapter(this, android.R.layout.simple_spinner_item, baseStyles).apply {
+            setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
+        }
+        binding.spStyleFilter.adapter = styleAdapter
+        binding.spStyleFilter.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
+            override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) {
+                selectedStyle = baseStyles[position]
+                applyFilters()
+            }
+
+            override fun onNothingSelected(parent: AdapterView<*>?) = Unit
+        }
+
+        binding.etSearchStudent.addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+                searchQuery = s?.toString()?.trim().orEmpty()
                 applyFilters()
             }
             override fun afterTextChanged(s: Editable?) = Unit
         })
-
-        loadBranchesAndStudents()
     }
 
-    private fun loadBranchesAndStudents() {
-        academyDocRef().collection("branches").get()
-            .addOnSuccessListener { snap ->
-                if (isFinishing || isDestroyed) return@addOnSuccessListener
-                branchOptions.clear()
-                branchOptions.add("All Branches")
-                for (doc in snap.documents) {
-                    val bName = doc.getString("branchName").orEmpty()
-                    if (bName.isNotBlank() && !branchOptions.contains(bName)) {
-                        branchOptions.add(bName)
-                    }
-                }
-                val spinner = findView(binding.root, "spFilterBranch") as? Spinner
-                val spAdapter = ArrayAdapter(
-                    this,
-                    android.R.layout.simple_spinner_dropdown_item,
-                    branchOptions
-                )
-                spinner?.adapter = spAdapter
-                spinner?.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
-                    override fun onItemSelected(parent: AdapterView<*>?, view: View?, pos: Int, id: Long) {
-                        applyFilters()
-                    }
-                    override fun onNothingSelected(parent: AdapterView<*>?) = Unit
+    private fun refreshDynamicFilters() {
+        val dynamicBelts = allStudents.map { it.belt.trim() }
+            .filter { it.isNotEmpty() }
+            .distinct()
+            .sorted()
+
+        val beltOptions = mutableListOf("All")
+        for (b in listOf("Level 1", "Level 2", "Level 3", "Black Belt")) {
+            if (b !in beltOptions) beltOptions.add(b)
+        }
+        for (b in dynamicBelts) {
+            if (b !in beltOptions) beltOptions.add(b)
+        }
+
+        val currentBelt = selectedBelt
+        binding.spBeltFilter.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_item, beltOptions).apply {
+            setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
+        }
+        val beltIdx = beltOptions.indexOfFirst { it.equals(currentBelt, ignoreCase = true) }
+        if (beltIdx >= 0) {
+            binding.spBeltFilter.setSelection(beltIdx, false)
+            selectedBelt = beltOptions[beltIdx]
+        } else {
+            selectedBelt = "All"
+        }
+
+        val styleOptions = baseStyles.toMutableList()
+        allStudents.map { it.style.trim() }
+            .filter { it.isNotEmpty() }
+            .distinct()
+            .forEach { st ->
+                if (styleOptions.none { it.equals(st, ignoreCase = true) }) {
+                    styleOptions.add(st)
                 }
             }
 
-        academyDocRef().collection("students")
-            .addSnapshotListener { snap, err ->
-                if (err != null || snap == null || isFinishing || isDestroyed) return@addSnapshotListener
+        val currentStyle = selectedStyle
+        binding.spStyleFilter.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_item, styleOptions).apply {
+            setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
+        }
+        val styleIdx = styleOptions.indexOfFirst { it.equals(currentStyle, ignoreCase = true) }
+        if (styleIdx >= 0) {
+            binding.spStyleFilter.setSelection(styleIdx, false)
+            selectedStyle = styleOptions[styleIdx]
+        } else {
+            selectedStyle = "All Styles"
+        }
+    }
+
+    private fun setupRecyclerView() {
+        adapter = StudentDirectoryAdapter(
+            items = filteredStudents,
+            onCardClick = { student ->
+                val formattedFee = CurrencyManager.formatAmount(
+                    student.feeAmount,
+                    student.currencyCode,
+                    this
+                )
+                val guardianText = if (student.guardian.isNotEmpty()) "\nGuardian: ${student.guardian}" else ""
+                Toast.makeText(
+                    this,
+                    "${student.name} (${student.studentCode})\n${student.style} • ${student.belt} • $formattedFee$guardianText",
+                    Toast.LENGTH_SHORT
+                ).show()
+            },
+            onEditClick = { student ->
+                try {
+                    val intent = Intent(this, AddStudentActivity::class.java).apply {
+                        putExtra("STUDENT_ID", student.id)
+                        if (academyId.isNotEmpty()) {
+                            putExtra("EXTRA_USER_UID", academyId)
+                            putExtra("academy_id", academyId)
+                        }
+                    }
+                    startActivity(intent)
+                } catch (e: Exception) {
+                    Toast.makeText(this, "Edit screen not configured yet", Toast.LENGTH_SHORT).show()
+                }
+            },
+            onDeleteClick = { student ->
+                confirmDeleteStudent(student)
+            }
+        )
+        binding.rvStudents.layoutManager = LinearLayoutManager(this)
+        binding.rvStudents.adapter = adapter
+    }
+
+    private fun loadStudents() {
+        if (academyId.isEmpty()) {
+            Toast.makeText(this, "Academy session not found", Toast.LENGTH_SHORT).show()
+            return
+        }
+
+        val defaultCurrency = CurrencyManager.getDefaultCurrencyCode(this)
+
+        firestore.collection("academies")
+            .document(academyId)
+            .collection("students")
+            .get()
+            .addOnSuccessListener { snap ->
+                if (isFinishing || isDestroyed) return@addOnSuccessListener
                 allStudents.clear()
                 for (doc in snap.documents) {
-                    val base = doc.toObject(StudentModel::class.java)?.copy(id = doc.id)
-                    if (base != null) {
-                        val enriched = base.copy(
-                            beltRank = doc.getString("beltRank").orEmpty().ifBlank { base.beltRank },
-                            branchName = doc.getString("branchName").orEmpty().ifBlank { base.branchName }
+                    val name = doc.getString("name")
+                        ?: doc.getString("fullName")
+                        ?: doc.getString("studentName")
+                        ?: "Warrior"
+                    val code = doc.getString("studentCode")
+                        ?: doc.getString("rollNumber")
+                        ?: doc.getString("id")
+                        ?: doc.id.take(12).uppercase(Locale.US)
+                    val belt = doc.getString("belt")
+                        ?: doc.getString("rank")
+                        ?: "Level 1"
+                    val style = doc.getString("style")
+                        ?: doc.getString("martialArtStyle")
+                        ?: "Shaolin Kung Fu"
+                    val status = doc.getString("status") ?: "Active"
+                    val phone = doc.getString("phone")
+                        ?: doc.getString("contactNumber")
+                        ?: ""
+                    val guardian = doc.getString("guardianName")
+                        ?: doc.getString("parentName")
+                        ?: ""
+                    val fee = doc.getDouble("monthlyFeePkr")
+                        ?: doc.getDouble("feeAmount")
+                        ?: doc.getDouble("fee")
+                        ?: doc.getLong("monthlyFeePkr")?.toDouble()
+                        ?: doc.getLong("feeAmount")?.toDouble()
+                        ?: doc.getLong("fee")?.toDouble()
+                        ?: 0.0
+                    val currency = doc.getString("currencyCode")
+                        ?: doc.getString("currency")
+                        ?: defaultCurrency
+
+                    allStudents.add(
+                        StudentDirectoryItem(
+                            id = doc.id,
+                            name = name.trim(),
+                            studentCode = code.trim(),
+                            belt = belt.trim(),
+                            style = style.trim(),
+                            status = status.trim(),
+                            phone = phone.trim(),
+                            guardian = guardian.trim(),
+                            feeAmount = fee,
+                            currencyCode = currency.trim().ifEmpty { defaultCurrency }
                         )
-                        allStudents.add(enriched)
-                    }
+                    )
                 }
+                refreshDynamicFilters()
                 applyFilters()
+            }
+            .addOnFailureListener { e ->
+                if (isFinishing || isDestroyed) return@addOnFailureListener
+                Toast.makeText(this, "Failed to load students: ${e.message}", Toast.LENGTH_SHORT).show()
             }
     }
 
     private fun applyFilters() {
-        val etSearch = findView(binding.root, "etSearchStudent") as? EditText
-        val spinner = findView(binding.root, "spFilterBranch") as? Spinner
-        val tvSummary = findView(binding.root, "tvStudentCountSummary") as? TextView
-
-        val query = etSearch?.text?.toString()?.trim()?.lowercase(Locale.getDefault()).orEmpty()
-        val selectedBranch = spinner?.selectedItem?.toString() ?: "All Branches"
-
+        val q = searchQuery.lowercase(Locale.US)
         filteredStudents.clear()
+
         for (s in allStudents) {
-            val matchesBranch = selectedBranch == "All Branches" || s.branchName.equals(selectedBranch, ignoreCase = true)
-            val matchesQuery = query.isEmpty() ||
-                s.fullName.lowercase(Locale.getDefault()).contains(query) ||
-                s.studentCode.lowercase(Locale.getDefault()).contains(query) ||
-                s.phone.lowercase(Locale.getDefault()).contains(query) ||
-                s.beltRank.lowercase(Locale.getDefault()).contains(query)
-            if (matchesBranch && matchesQuery) {
+            val matchesStatus = selectedStatus.equals("All", ignoreCase = true) ||
+                s.status.equals(selectedStatus, ignoreCase = true)
+
+            val matchesBelt = selectedBelt.equals("All", ignoreCase = true) ||
+                s.belt.equals(selectedBelt, ignoreCase = true)
+
+            val matchesStyle = selectedStyle.equals("All Styles", ignoreCase = true) ||
+                s.style.equals(selectedStyle, ignoreCase = true)
+
+            val matchesQuery = q.isEmpty() ||
+                s.name.lowercase(Locale.US).contains(q) ||
+                s.studentCode.lowercase(Locale.US).contains(q) ||
+                s.phone.lowercase(Locale.US).contains(q) ||
+                s.guardian.lowercase(Locale.US).contains(q) ||
+                s.style.lowercase(Locale.US).contains(q)
+
+            if (matchesStatus && matchesBelt && matchesStyle && matchesQuery) {
                 filteredStudents.add(s)
             }
         }
 
-        tvSummary?.text = "${filteredStudents.size} Active Warriors (${filteredStudents.size} Shown)"
+        binding.tvDirectoryCount.text = "Showing ${filteredStudents.size} of ${allStudents.size} Warriors"
+        binding.tvEmptyDirectory.visibility = if (filteredStudents.isEmpty()) View.VISIBLE else View.GONE
+        binding.rvStudents.visibility = if (filteredStudents.isEmpty()) View.GONE else View.VISIBLE
         adapter.notifyDataSetChanged()
     }
 
-    private fun showStudentFormDialog(existing: StudentModel?) {
-        val container = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(48, 24, 48, 8)
-        }
-
-        val etName = EditText(this).apply {
-            hint = "Full Name"
-            setText(existing?.fullName.orEmpty())
-        }
-        val etCode = EditText(this).apply {
-            hint = "Student ID / Code (e.g. STU-001)"
-            setText(existing?.studentCode.orEmpty())
-        }
-        val etPhone = EditText(this).apply {
-            hint = "Phone Number"
-            setText(existing?.phone.orEmpty())
-        }
-        val etBranch = EditText(this).apply {
-            hint = "Branch Name"
-            setText(existing?.branchName.orEmpty())
-        }
-        val etRank = EditText(this).apply {
-            hint = "Belt / Rank"
-            setText(existing?.beltRank.orEmpty())
-        }
-        val etFee = EditText(this).apply {
-            hint = "Monthly Fee (Rs)"
-            inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL
-            setText(if (existing != null && existing.monthlyFeePkr > 0) existing.monthlyFeePkr.toLong().toString() else "")
-        }
-
-        listOf(etName, etCode, etPhone, etBranch, etRank, etFee).forEach { container.addView(it) }
-
+    private fun confirmDeleteStudent(student: StudentDirectoryItem) {
+        if (academyId.isEmpty()) return
         AlertDialog.Builder(this)
-            .setTitle(if (existing == null) "Add Student" else "Edit Student")
-            .setView(container)
-            .setPositiveButton("Save") { _, _ ->
-                val name = etName.text.toString().trim()
-                if (name.isEmpty()) {
-                    Toast.makeText(this, "Student name required", Toast.LENGTH_SHORT).show()
-                    return@setPositiveButton
-                }
-                val code = etCode.text.toString().trim().ifEmpty {
-                    "STU-${(100..999).random()}"
-                }
-                val feeVal = etFee.text.toString().trim().toDoubleOrNull() ?: 0.0
-
-                val docRef = if (existing != null && existing.id.isNotEmpty()) {
-                    academyDocRef().collection("students").document(existing.id)
-                } else {
-                    academyDocRef().collection("students").document()
-                }
-
-                val model = (existing ?: StudentModel()).copy(
-                    id = docRef.id,
-                    studentCode = code,
-                    fullName = name,
-                    phone = etPhone.text.toString().trim(),
-                    branchName = etBranch.text.toString().trim(),
-                    beltRank = etRank.text.toString().trim(),
-                    monthlyFeePkr = feeVal
-                )
-
-                docRef.set(model)
+            .setTitle("Remove Student")
+            .setMessage("Delete ${student.name} (${student.studentCode}) from directory?")
+            .setPositiveButton("Delete") { _, _ ->
+                firestore.collection("academies")
+                    .document(academyId)
+                    .collection("students")
+                    .document(student.id)
+                    .delete()
                     .addOnSuccessListener {
-                        Toast.makeText(this, "Student saved", Toast.LENGTH_SHORT).show()
+                        if (isFinishing || isDestroyed) return@addOnSuccessListener
+                        Toast.makeText(this, "${student.name} removed", Toast.LENGTH_SHORT).show()
+                        loadStudents()
                     }
                     .addOnFailureListener { e ->
-                        Toast.makeText(this, "Error: ${e.message}", Toast.LENGTH_LONG).show()
+                        if (isFinishing || isDestroyed) return@addOnFailureListener
+                        Toast.makeText(this, "Delete failed: ${e.message}", Toast.LENGTH_SHORT).show()
                     }
             }
             .setNegativeButton("Cancel", null)
             .show()
     }
 
-    private fun confirmDeleteStudent(student: StudentModel) {
-        AlertDialog.Builder(this)
-            .setTitle("Delete Student")
-            .setMessage("Remove ${student.fullName} (${student.studentCode})?")
-            .setPositiveButton("Delete") { _, _ ->
-                if (student.id.isNotEmpty()) {
-                    academyDocRef().collection("students").document(student.id).delete()
-                }
-            }
-            .setNegativeButton("Cancel", null)
-            .show()
-    }
+    private class StudentDirectoryAdapter(
+        private val items: List<StudentDirectoryItem>,
+        private val onCardClick: (StudentDirectoryItem) -> Unit,
+        private val onEditClick: (StudentDirectoryItem) -> Unit,
+        private val onDeleteClick: (StudentDirectoryItem) -> Unit
+    ) : RecyclerView.Adapter<StudentDirectoryAdapter.ViewHolder>() {
 
-    private class StudentAdapter(
-        private val items: List<StudentModel>,
-        private val onEdit: (StudentModel) -> Unit,
-        private val onDelete: (StudentModel) -> Unit
-    ) : RecyclerView.Adapter<StudentAdapter.VH>() {
+        class ViewHolder(val binding: ItemStudentDirectoryBinding) :
+            RecyclerView.ViewHolder(binding.root)
 
-        class VH(val binding: ItemStudentCardBinding) : RecyclerView.ViewHolder(binding.root)
-
-        override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): VH {
-            val b = ItemStudentCardBinding.inflate(LayoutInflater.from(parent.context), parent, false)
-            return VH(b)
+        override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ViewHolder {
+            val inflater = LayoutInflater.from(parent.context)
+            return ViewHolder(ItemStudentDirectoryBinding.inflate(inflater, parent, false))
         }
 
-        override fun onBindViewHolder(holder: VH, position: Int) {
-            val s = items[position]
-            val root = holder.binding.root
-            val ctx = root.context
+        override fun onBindViewHolder(holder: ViewHolder, position: Int) {
+            val item = items[position]
+            val b = holder.binding
+            val context = b.root.context
 
-            fun byId(name: String): View? {
-                val resId = ctx.resources.getIdentifier(name, "id", ctx.packageName)
-                return if (resId != 0) root.findViewById(resId) else null
-            }
+            b.tvStudentName.text = item.name
+            b.tvStudentStatus.text = item.status
 
-            (byId("tvStudentName") as? TextView)?.text = s.fullName
-            (byId("tvStudentStatus") as? TextView)?.text = "Active"
-            (byId("tvStudentCodeAndRank") as? TextView)?.text = listOf(s.studentCode, s.beltRank)
-                .filter { it.isNotBlank() }
-                .joinToString(" • ")
+            val isActive = item.status.equals("Active", ignoreCase = true)
+            b.tvStudentStatus.setBackgroundColor(
+                if (isActive) Color.parseColor("#183822") else Color.parseColor("#38181C")
+            )
+            b.tvStudentStatus.setTextColor(
+                if (isActive) Color.parseColor("#4ADE80") else Color.parseColor("#F87171")
+            )
 
-            val feeFormatted = NumberFormat.getNumberInstance(Locale.US).format(s.monthlyFeePkr.toLong())
-            (byId("tvStudentBranchAndFee") as? TextView)?.text = listOf(
-                s.branchName.ifBlank { "General Branch" },
-                "Monthly Fee: Rs $feeFormatted"
-            ).joinToString(" • ")
+            b.tvStudentMeta.text = "ID: ${item.studentCode} | Belt: ${item.belt}"
 
-            byId("btnEditStudent")?.setOnClickListener { onEdit(s) }
-            byId("btnDeleteStudent")?.setOnClickListener { onDelete(s) }
+            val formattedFee = CurrencyManager.formatAmount(
+                item.feeAmount,
+                item.currencyCode,
+                context
+            )
+            val phoneText = if (item.phone.isNotEmpty()) item.phone else "N/A"
+            b.tvStudentContactFee.text = "Phone: $phoneText | Fee: $formattedFee"
+
+            b.root.setOnClickListener { onCardClick(item) }
+            b.btnEditStudent.setOnClickListener { onEditClick(item) }
+            b.btnDeleteStudent.setOnClickListener { onDeleteClick(item) }
         }
 
         override fun getItemCount(): Int = items.size
