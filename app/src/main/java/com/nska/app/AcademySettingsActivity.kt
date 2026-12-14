@@ -2,9 +2,11 @@ package com.nska.app.ui
 
 import android.content.Context
 import android.os.Bundle
+import android.view.View
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.firestore.DocumentReference
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.SetOptions
 import com.nska.app.databinding.ActivityAcademySettingsBinding
@@ -14,14 +16,27 @@ class AcademySettingsActivity : AppCompatActivity() {
     private lateinit var binding: ActivityAcademySettingsBinding
     private val auth by lazy { FirebaseAuth.getInstance() }
     private val firestore by lazy { FirebaseFirestore.getInstance() }
+    private var academyId: String = ""
 
-    private fun academyDocRef() = firestore.collection("academies")
-        .document(auth.currentUser?.uid ?: "default_academy")
+    private fun academyDocRef(): DocumentReference? {
+        if (academyId.isEmpty()) return null
+        return firestore.collection("academies").document(academyId)
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         binding = ActivityAcademySettingsBinding.inflate(layoutInflater)
         setContentView(binding.root)
+
+        val academyPrefs = getSharedPreferences("academy_prefs", Context.MODE_PRIVATE)
+        academyId = intent.getStringExtra("EXTRA_USER_UID")
+            ?.trim()
+            .orEmpty()
+            .ifEmpty { intent.getStringExtra("academy_id")?.trim().orEmpty() }
+            .ifEmpty { academyPrefs.getString("academy_id", "").orEmpty().trim() }
+            .ifEmpty { auth.currentUser?.uid.orEmpty().trim() }
+
+        findOptionalViewByName("btnBack")?.setOnClickListener { finish() }
 
         loadLocalSettings()
         loadRemoteSettings()
@@ -39,6 +54,11 @@ class AcademySettingsActivity : AppCompatActivity() {
         }
     }
 
+    private fun findOptionalViewByName(name: String): View? {
+        val id = resources.getIdentifier(name, "id", packageName)
+        return if (id != 0) findViewById(id) else null
+    }
+
     private fun loadLocalSettings() {
         val prefs = getSharedPreferences("academy_settings_prefs", Context.MODE_PRIVATE)
         binding.switchCloudSync.isChecked = prefs.getBoolean("cloud_sync", true)
@@ -52,7 +72,8 @@ class AcademySettingsActivity : AppCompatActivity() {
     }
 
     private fun loadRemoteSettings() {
-        academyDocRef().get()
+        val docRef = academyDocRef() ?: return
+        docRef.get()
             .addOnSuccessListener { doc ->
                 if (isFinishing || isDestroyed || !doc.exists()) return@addOnSuccessListener
 
@@ -65,6 +86,9 @@ class AcademySettingsActivity : AppCompatActivity() {
                     binding.etDefaultMonthlyFee.setText(fee.toString())
                 }
             }
+            .addOnFailureListener {
+                // Local preferences remain loaded as fallback
+            }
     }
 
     private fun saveAcademySettings() {
@@ -72,7 +96,17 @@ class AcademySettingsActivity : AppCompatActivity() {
         val feeAlerts = binding.switchFeeAlerts.isChecked
         val qrAutoAttendance = binding.switchQrAutoAttendance.isChecked
         val feeText = binding.etDefaultMonthlyFee.text?.toString()?.trim().orEmpty()
-        val defaultFee = feeText.toIntOrNull() ?: 0
+
+        val defaultFee = if (feeText.isEmpty()) {
+            0
+        } else {
+            val parsed = feeText.toIntOrNull()
+            if (parsed == null || parsed < 0) {
+                Toast.makeText(this, "Enter a valid monthly fee amount", Toast.LENGTH_SHORT).show()
+                return
+            }
+            parsed
+        }
 
         getSharedPreferences("academy_settings_prefs", Context.MODE_PRIVATE)
             .edit()
@@ -89,8 +123,19 @@ class AcademySettingsActivity : AppCompatActivity() {
             "defaultMonthlyFee" to defaultFee
         )
 
+        val docRef = academyDocRef()
+        if (docRef == null) {
+            Toast.makeText(
+                this,
+                "Saved locally (academy session not found for cloud sync).",
+                Toast.LENGTH_SHORT
+            ).show()
+            finish()
+            return
+        }
+
         binding.btnSaveAcademySettings.isEnabled = false
-        academyDocRef().set(updates, SetOptions.merge())
+        docRef.set(updates, SetOptions.merge())
             .addOnSuccessListener {
                 if (isFinishing || isDestroyed) return@addOnSuccessListener
                 binding.btnSaveAcademySettings.isEnabled = true
