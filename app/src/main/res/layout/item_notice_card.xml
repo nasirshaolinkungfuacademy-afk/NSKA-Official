@@ -10,7 +10,7 @@
     android:orientation="vertical"
     android:padding="14dp">
 
-    <!-- Top Row: Notice Badge & Date -->
+    <!-- Top Row: Notice Category Badge, Pinned Badge & Action Buttons -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -18,32 +18,86 @@
         android:orientation="horizontal">
 
         <TextView
-            android:id="@+id/tvNoticeCardBadge"
+            android:id="@+id/tvNoticeCategory"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:background="@drawable/bg_red_pill_badge"
             android:paddingHorizontal="10dp"
             android:paddingVertical="4dp"
-            android:text="IMPORTANT NOTICE"
+            android:text="GENERAL"
             android:textColor="@color/nska_crimson_bright"
             android:textSize="10sp"
             android:textStyle="bold" />
 
         <TextView
-            android:id="@+id/tvNoticeCardDate"
-            android:layout_width="0dp"
+            android:id="@+id/tvPinnedBadge"
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:gravity="end"
-            android:text="13 DEC 2026"
-            android:textColor="#A0A0B0"
+            android:layout_marginStart="6dp"
+            android:background="@drawable/bg_red_pill_badge"
+            android:paddingHorizontal="8dp"
+            android:paddingVertical="4dp"
+            android:text="PINNED"
+            android:textColor="@color/nska_text_primary"
             android:textSize="10sp"
-            android:textStyle="bold" />
+            android:textStyle="bold"
+            android:visibility="gone" />
+
+        <View
+            android:layout_width="0dp"
+            android:layout_height="0dp"
+            android:layout_weight="1" />
+
+        <ImageButton
+            android:id="@+id/btnPinNotice"
+            android:layout_width="32dp"
+            android:layout_height="32dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="Pin notice"
+            android:padding="4dp"
+            android:scaleType="centerInside"
+            android:src="@android:drawable/btn_star_big_off" />
+
+        <ImageButton
+            android:id="@+id/btnEditNotice"
+            android:layout_width="32dp"
+            android:layout_height="32dp"
+            android:layout_marginStart="4dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="Edit notice"
+            android:padding="4dp"
+            android:scaleType="centerInside"
+            android:src="@android:drawable/ic_menu_edit"
+            android:tint="@color/nska_text_primary" />
+
+        <ImageButton
+            android:id="@+id/btnShareNotice"
+            android:layout_width="32dp"
+            android:layout_height="32dp"
+            android:layout_marginStart="4dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="Share notice"
+            android:padding="4dp"
+            android:scaleType="centerInside"
+            android:src="@android:drawable/ic_menu_share"
+            android:tint="@color/nska_text_primary" />
+
+        <ImageButton
+            android:id="@+id/btnDeleteNotice"
+            android:layout_width="32dp"
+            android:layout_height="32dp"
+            android:layout_marginStart="4dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="Delete notice"
+            android:padding="4dp"
+            android:scaleType="centerInside"
+            android:src="@android:drawable/ic_menu_delete"
+            android:tint="@color/nska_crimson_bright" />
     </LinearLayout>
 
     <!-- Notice Heading -->
     <TextView
-        android:id="@+id/tvNoticeCardTitle"
+        android:id="@+id/tvNoticeTitle"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="8dp"
@@ -56,14 +110,40 @@
 
     <!-- Notice Body -->
     <TextView
-        android:id="@+id/tvNoticeCardBody"
+        android:id="@+id/tvNoticeBody"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="4dp"
-        android:ellipsize="end"
-        android:maxLines="3"
         android:text="Important message for warriors, parents, and batch timings..."
         android:textColor="#C8C8D2"
         android:textSize="12sp" />
+
+    <!-- Footer Dates: Published & Expires -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:orientation="horizontal">
+
+        <TextView
+            android:id="@+id/tvPublishedDate"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="Published: 2026-12-14"
+            android:textColor="#A0A0B0"
+            android:textSize="10sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/tvExpiryDate"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:text="Expires: 2026-12-29"
+            android:textColor="@color/nska_crimson_bright"
+            android:textSize="10sp"
+            android:textStyle="bold" />
+    </LinearLayout>
 
 </LinearLayout>
