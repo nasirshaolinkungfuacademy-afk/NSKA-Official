@@ -1,5 +1,6 @@
 package com.nska.app.ui
 
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
@@ -31,7 +32,19 @@ class HelpSupportActivity : AppCompatActivity() {
                 putExtra(Intent.EXTRA_SUBJECT, "NSKA App Support: $subject")
                 putExtra(Intent.EXTRA_TEXT, body)
             }
-            startActivity(Intent.createChooser(emailIntent, "Send via Email / Gmail"))
+
+            val fallbackIntent = Intent(Intent.ACTION_SEND).apply {
+                type = "message/rfc822"
+                putExtra(Intent.EXTRA_SUBJECT, "NSKA App Support: $subject")
+                putExtra(Intent.EXTRA_TEXT, body)
+            }
+
+            launchChooser(
+                primaryIntent = emailIntent,
+                fallbackIntent = fallbackIntent,
+                chooserTitle = "Send via Email / Gmail",
+                missingAppMessage = "No email app found on this device"
+            )
         }
 
         binding.btnSendViaWhatsapp.setOnClickListener {
@@ -42,9 +55,50 @@ class HelpSupportActivity : AppCompatActivity() {
                 return@setOnClickListener
             }
 
-            val text = "*NSKA App Support*\n*Topic:* $subject\n\n$body"
-            val waIntent = Intent(Intent.ACTION_VIEW, Uri.parse("https://wa.me/?text=${Uri.encode(text)}"))
-            startActivity(Intent.createChooser(waIntent, "Send via WhatsApp"))
+            val text = buildString {
+                append("*NSKA App Support*")
+                if (subject.isNotEmpty()) {
+                    append("\n*Topic:* $subject")
+                }
+                if (body.isNotEmpty()) {
+                    append("\n\n$body")
+                }
+            }
+
+            val waIntent = Intent(
+                Intent.ACTION_VIEW,
+                Uri.parse("https://wa.me/?text=${Uri.encode(text)}")
+            )
+
+            launchChooser(
+                primaryIntent = waIntent,
+                fallbackIntent = null,
+                chooserTitle = "Send via WhatsApp",
+                missingAppMessage = "WhatsApp or browser not available on this device"
+            )
+        }
+    }
+
+    private fun launchChooser(
+        primaryIntent: Intent,
+        fallbackIntent: Intent?,
+        chooserTitle: String,
+        missingAppMessage: String
+    ) {
+        try {
+            startActivity(Intent.createChooser(primaryIntent, chooserTitle))
+        } catch (_: ActivityNotFoundException) {
+            if (fallbackIntent != null) {
+                try {
+                    startActivity(Intent.createChooser(fallbackIntent, chooserTitle))
+                    return
+                } catch (_: ActivityNotFoundException) {
+                    // Fall through to toast
+                }
+            }
+            if (!isFinishing && !isDestroyed) {
+                Toast.makeText(this, missingAppMessage, Toast.LENGTH_SHORT).show()
+            }
         }
     }
 }
