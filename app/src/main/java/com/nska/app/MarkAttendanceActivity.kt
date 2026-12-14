@@ -61,7 +61,6 @@ class MarkAttendanceActivity : AppCompatActivity() {
             .ifEmpty { prefs.getString("academy_id", "").orEmpty().trim() }
             .ifEmpty { auth.currentUser?.uid.orEmpty() }
 
-        // Automatically set today's date
         setDateFromCalendar(selectedCalendar, loadSaved = false)
 
         adapter = AttendanceAdapter(students) {
