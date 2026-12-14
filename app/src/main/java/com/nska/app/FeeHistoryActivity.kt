@@ -28,6 +28,42 @@ import java.io.FileOutputStream
 import java.text.NumberFormat
 import java.util.Locale
 
+data class FeeTransaction(
+    val id: String = "",
+    val receiptId: String = "",
+    val receiptNo: String = "",
+    val studentId: String = "",
+    val studentName: String = "",
+    val studentCode: String = "",
+    val branchName: String = "",
+    val style: String = "",
+    val feeMonth: String = "",
+    val amountPaid: Double = 0.0,
+    val amountPkr: Double = 0.0,
+    val dueAmountPkr: Double = 0.0,
+    val remainingDue: Double = 0.0,
+    val advanceCredit: Double = 0.0,
+    val currencyCode: String = "PKR",
+    val paymentMethod: String = "Cash",
+    val remarks: String = "",
+    val paidDate: String = "",
+    val date: String = "",
+    val timestamp: Long = 0L,
+    val createdAt: Long = 0L
+) {
+    val effectiveReceiptNo: String
+        get() = receiptNo.ifBlank { receiptId }
+
+    val effectiveAmount: Double
+        get() = if (amountPkr > 0.0) amountPkr else amountPaid
+
+    val effectiveDue: Double
+        get() = if (dueAmountPkr > 0.0) dueAmountPkr else remainingDue
+
+    val effectiveDate: String
+        get() = paidDate.ifBlank { date }
+}
+
 class FeeHistoryActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityFeeHistoryBinding
@@ -102,7 +138,7 @@ class FeeHistoryActivity : AppCompatActivity() {
                     val item = doc.toObject(FeeTransaction::class.java)?.copy(id = doc.id)
                     if (item != null) {
                         allTx.add(item)
-                        totalCollected += item.amountPkr
+                        totalCollected += item.effectiveAmount
                     }
                 }
                 binding.tvTotalCollectedAmount.text = formatPkr(totalCollected)
@@ -114,10 +150,11 @@ class FeeHistoryActivity : AppCompatActivity() {
         val q = binding.etSearchFeeHistory.text?.toString()?.trim()?.lowercase(Locale.US).orEmpty()
         visibleTx.clear()
         for (tx in allTx) {
+            val receiptLabel = tx.effectiveReceiptNo
             if (q.isEmpty() ||
                 tx.studentName.lowercase(Locale.US).contains(q) ||
                 tx.studentCode.lowercase(Locale.US).contains(q) ||
-                tx.receiptNo.lowercase(Locale.US).contains(q) ||
+                receiptLabel.lowercase(Locale.US).contains(q) ||
                 tx.paymentMethod.lowercase(Locale.US).contains(q)
             ) {
                 visibleTx.add(tx)
@@ -151,24 +188,25 @@ class FeeHistoryActivity : AppCompatActivity() {
 
             canvas.drawRect(0f, 0f, 420f, 620f, bgPaint)
             canvas.drawRect(0f, 0f, 420f, 70f, redPaint)
+            val receiptNoStr = tx.effectiveReceiptNo
             val headerLabel = if (academyName.isNotBlank()) {
-                "$academyName • ${tx.receiptNo}"
+                "$academyName • $receiptNoStr"
             } else {
-                "FEE RECEIPT • ${tx.receiptNo}"
+                "FEE RECEIPT • $receiptNoStr"
             }
             canvas.drawText(headerLabel, 20f, 42f, titlePaint)
 
             var y = 115f
             val lines = listOf(
-                "Receipt No: ${tx.receiptNo}",
+                "Receipt No: ${receiptNoStr.ifBlank { "-" }}",
                 "Warrior: ${tx.studentName.ifBlank { "Warrior" }}",
                 "Warrior ID: ${tx.studentCode.ifBlank { "-" }}",
                 "Branch: ${tx.branchName.ifBlank { "Main" }}",
                 "Fee Month: ${tx.feeMonth.ifBlank { "-" }}",
-                "Paid Amount: ${formatPkr(tx.amountPkr)}",
-                "Remaining Due: ${formatPkr(tx.dueAmountPkr)}",
+                "Paid Amount: ${formatPkr(tx.effectiveAmount)}",
+                "Remaining Due: ${formatPkr(tx.effectiveDue)}",
                 "Method: ${tx.paymentMethod.ifBlank { "Cash" }}",
-                "Date: ${tx.paidDate.ifBlank { "-" }}",
+                "Date: ${tx.effectiveDate.ifBlank { "-" }}",
                 "Remarks: ${tx.remarks.ifBlank { "-" }}"
             )
             for (line in lines) {
@@ -178,7 +216,7 @@ class FeeHistoryActivity : AppCompatActivity() {
 
             doc.finishPage(page)
 
-            val safeReceipt = tx.receiptNo.replace(Regex("[^A-Za-z0-9_-]"), "_").ifBlank { "receipt" }
+            val safeReceipt = receiptNoStr.replace(Regex("[^A-Za-z0-9_-]"), "_").ifBlank { "receipt" }
             val outDir = File(cacheDir, "receipts").apply { mkdirs() }
             val outFile = File(outDir, "$safeReceipt.pdf")
             FileOutputStream(outFile).use { doc.writeTo(it) }
@@ -192,7 +230,7 @@ class FeeHistoryActivity : AppCompatActivity() {
             val shareIntent = Intent(Intent.ACTION_SEND).apply {
                 type = "application/pdf"
                 putExtra(Intent.EXTRA_STREAM, uri)
-                putExtra(Intent.EXTRA_SUBJECT, "Fee Receipt - ${tx.receiptNo}")
+                putExtra(Intent.EXTRA_SUBJECT, "Fee Receipt - $receiptNoStr")
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             }
             startActivity(Intent.createChooser(shareIntent, "Share Fee Receipt PDF"))
@@ -223,10 +261,10 @@ class FeeHistoryActivity : AppCompatActivity() {
             val b = holder.binding
             b.tvFeeStudentName.text = tx.studentName.ifBlank { "Warrior" }
             b.tvFeeIdAndMethod.text = "${tx.studentCode} • ${tx.paymentMethod}"
-            b.tvFeeReceiptNo.text = "Receipt: ${tx.receiptNo}"
-            val formatted = NumberFormat.getNumberInstance(Locale.US).format(tx.amountPkr.toLong())
+            b.tvFeeReceiptNo.text = "Receipt: ${tx.effectiveReceiptNo}"
+            val formatted = NumberFormat.getNumberInstance(Locale.US).format(tx.effectiveAmount.toLong())
             b.tvFeeAmountPkr.text = "PKR $formatted"
-            b.tvFeePaidDate.text = tx.paidDate
+            b.tvFeePaidDate.text = tx.effectiveDate
             b.btnExportFeePdf.setOnClickListener { onPdfClick(tx) }
         }
 
