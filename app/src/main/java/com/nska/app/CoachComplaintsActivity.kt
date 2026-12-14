@@ -43,6 +43,7 @@ class CoachComplaintsActivity : AppCompatActivity() {
     private var rvComplaints: RecyclerView? = null
 
     private val allTickets = mutableListOf<ComplaintTicket>()
+    private val resolvingIds = mutableSetOf<String>()
     private var activeFilter: String = "ALL"
     private lateinit var adapter: ComplaintTicketAdapter
 
@@ -96,6 +97,10 @@ class CoachComplaintsActivity : AppCompatActivity() {
     }
 
     private fun resolveAcademyId(): String {
+        val fromIntent = intent.getStringExtra("EXTRA_USER_UID")?.trim().orEmpty()
+            .ifEmpty { intent.getStringExtra("academy_id")?.trim().orEmpty() }
+        if (fromIntent.isNotEmpty()) return fromIntent
+
         val prefs = getSharedPreferences("academy_prefs", Context.MODE_PRIVATE)
         val cachedId = prefs.getString("academy_id", "").orEmpty().trim()
         if (cachedId.isNotEmpty()) return cachedId
@@ -173,7 +178,8 @@ class CoachComplaintsActivity : AppCompatActivity() {
 
     private fun resolveTicket(ticket: ComplaintTicket) {
         val academyId = resolveAcademyId()
-        if (academyId.isEmpty() || ticket.id.isEmpty()) return
+        if (academyId.isEmpty() || ticket.id.isEmpty() || ticket.status == "RESOLVED") return
+        if (!resolvingIds.add(ticket.id)) return
 
         val coachUid = auth.currentUser?.uid.orEmpty()
         val updates = mapOf(
@@ -188,6 +194,7 @@ class CoachComplaintsActivity : AppCompatActivity() {
             .document(ticket.id)
             .update(updates)
             .addOnSuccessListener {
+                resolvingIds.remove(ticket.id)
                 if (isFinishing || isDestroyed) return@addOnSuccessListener
 
                 if (ticket.uid.isNotBlank() && ticket.uid != "guest") {
@@ -209,6 +216,7 @@ class CoachComplaintsActivity : AppCompatActivity() {
                 Toast.makeText(this, "Complaint marked as resolved.", Toast.LENGTH_SHORT).show()
             }
             .addOnFailureListener { e ->
+                resolvingIds.remove(ticket.id)
                 if (isFinishing || isDestroyed) return@addOnFailureListener
                 Toast.makeText(
                     this,
@@ -261,13 +269,17 @@ class CoachComplaintsActivity : AppCompatActivity() {
             private val tvMeta: TextView? = itemView.findViewById(findId("tvTicketMeta"))
             private val btnResolve: Button? = itemView.findViewById(findId("btnResolveTicket"))
 
+            private val fallbackTitle: TextView? = itemView.findViewById(android.R.id.text1)
+            private val fallbackSubtitle: TextView? = itemView.findViewById(android.R.id.text2)
+
             fun bind(
                 ticket: ComplaintTicket,
                 formatter: SimpleDateFormat,
                 onResolveClick: (ComplaintTicket) -> Unit
             ) {
                 val isResolved = ticket.status == "RESOLVED"
-                tvStatusBadge?.text = if (isResolved) "RESOLVED" else "OPEN"
+                val statusLabel = if (isResolved) "RESOLVED" else "OPEN"
+                tvStatusBadge?.text = statusLabel
                 tvCategory?.text = ticket.category.uppercase(Locale.US)
                 tvSubject?.text = ticket.subject
                 tvMessage?.text = ticket.message
@@ -279,6 +291,9 @@ class CoachComplaintsActivity : AppCompatActivity() {
                 }
                 val dateText = ticket.createdAt?.let { formatter.format(it) } ?: "Pending timestamp"
                 tvMeta?.text = "$senderInfo  |  $dateText"
+
+                fallbackTitle?.text = "[$statusLabel] ${ticket.subject}"
+                fallbackSubtitle?.text = "${ticket.message} ($senderInfo)"
 
                 btnResolve?.isEnabled = !isResolved
                 btnResolve?.text = if (isResolved) "RESOLVED" else "MARK RESOLVED"
