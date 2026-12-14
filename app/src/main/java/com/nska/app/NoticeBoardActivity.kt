@@ -498,11 +498,12 @@ class NoticeBoardActivity : AppCompatActivity() {
             .setNegativeButton("Cancel", null)
             .show()
     }
-        private class NoticeBoardAdapter(
+
+    private class NoticeBoardAdapter(
         private val items: List<NoticeItem>,
         private val onPinClick: (NoticeItem) -> Unit,
         private val onEditClick: (NoticeItem) -> Unit,
-        private val onShareClick: (NoticeItem) -> Unit,
+    private val onShareClick: (NoticeItem) -> Unit,
         private val onDeleteClick: (NoticeItem) -> Unit
     ) : RecyclerView.Adapter<NoticeBoardAdapter.ViewHolder>() {
 
@@ -520,29 +521,26 @@ class NoticeBoardActivity : AppCompatActivity() {
         override fun onBindViewHolder(holder: ViewHolder, position: Int) {
             val notice = items[position]
             val b = holder.binding
-            val ctx = holder.itemView.context
 
-            fun bindTextByName(name: String, value: String) {
-                val id = ctx.resources.getIdentifier(name, "id", ctx.packageName)
-                val tv = if (id != 0) b.root.findViewById<TextView?>(id) else null
-                tv?.text = value
+            b.tvNoticeCategory.text = notice.category
+            b.tvPinnedBadge.visibility = if (notice.pinned) View.VISIBLE else View.GONE
+            b.tvNoticeTitle.text = notice.title
+            b.tvNoticeBody.text = notice.message
+            b.tvPublishedDate.text = if (notice.publishedDate.isNotEmpty()) {
+                "Published: ${notice.publishedDate}"
+            } else {
+                ""
+            }
+            b.tvExpiryDate.text = if (notice.expiryDate.isNotEmpty()) {
+                "Expires: ${notice.expiryDate}"
+            } else {
+                ""
             }
 
-            bindTextByName("tvNoticeTitle", notice.title)
-            bindTextByName("tvNoticeCategory", notice.category)
-            bindTextByName("tvNoticeBody", notice.body)
-            bindTextByName("tvNoticeDate", notice.dateText)
-
-            fun bindClickByName(name: String, action: () -> Unit) {
-                val id = ctx.resources.getIdentifier(name, "id", ctx.packageName)
-                val v = if (id != 0) b.root.findViewById<View?>(id) else null
-                v?.setOnClickListener { action() }
-            }
-
-            bindClickByName("btnPinNotice") { onPinClick(notice) }
-            bindClickByName("btnEditNotice") { onEditClick(notice) }
-            bindClickByName("btnShareNotice") { onShareClick(notice) }
-            bindClickByName("btnDeleteNotice") { onDeleteClick(notice) }
+            b.btnPinNotice.setOnClickListener { onPinClick(notice) }
+            b.btnEditNotice.setOnClickListener { onEditClick(notice) }
+            b.btnShareNotice.setOnClickListener { onShareClick(notice) }
+            b.btnDeleteNotice.setOnClickListener { onDeleteClick(notice) }
         }
 
         override fun getItemCount(): Int = items.size
