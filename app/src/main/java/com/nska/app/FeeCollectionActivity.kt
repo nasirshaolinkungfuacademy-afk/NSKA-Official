@@ -460,8 +460,9 @@ class FeeCollectionActivity : AppCompatActivity() {
             .addOnSuccessListener {
                 if (isFinishing || isDestroyed) return@addOnSuccessListener
                 binding.btnCollectFee.isEnabled = true
-                val formattedAmount = CurrencyManager.formatAmount(amount, currencyCode, this)
-                val formattedRemaining = CurrencyManager.formatAmount(remainingDue, currencyCode, this)
+                
+                        val formattedAmount = "$currencyCode $amount"
+                val formattedRemaining = "$currencyCode $remainingDue"
                 showReceiptDialog(
                     receiptId = receiptId,
                     studentName = "${student.name} (${student.studentCode})",
@@ -493,97 +494,12 @@ class FeeCollectionActivity : AppCompatActivity() {
         val remarkLine = if (remarks.isNotEmpty()) "\nRemarks/Ref: $remarks" else ""
         val receiptText =
             "FEE RECEIPT (#$receiptId)\n" +
-                "Date: $dateStr\n" +
-                "Warrior: $studentName\n" +
-                "Month: $feeMonth\n" +
-                "Paid: $formattedAmount\n" +
-                        val receiptId = "RCP-${System.currentTimeMillis().toString().takeLast(6)}"
-        val dateStr = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
-        val remainingDue = (student.pendingDue - amount).coerceAtLeast(0.0)
-        val advanceCredit = if (amount > student.pendingDue) (amount - student.pendingDue) else 0.0
-
-        val txPayload = hashMapOf<String, Any>(
-            "receiptId" to receiptId,
-            "studentId" to student.id,
-            "studentName" to student.name,
-            "studentCode" to student.studentCode,
-            "style" to student.style,
-            "feeMonth" to feeMonth,
-            "amountPaid" to amount,
-            "dueAmountPkr" to remainingDue,
-            "remainingDue" to remainingDue,
-            "advanceCredit" to advanceCredit,
-            "currencyCode" to currencyCode,
-            "paymentMethod" to method,
-            "remarks" to remarks,
-            "date" to dateStr,
-            "createdAt" to System.currentTimeMillis()
-        )
-
-        val studentUpdate = mapOf(
-            "pendingDue" to remainingDue,
-            "dueAmountPkr" to remainingDue,
-            "currencyCode" to currencyCode,
-            "lastFeePaidAt" to dateStr,
-            "lastReceiptId" to receiptId
-        )
-
-        val batch = firestore.batch()
-        val txRef = firestore.collection("academies")
-            .document(academyId)
-            .collection("fee_transactions")
-            .document()
-        val studentRef = firestore.collection("academies")
-            .document(academyId)
-            .collection("students")
-            .document(student.id)
-
-        batch.set(txRef, txPayload)
-        batch.set(studentRef, studentUpdate, SetOptions.merge())
-
-        batch.commit()
-            .addOnSuccessListener {
-                if (isFinishing || isDestroyed) return@addOnSuccessListener
-                binding.btnCollectFee.isEnabled = true
-                val formattedAmount = CurrencyManager.formatAmount(amount, currencyCode, this)
-                val formattedRemaining = CurrencyManager.formatAmount(remainingDue, currencyCode, this)
-                showReceiptDialog(
-                    receiptId = receiptId,
-                    studentName = "${student.name} (${student.studentCode})",
-                    feeMonth = feeMonth,
-                    formattedAmount = formattedAmount,
-                    formattedRemaining = formattedRemaining,
-                    method = method,
-                    dateStr = dateStr,
-                    remarks = remarks
-                )
-            }
-            .addOnFailureListener { e ->
-                if (isFinishing || isDestroyed) return@addOnFailureListener
-                binding.btnCollectFee.isEnabled = true
-                Toast.makeText(this, "Fee save failed: ${e.message}", Toast.LENGTH_SHORT).show()
-            }
-    }
-
-    private fun showReceiptDialog(
-        receiptId: String,
-        studentName: String,
-        feeMonth: String,
-        formattedAmount: String,
-        formattedRemaining: String,
-        method: String,
-        dateStr: String,
-        remarks: String
-    ) {
-        val remarkLine = if (remarks.isNotEmpty()) "\nRemarks/Ref: $remarks" else ""
-        val receiptText =
-            "FEE RECEIPT (#$receiptId)\n" +
-                "Date: $dateStr\n" +
-                "Warrior: $studentName\n" +
-                "Month: $feeMonth\n" +
-                "Paid: $formattedAmount\n" +
-                "Remaining Due: $formattedRemaining\n" +
-                "Method: $method$remarkLine"
+            "Date: $dateStr\n" +
+            "Warrior: $studentName\n" +
+            "Month: $feeMonth\n" +
+            "Paid: $formattedAmount\n" +
+            "Remaining Due: $formattedRemaining\n" +
+            "Method: $method$remarkLine"
 
         AlertDialog.Builder(this)
             .setTitle("Fee Receipt Generated")
