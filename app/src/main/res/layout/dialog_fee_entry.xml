@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@color/nska_card_dark"
+    android:orientation="vertical"
+    android:padding="16dp">
+
+    <TextView
+        android:id="@+id/tvFeeDialogTitle"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="10dp"
+        android:text="Add Fee Record"
+        android:textColor="@color/nska_red_bright"
+        android:textSize="18sp"
+        android:textStyle="bold" />
+
+    <EditText
+        android:id="@+id/etFeeStudentCode"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:hint="Student Code (e.g. NSKA001)"
+        android:inputType="textCapCharacters"
+        android:textColor="@color/nska_text_white"
+        android:textColorHint="@color/nska_text_gray" />
+
+    <EditText
+        android:id="@+id/etFeeMonth"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:hint="Month / Period (e.g. 2026-12)"
+        android:inputType="text"
+        android:textColor="@color/nska_text_white"
+        android:textColorHint="@color/nska_text_gray" />
+
+    <EditText
+        android:id="@+id/etFeeAmount"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:hint="Fee Amount (Enter custom amount)"
+        android:inputType="numberDecimal"
+        android:textColor="@color/nska_text_white"
+        android:textColorHint="@color/nska_text_gray" />
+
+    <EditText
+        android:id="@+id/etFeeNotes"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:hint="Notes (Optional)"
+        android:inputType="text"
+        android:textColor="@color/nska_text_white"
+        android:textColorHint="@color/nska_text_gray" />
+
+</LinearLayout>
