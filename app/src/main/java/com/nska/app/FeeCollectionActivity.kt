@@ -36,6 +36,15 @@ data class FeeStudentOption(
         get() = "$name ($studentCode)"
 }
 
+data class WorldCurrencyItem(
+    val code: String,
+    val name: String,
+    val symbol: String
+) {
+    val label: String
+        get() = "$code ($symbol) - $name"
+}
+
 class FeeCollectionActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityFeeCollectionBinding
@@ -46,9 +55,20 @@ class FeeCollectionActivity : AppCompatActivity() {
     private val students = mutableListOf<FeeStudentOption>()
     private var selectedStudent: FeeStudentOption? = null
 
-    private val allCurrencies: List<CurrencyOption> by lazy {
-        CurrencyManager.getAllWorldCurrencies()
-    }
+    private val allCurrencies: List<WorldCurrencyItem> = listOf(
+        WorldCurrencyItem("PKR", "Pakistani Rupee", "Rs"),
+        WorldCurrencyItem("USD", "US Dollar", "$"),
+        WorldCurrencyItem("AED", "UAE Dirham", "AED"),
+        WorldCurrencyItem("SAR", "Saudi Riyal", "SAR"),
+        WorldCurrencyItem("GBP", "British Pound", "£"),
+        WorldCurrencyItem("EUR", "Euro", "€"),
+        WorldCurrencyItem("CNY", "Chinese Yuan", "¥"),
+        WorldCurrencyItem("INR", "Indian Rupee", "₹"),
+        WorldCurrencyItem("QAR", "Qatari Riyal", "QAR"),
+        WorldCurrencyItem("KWD", "Kuwaiti Dinar", "KWD"),
+        WorldCurrencyItem("CAD", "Canadian Dollar", "CA$"),
+        WorldCurrencyItem("AUD", "Australian Dollar", "A$")
+    )
     private var selectedCurrencyCode: String = "PKR"
 
     private val feeMonths: List<String> by lazy {
@@ -88,7 +108,11 @@ class FeeCollectionActivity : AppCompatActivity() {
             .ifEmpty { prefs.getString("academy_id", "").orEmpty().trim() }
             .ifEmpty { auth.currentUser?.uid.orEmpty() }
 
-        selectedCurrencyCode = CurrencyManager.getDefaultCurrencyCode(this)
+        selectedCurrencyCode = prefs.getString("default_currency_code", "PKR")
+            ?.trim()
+            ?.uppercase(Locale.US)
+            .orEmpty()
+            .ifEmpty { "PKR" }
         selectedFeeMonth = feeMonths.getOrElse(1) { feeMonths.first() }
 
         binding.btnBack.setOnClickListener { finish() }
@@ -161,7 +185,7 @@ class FeeCollectionActivity : AppCompatActivity() {
                     filtered.addAll(
                         allCurrencies.filter {
                             it.code.lowercase(Locale.US).contains(q) ||
-                                it.displayName.lowercase(Locale.US).contains(q) ||
+                                it.name.lowercase(Locale.US).contains(q) ||
                                 it.symbol.lowercase(Locale.US).contains(q)
                         }
                     )
@@ -177,7 +201,10 @@ class FeeCollectionActivity : AppCompatActivity() {
             if (position in filtered.indices) {
                 val chosen = filtered[position]
                 selectedCurrencyCode = chosen.code
-                CurrencyManager.setDefaultCurrencyCode(this, chosen.code)
+                getSharedPreferences("academy_prefs", Context.MODE_PRIVATE)
+                    .edit()
+                    .putString("default_currency_code", chosen.code)
+                    .apply()
                 updateCurrencyBadge()
                 dialog.dismiss()
             }
@@ -201,8 +228,7 @@ class FeeCollectionActivity : AppCompatActivity() {
             override fun onNothingSelected(parent: AdapterView<*>?) = Unit
         }
     }
-
-    private fun setupPaymentMethodSpinner() {
+        private fun setupPaymentMethodSpinner() {
         val adapter = ArrayAdapter(this, android.R.layout.simple_spinner_item, paymentMethods).apply {
             setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
         }
@@ -247,7 +273,12 @@ class FeeCollectionActivity : AppCompatActivity() {
             Toast.makeText(this, "Academy session not found", Toast.LENGTH_SHORT).show()
             return
         }
-        val defaultCurr = CurrencyManager.getDefaultCurrencyCode(this)
+        val prefs = getSharedPreferences("academy_prefs", Context.MODE_PRIVATE)
+        val defaultCurr = prefs.getString("default_currency_code", "PKR")
+            ?.trim()
+            ?.uppercase(Locale.US)
+            .orEmpty()
+            .ifEmpty { "PKR" }
 
         firestore.collection("academies")
             .document(academyId)
@@ -340,8 +371,8 @@ class FeeCollectionActivity : AppCompatActivity() {
             return
         }
 
-        val monthlyFormatted = CurrencyManager.formatAmount(student.monthlyFee, selectedCurrencyCode, this)
-        val dueFormatted = CurrencyManager.formatAmount(student.pendingDue, selectedCurrencyCode, this)
+        val monthlyFormatted = "$selectedCurrencyCode ${student.monthlyFee}"
+        val dueFormatted = "$selectedCurrencyCode ${student.pendingDue}"
 
         binding.cardStudentSummary.visibility = View.VISIBLE
         binding.tvSelectedStudentInfo.text = "${student.name} (${student.studentCode}) • ${student.style}"
@@ -360,10 +391,10 @@ class FeeCollectionActivity : AppCompatActivity() {
         val diff = student.pendingDue - paid
         binding.tvBalancePreview.visibility = View.VISIBLE
         binding.tvBalancePreview.text = if (diff >= 0.0) {
-            "Remaining Due After Payment: ${CurrencyManager.formatAmount(diff, selectedCurrencyCode, this)}"
+            "Remaining Due After Payment: $selectedCurrencyCode $diff"
         } else {
             val advance = kotlin.math.abs(diff)
-            "Advance Credit After Payment: ${CurrencyManager.formatAmount(advance, selectedCurrencyCode, this)}"
+            "Advance Credit After Payment: $selectedCurrencyCode $advance"
         }
     }
 
@@ -455,13 +486,11 @@ class FeeCollectionActivity : AppCompatActivity() {
 
         batch.set(txRef, txPayload)
         batch.set(studentRef, studentUpdate, SetOptions.merge())
-
-        batch.commit()
+                batch.commit()
             .addOnSuccessListener {
                 if (isFinishing || isDestroyed) return@addOnSuccessListener
                 binding.btnCollectFee.isEnabled = true
-                
-                        val formattedAmount = "$currencyCode $amount"
+                val formattedAmount = "$currencyCode $amount"
                 val formattedRemaining = "$currencyCode $remainingDue"
                 showReceiptDialog(
                     receiptId = receiptId,
