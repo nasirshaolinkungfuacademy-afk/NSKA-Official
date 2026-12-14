@@ -12,16 +12,22 @@ import androidx.appcompat.app.AppCompatActivity
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
+import java.text.NumberFormat
+import java.util.Locale
 
 class EquipmentActivity : AppCompatActivity() {
 
     private lateinit var dbHelper: DBHelper
-    private val auth = FirebaseAuth.getInstance()
-    private val firestore = FirebaseFirestore.getInstance()
+    private val auth by lazy { FirebaseAuth.getInstance() }
+    private val firestore by lazy { FirebaseFirestore.getInstance() }
+
+    private var academyId: String = ""
+    private var academyName: String = ""
 
     private var btnSaveEquipment: Button? = null
     private var etEquipmentName: EditText? = null
     private var etEquipmentQty: EditText? = null
+    private var etEquipmentPricePkr: EditText? = null
     private var listEquipment: ListView? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -37,8 +43,20 @@ class EquipmentActivity : AppCompatActivity() {
 
         bindViews()
 
-        val currentUid = auth.currentUser?.uid
-        if (currentUid == null) {
+        val prefs = getSharedPreferences("academy_prefs", Context.MODE_PRIVATE)
+        academyId = intent.getStringExtra("EXTRA_USER_UID")
+            ?.trim()
+            .orEmpty()
+            .ifEmpty { intent.getStringExtra("academy_id")?.trim().orEmpty() }
+            .ifEmpty { prefs.getString("academy_id", "").orEmpty().trim() }
+            .ifEmpty { auth.currentUser?.uid.orEmpty() }
+
+        academyName = intent.getStringExtra("ACADEMY_NAME")
+            ?.trim()
+            .orEmpty()
+            .ifEmpty { prefs.getString("academy_name", "").orEmpty().trim() }
+
+        if (academyId.isEmpty()) {
             Toast.makeText(this, "Session expired. Please login again.", Toast.LENGTH_SHORT).show()
             finish()
             return
@@ -46,7 +64,7 @@ class EquipmentActivity : AppCompatActivity() {
 
         dbHelper = DBHelper(this)
         refreshEquipmentList()
-        loadEquipmentFromCloud(currentUid)
+        loadEquipmentFromCloud(academyId)
 
         btnSaveEquipment?.setOnClickListener {
             saveEquipmentRecord()
@@ -62,18 +80,26 @@ class EquipmentActivity : AppCompatActivity() {
         btnSaveEquipment = findViewByName("btnSaveEquipment") as? Button
         etEquipmentName = findViewByName("etEquipmentName") as? EditText
         etEquipmentQty = findViewByName("etEquipmentQty") as? EditText
+        etEquipmentPricePkr = findViewByName("etEquipmentPricePkr") as? EditText
         listEquipment = findViewByName("listEquipment") as? ListView
     }
 
+    private fun formatPkr(amount: Double): String {
+        val formatted = NumberFormat.getNumberInstance(Locale.US).format(amount.toLong())
+        return "PKR $formatted"
+    }
+
     private fun saveEquipmentRecord() {
-        val uid = auth.currentUser?.uid
-        if (uid == null) {
+        val uid = auth.currentUser?.uid.orEmpty().ifEmpty { academyId }
+        if (uid.isEmpty()) {
             Toast.makeText(this, "Please sign in first", Toast.LENGTH_SHORT).show()
             return
         }
 
         val itemName = etEquipmentName?.text?.toString()?.trim().orEmpty()
         val qtyText = etEquipmentQty?.text?.toString()?.trim().orEmpty()
+        val priceText = etEquipmentPricePkr?.text?.toString()?.trim().orEmpty()
+        val pricePkr = priceText.toDoubleOrNull() ?: 0.0
 
         etEquipmentName?.error = null
         etEquipmentQty?.error = null
@@ -97,23 +123,18 @@ class EquipmentActivity : AppCompatActivity() {
             qty = qtyValue.toString()
         )
 
-        val academyName = getSharedPreferences("academy_prefs", Context.MODE_PRIVATE)
-            .getString("academy_name", "Universal Warrior Academy")
-            ?.trim()
-            .orEmpty()
-            .ifEmpty { "Universal Warrior Academy" }
-
-        val equipmentRecord = hashMapOf(
+        val equipmentRecord = hashMapOf<String, Any>(
             "ownerUid" to uid,
-            "academyId" to uid,
+            "academyId" to academyId,
             "academyName" to academyName,
             "name" to itemName,
             "qty" to qtyValue.toString(),
+            "pricePkr" to pricePkr,
             "createdAt" to FieldValue.serverTimestamp()
         )
 
         firestore.collection("academies")
-            .document(uid)
+            .document(academyId)
             .collection("equipment")
             .add(equipmentRecord)
             .addOnSuccessListener {
@@ -122,8 +143,10 @@ class EquipmentActivity : AppCompatActivity() {
                 Toast.makeText(this, "Equipment saved successfully", Toast.LENGTH_SHORT).show()
                 etEquipmentName?.text?.clear()
                 etEquipmentQty?.text?.clear()
+                etEquipmentPricePkr?.text?.clear()
                 etEquipmentName?.requestFocus()
                 refreshEquipmentList()
+                loadEquipmentFromCloud(academyId)
             }
             .addOnFailureListener { e ->
                 if (isFinishing || isDestroyed) return@addOnFailureListener
@@ -136,6 +159,7 @@ class EquipmentActivity : AppCompatActivity() {
                     ).show()
                     etEquipmentName?.text?.clear()
                     etEquipmentQty?.text?.clear()
+                    etEquipmentPricePkr?.text?.clear()
                     etEquipmentName?.requestFocus()
                     refreshEquipmentList()
                 } else {
@@ -148,9 +172,9 @@ class EquipmentActivity : AppCompatActivity() {
             }
     }
 
-    private fun loadEquipmentFromCloud(uid: String) {
+    private fun loadEquipmentFromCloud(targetAcademyId: String) {
         firestore.collection("academies")
-            .document(uid)
+            .document(targetAcademyId)
             .collection("equipment")
             .get()
             .addOnSuccessListener { result ->
@@ -161,8 +185,12 @@ class EquipmentActivity : AppCompatActivity() {
                 for (doc in result) {
                     val name = doc.getString("name")?.trim().orEmpty()
                     val qty = doc.getString("qty")?.trim().orEmpty()
+                    val price = doc.getDouble("pricePkr")
+                        ?: doc.getLong("pricePkr")?.toDouble()
+                        ?: 0.0
                     if (name.isNotEmpty() || qty.isNotEmpty()) {
-                        cloudItems.add("$name | Qty: $qty")
+                        val base = "$name | Qty: $qty"
+                        cloudItems.add(if (price > 0.0) "$base | ${formatPkr(price)}" else base)
                     }
                 }
                 if (cloudItems.isNotEmpty()) {
