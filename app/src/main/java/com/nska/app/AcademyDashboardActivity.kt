@@ -4,194 +4,235 @@ import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import android.view.View
-import android.view.ViewGroup
+import android.widget.ImageButton
 import android.widget.TextView
 import android.widget.Toast
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import com.google.android.material.bottomnavigation.BottomNavigationView
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
-import com.nska.app.databinding.ActivityAcademyDashboardBinding
-import java.text.NumberFormat
-import java.util.Locale
 
 class AcademyDashboardActivity : AppCompatActivity() {
 
-    private lateinit var binding: ActivityAcademyDashboardBinding
-    private val auth by lazy { FirebaseAuth.getInstance() }
     private val firestore by lazy { FirebaseFirestore.getInstance() }
+    private val auth by lazy { FirebaseAuth.getInstance() }
 
     private var academyId: String = ""
-
-    private fun findViewByName(idName: String): View? {
-        val id = resources.getIdentifier(idName, "id", packageName)
-        return if (id != 0) binding.root.findViewById(id) else null
-    }
-
-    private fun firstAvailableView(vararg idNames: String): View? {
-        for (name in idNames) {
-            val view = findViewByName(name)
-            if (view != null) return view
-        }
-        return null
-    }
-
-    private fun findViewByText(root: View, textToMatch: String): View? {
-        if (root is TextView) {
-            val current = root.text?.toString()?.trim().orEmpty()
-            if (current.equals(textToMatch, ignoreCase = true)) {
-                return root
-            }
-        }
-        if (root is ViewGroup) {
-            for (i in 0 until root.childCount) {
-                val found = findViewByText(root.getChildAt(i), textToMatch)
-                if (found != null) return found
-            }
-        }
-        return null
-    }
+    private var academyName: String = "Nasir Shaolin Kung Fu Academy"
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        setContentView(R.layout.activity_academy_dashboard)
 
-        binding = ActivityAcademyDashboardBinding.inflate(layoutInflater)
-        setContentView(binding.root)
+        resolveAcademySession()
+        setupHeaderActions()
+        loadAcademyHeaderDetails()
+        setupQuickActionsIfPresent()
+        setupAcademyManagementGrid()
+        setupBottomNavigation()
+    }
 
+    override fun onResume() {
+        super.onResume()
+        findViewById<BottomNavigationView>(R.id.bottomNavigation)?.let { nav ->
+            if (nav.selectedItemId != R.id.nav_home) {
+                nav.menu.findItem(R.id.nav_home)?.isChecked = true
+            }
+        }
+    }
+
+    private fun resolveAcademySession() {
         val prefs = getSharedPreferences("academy_prefs", Context.MODE_PRIVATE)
         academyId = intent.getStringExtra("EXTRA_USER_UID")
             ?.trim()
             .orEmpty()
+            .ifEmpty { intent.getStringExtra("academy_id")?.trim().orEmpty() }
             .ifEmpty { prefs.getString("academy_id", "").orEmpty().trim() }
             .ifEmpty { auth.currentUser?.uid.orEmpty() }
 
         if (academyId.isNotEmpty()) {
             prefs.edit().putString("academy_id", academyId).apply()
         }
-
-        val cachedName = prefs.getString("academy_name", "").orEmpty().trim()
-        if (cachedName.isNotEmpty()) {
-            applyAcademyTitle(cachedName)
-        }
-
-        setupNavigation()
-        loadAcademyOverview()
     }
 
-    override fun onResume() {
-        super.onResume()
-        loadAcademyOverview()
-    }
-
-    private fun safeStartActivity(targetClass: Class<*>, errorMessage: String) {
-        try {
-            val intent = Intent(this, targetClass).apply {
-                if (academyId.isNotEmpty()) {
-                    putExtra("EXTRA_USER_UID", academyId)
-                    putExtra("academy_id", academyId)
-                }
-            }
-            startActivity(intent)
-        } catch (e: Exception) {
-            Toast.makeText(this, errorMessage, Toast.LENGTH_SHORT).show()
-        }
-    }
-
-    private fun setupNavigation() {
-        val branchView = firstAvailableView("tvBranchBadge", "btnWarriorHq", "tvWarriorHq")
-        branchView?.setOnClickListener {
-            safeStartActivity(MainActivity::class.java, "Unable to open HQ screen")
-        }
-
-        val kungFuCard = firstAvailableView("cardKungFu", "btnKungFu")
-            ?: findViewByText(binding.root, "KUNG FU")
-        kungFuCard?.setOnClickListener {
-            safeStartActivity(StudentDirectoryActivity::class.java, "Unable to open Kung Fu / Students")
-        }
-
-        val sandaCard = firstAvailableView("cardSanda", "btnSanda")
-            ?: findViewByText(binding.root, "SANDA")
-        sandaCard?.setOnClickListener {
-            safeStartActivity(MarkAttendanceActivity::class.java, "Unable to open Sanda / Attendance")
-        }
-
-        val studentsCard = firstAvailableView("cardStudents", "cardStudentsId", "btnStudentsList", "btnStudents")
-            ?: findViewByText(binding.root, "STUDENTS & ID")
-        studentsCard?.setOnClickListener {
-            safeStartActivity(StudentDirectoryActivity::class.java, "Unable to open Students Directory")
-        }
-
-        val addStudentBtn = firstAvailableView("btnAddStudent", "fabAddStudent", "cardAddStudent")
-            ?: findViewByText(binding.root, "ADD STUDENT")
-        addStudentBtn?.setOnClickListener {
-            safeStartActivity(AddStudentActivity::class.java, "Unable to open Add Student")
-        }
-
-        val feesCard = firstAvailableView("cardFeesAndQr", "cardFees", "btnFees")
-            ?: findViewByText(binding.root, "FEES & QR SCAN")
-        feesCard?.setOnClickListener {
-            safeStartActivity(FeeCollectionActivity::class.java, "Unable to open Fees & QR Scan")
-        }
-
-        val attendanceCard = firstAvailableView("cardAttendanceAction", "cardAttendance", "btnMarkAttendance", "btnOpenAttendance")
-            ?: findViewByText(binding.root, "MARK DAILY ATTENDANCE")
-        attendanceCard?.setOnClickListener {
-            safeStartActivity(MarkAttendanceActivity::class.java, "Unable to open Daily Attendance")
-        }
-    }
-
-    private fun applyAcademyTitle(name: String) {
-        val titleView = firstAvailableView("tvDashboardTitle", "tvAcademyName", "tvHeaderAcademyName") as? TextView
-        titleView?.text = name
-    }
-
-    private fun loadAcademyOverview() {
+    private fun loadAcademyHeaderDetails() {
         if (academyId.isEmpty()) return
 
         firestore.collection("academies")
             .document(academyId)
             .get()
             .addOnSuccessListener { doc ->
-                if (isFinishing || isDestroyed) return@addOnSuccessListener
-                if (doc.exists()) {
-                    val name = doc.getString("academyName")?.trim().orEmpty()
-                    if (name.isNotBlank()) {
-                        applyAcademyTitle(name)
-                        getSharedPreferences("academy_prefs", Context.MODE_PRIVATE)
-                            .edit()
-                            .putString("academy_name", name)
-                            .apply()
-                    }
-                }
-            }
+                if (isFinishing || isDestroyed || !doc.exists()) return@addOnSuccessListener
+                val fetchedName = doc.getString("academyName")
+                    ?: doc.getString("name")
+                    ?: doc.getString("title")
+                val fetchedMotto = doc.getString("motto")
+                    ?: doc.getString("tagline")
+                    ?: "DISCIPLINE • CONFIDENCE • SELF DEFENSE"
 
-        firestore.collection("academies")
-            .document(academyId)
-            .collection("students")
-            .get()
-            .addOnSuccessListener { snap ->
-                if (isFinishing || isDestroyed) return@addOnSuccessListener
-                val countView = firstAvailableView("tvStatActiveStudents", "tvWarriorsCount") as? TextView
-                countView?.text = snap.size().toString()
-            }
-
-        firestore.collection("academies")
-            .document(academyId)
-            .collection("fee_transactions")
-            .get()
-            .addOnSuccessListener { snap ->
-                if (isFinishing || isDestroyed) return@addOnSuccessListener
-                var dues = 0.0
-                for (doc in snap.documents) {
-                    dues += doc.getDouble("dueAmountPkr") ?: 0.0
+                if (!fetchedName.isNullOrBlank()) {
+                    academyName = fetchedName.trim()
+                    findViewById<TextView>(R.id.tvAcademyName)?.text = academyName
                 }
-                val duesView = firstAvailableView("tvStatPendingDues", "tvFeeDue") as? TextView
-                duesView?.text = formatPkr(dues)
+                findViewById<TextView>(R.id.tvAcademyMotto)?.text = fetchedMotto.trim()
             }
     }
 
-    private fun formatPkr(amount: Double): String {
-        val formatted = NumberFormat.getNumberInstance(Locale.US)
-            .format(amount.toLong())
-        return "PKR $formatted"
+    private fun setupHeaderActions() {
+        findViewById<View>(R.id.btnNotifications)?.setOnClickListener {
+            launchModule(NoticeBoardActivity::class.java, "Notice Board")
+        }
+
+        findViewById<ImageButton>(R.id.btnLogout)?.setOnClickListener {
+            confirmLogout()
+        }
+    }
+
+    private fun setupQuickActionsIfPresent() {
+        findViewById<View>(R.id.cardQuickAttendance)?.setOnClickListener {
+            launchModule(MarkAttendanceActivity::class.java, "Mark Attendance")
+        }
+        findViewById<View>(R.id.cardQuickStudents)?.setOnClickListener {
+            launchModule(StudentDirectoryActivity::class.java, "Student List")
+        }
+        findViewById<View>(R.id.cardQuickFeeCollection)?.setOnClickListener {
+            launchModule(FeeCollectionActivity::class.java, "Fee Collection")
+        }
+        findViewById<View>(R.id.cardQuickNoticeBoard)?.setOnClickListener {
+            launchModule(NoticeBoardActivity::class.java, "Notice Board")
+        }
+    }
+
+    private fun setupAcademyManagementGrid() {
+        // Row 1: Student Management | Attendance | Attendance History
+        findViewById<View>(R.id.cardMgmtStudentManagement)?.setOnClickListener {
+            launchModule(StudentDirectoryActivity::class.java, "Student Management")
+        }
+
+        findViewById<View>(R.id.cardMgmtAttendance)?.setOnClickListener {
+            launchModule(MarkAttendanceActivity::class.java, "Attendance")
+        }
+
+        findViewById<View>(R.id.cardMgmtAttendanceHistory)?.setOnClickListener {
+            launchModule(AttendanceHistoryActivity::class.java, "Attendance History")
+        }
+
+        // Row 2: Daily Quests | Practice Leaderboard | Tournament / Camp
+        findViewById<View>(R.id.cardMgmtDailyQuests)?.setOnClickListener {
+            launchModule(DailyQuestsActivity::class.java, "Daily Quests")
+        }
+
+        findViewById<View>(R.id.cardMgmtLeaderboard)?.setOnClickListener {
+            launchModule(LeaderboardActivity::class.java, "Practice Leaderboard")
+        }
+
+        findViewById<View>(R.id.cardMgmtTournamentCamp)?.setOnClickListener {
+            launchModule(TournamentCampActivity::class.java, "Tournament / Camp")
+        }
+
+        // Row 3: Fee Collection | Fee History | Fees Due
+        findViewById<View>(R.id.cardMgmtFeeCollection)?.setOnClickListener {
+            launchModule(FeeCollectionActivity::class.java, "Fee Collection")
+        }
+
+        findViewById<View>(R.id.cardMgmtFeeHistory)?.setOnClickListener {
+            launchModule(FeeHistoryActivity::class.java, "Fee History")
+        }
+
+        findViewById<View>(R.id.cardMgmtFeesDue)?.setOnClickListener {
+            launchModule(FeesDueActivity::class.java, "Fees Due")
+        }
+
+        // Row 4: Belt Examination | Equipment Details | Notice Board
+        findViewById<View>(R.id.cardMgmtBeltExam)?.setOnClickListener {
+            launchModule(BeltExamActivity::class.java, "Belt Examination")
+        }
+
+        findViewById<View>(R.id.cardMgmtEquipmentDetails)?.setOnClickListener {
+            launchModule(EquipmentDetailsActivity::class.java, "Equipment Details")
+        }
+
+        findViewById<View>(R.id.cardMgmtNoticeBoard)?.setOnClickListener {
+            launchModule(NoticeBoardActivity::class.java, "Notice Board")
+        }
+
+        // Row 5: Help & Support | Settings
+        findViewById<View>(R.id.cardMgmtHelpSupport)?.setOnClickListener {
+            launchModule(HelpSupportActivity::class.java, "Help & Support")
+        }
+
+        findViewById<View>(R.id.cardMgmtSettings)?.setOnClickListener {
+            launchModule(AcademySettingsActivity::class.java, "Settings")
+        }
+    }
+
+    private fun setupBottomNavigation() {
+        val bottomNav = findViewById<BottomNavigationView>(R.id.bottomNavigation) ?: return
+        bottomNav.setOnItemSelectedListener { item ->
+            when (item.itemId) {
+                R.id.nav_home -> true
+                R.id.nav_students -> {
+                    launchModule(StudentDirectoryActivity::class.java, "Students")
+                    true
+                }
+                R.id.nav_attendance -> {
+                    launchModule(MarkAttendanceActivity::class.java, "Attendance")
+                    true
+                }
+                R.id.nav_fees -> {
+                    launchModule(FeeCollectionActivity::class.java, "Fees")
+                    true
+                }
+                R.id.nav_settings -> {
+                    launchModule(AcademySettingsActivity::class.java, "Settings")
+                    true
+                }
+                else -> false
+            }
+        }
+    }
+
+    private fun launchModule(targetActivity: Class<*>, moduleTitle: String) {
+        try {
+            val intent = Intent(this, targetActivity).apply {
+                if (academyId.isNotEmpty()) {
+                    putExtra("EXTRA_USER_UID", academyId)
+                    putExtra("academy_id", academyId)
+                }
+                putExtra("ACADEMY_NAME", academyName)
+                putExtra("MODULE_TITLE", moduleTitle)
+            }
+            startActivity(intent)
+        } catch (e: Exception) {
+            Toast.makeText(
+                this,
+                "Unable to open $moduleTitle: ${e.message}",
+                Toast.LENGTH_SHORT
+            ).show()
+        }
+    }
+
+    private fun confirmLogout() {
+        AlertDialog.Builder(this)
+            .setTitle("Sign Out")
+            .setMessage("Are you sure you want to log out from $academyName?")
+            .setPositiveButton("Log Out") { _, _ ->
+                getSharedPreferences("academy_prefs", Context.MODE_PRIVATE)
+                    .edit()
+                    .remove("academy_id")
+                    .apply()
+                auth.signOut()
+                try {
+                    val loginIntent = Intent(this, LoginActivity::class.java).apply {
+                        flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+                    }
+                    startActivity(loginIntent)
+                } catch (_: Exception) {
+                    finish()
+                }
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
     }
 }
