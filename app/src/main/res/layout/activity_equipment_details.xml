@@ -1,81 +1,130 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
-    android:id="@+id/layoutEquipmentDetailsRoot"
+<ScrollView
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res/auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/nska_bg_dark"
-    android:orientation="vertical"
-    android:padding="14dp">
+    android:background="@color/nska_black"
+    android:fillViewport="true">
 
-    <!-- Reusable Top Header & Stat Strip -->
-    <include
-        android:id="@+id/layoutEquipmentDetailsHeader"
-        layout="@layout/view_warrior_stat_header"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content" />
-
-    <!-- Primary Action: Record Equipment Sale -->
-    <com.google.android.material.button.MaterialButton
-        android:id="@+id/btnSaleEquipment"
-        style="@style/Widget.NSKA.Button.Primary"
-        android:layout_width="match_parent"
-        android:layout_height="48dp"
-        android:layout_marginTop="12dp"
-        android:text="SALE EQUIPMENT (PKR)"
-        android:textAllCaps="true"
-        android:textStyle="bold"
-        app:cornerRadius="12dp" />
-
-    <!-- Filter Tabs: Pending Dues vs All Records -->
-    <com.google.android.material.tabs.TabLayout
-        android:id="@+id/tabEquipmentFilter"
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="10dp"
-        android:background="@color/nska_bg_dark"
-        app:tabIndicatorColor="@color/nska_crimson_bright"
-        app:tabSelectedTextColor="@color/nska_crimson_bright"
-        app:tabTextColor="@color/nska_text_secondary">
-
-        <com.google.android.material.tabs.TabItem
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="PENDING DUES" />
-
-        <com.google.android.material.tabs.TabItem
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="ALL RECORDS" />
-    </com.google.android.material.tabs.TabLayout>
-
-    <!-- Equipment Sales List & Empty State -->
-    <FrameLayout
-        android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_marginTop="10dp"
-        android:layout_weight="1">
-
-        <androidx.recyclerview.widget.RecyclerView
-            android:id="@+id/rvEquipmentRecords"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:clipToPadding="false"
-            android:paddingBottom="16dp" />
+        android:orientation="vertical"
+        android:padding="16dp">
 
         <TextView
-            android:id="@+id/tvEquipmentEmpty"
-            android:layout_width="wrap_content"
+            android:id="@+id/tvEquipmentTitle"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_gravity="center"
-            android:background="@drawable/bg_crimson_glow_card"
-            android:paddingHorizontal="20dp"
-            android:paddingVertical="14dp"
-            android:text="NO EQUIPMENT RECORDS FOUND"
-            android:textColor="@color/nska_crimson_bright"
-            android:textSize="12sp"
-            android:textStyle="bold"
-            android:visibility="gone" />
-    </FrameLayout>
+            android:text="EQUIPMENT LOGS"
+            android:textColor="@color/nska_text_white"
+            android:textSize="22sp"
+            android:textStyle="bold" />
 
-</LinearLayout>
+        <TextView
+            android:id="@+id/tvEquipmentSubtitle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:text="Track academy gear, quantities, and assignments"
+            android:textColor="@color/nska_red_bright"
+            android:textSize="14sp" />
+
+        <com.google.android.material.card.MaterialCardView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            app:cardBackgroundColor="@color/nska_card_dark"
+            app:cardCornerRadius="12dp"
+            app:strokeColor="@color/nska_border"
+            app:strokeWidth="1dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="16dp">
+
+                <EditText
+                    android:id="@+id/etEquipmentName"
+                    android:layout_width="match_parent"
+                    android:layout_height="48dp"
+                    android:background="@color/nska_black"
+                    android:hint="Equipment Name (Enter item)"
+                    android:inputType="textCapWords"
+                    android:paddingHorizontal="12dp"
+                    android:textColor="@color/nska_text_white"
+                    android:textColorHint="@color/nska_text_gray" />
+
+                <EditText
+                    android:id="@+id/etEquipmentQty"
+                    android:layout_width="match_parent"
+                    android:layout_height="48dp"
+                    android:layout_marginTop="10dp"
+                    android:background="@color/nska_black"
+                    android:hint="Quantity (e.g. 1, 2, 5)"
+                    android:inputType="number"
+                    android:paddingHorizontal="12dp"
+                    android:textColor="@color/nska_text_white"
+                    android:textColorHint="@color/nska_text_gray" />
+
+                <EditText
+                    android:id="@+id/etEquipmentStudentCode"
+                    android:layout_width="match_parent"
+                    android:layout_height="48dp"
+                    android:layout_marginTop="10dp"
+                    android:background="@color/nska_black"
+                    android:hint="Assigned Student Code (Optional, e.g. NSKA001)"
+                    android:inputType="textCapCharacters"
+                    android:paddingHorizontal="12dp"
+                    android:textColor="@color/nska_text_white"
+                    android:textColorHint="@color/nska_text_gray" />
+
+                <EditText
+                    android:id="@+id/etEquipmentNotes"
+                    android:layout_width="match_parent"
+                    android:layout_height="48dp"
+                    android:layout_marginTop="10dp"
+                    android:background="@color/nska_black"
+                    android:hint="Condition / Notes (Optional)"
+                    android:inputType="text"
+                    android:paddingHorizontal="12dp"
+                    android:textColor="@color/nska_text_white"
+                    android:textColorHint="@color/nska_text_gray" />
+
+                <Button
+                    android:id="@+id/btnSaveEquipment"
+                    android:layout_width="match_parent"
+                    android:layout_height="48dp"
+                    android:layout_marginTop="16dp"
+                    android:backgroundTint="@color/nska_red"
+                    android:text="Save Equipment Log"
+                    android:textAllCaps="false"
+                    android:textColor="@color/nska_text_white" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <TextView
+            android:id="@+id/tvRecentEquipmentLabel"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="18dp"
+            android:text="RECENT EQUIPMENT RECORDS"
+            android:textColor="@color/nska_red_bright"
+            android:textSize="14sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/tvRecentEquipmentList"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:background="@color/nska_card_dark"
+            android:padding="12dp"
+            android:text="No equipment logs yet."
+            android:textColor="@color/nska_text_white"
+            android:textSize="13sp" />
+
+    </LinearLayout>
+</ScrollView>
