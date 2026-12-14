@@ -1,156 +1,122 @@
 <?xml version="1.0" encoding="utf-8"?>
-<com.google.android.material.card.MaterialCardView
+<androidx.coordinatorlayout.widget.CoordinatorLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:app="http://schemas.android.com/apk/res/auto"
     xmlns:tools="http://schemas.android.com/tools"
-    android:id="@+id/cardNotice"
     android:layout_width="match_parent"
-    android:layout_height="wrap_content"
-    android:layout_marginBottom="14dp"
-    app:cardBackgroundColor="#141418"
-    app:cardCornerRadius="16dp"
-    app:strokeColor="#26262E"
-    app:strokeWidth="1dp">
+    android:layout_height="match_parent"
+    android:background="#0D0D10">
 
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
+        android:layout_height="match_parent"
         android:orientation="vertical"
         android:padding="16dp">
 
-        <!-- Top Row: Category Pill, Pinned Badge + Pin, Edit & Delete Icons -->
+        <!-- Top Header Row -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:gravity="center_vertical"
             android:orientation="horizontal">
 
-            <TextView
-                android:id="@+id/tvNoticeCategory"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:background="#261114"
-                android:paddingHorizontal="12dp"
-                android:paddingVertical="4dp"
-                android:textColor="#E11D2A"
-                android:textSize="11sp"
-                android:textStyle="bold"
-                tools:text="GENERAL" />
+            <ImageButton
+                android:id="@+id/btnBack"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="Back"
+                android:padding="8dp"
+                android:scaleType="centerInside"
+                android:src="@android:drawable/ic_menu_revert"
+                app:tint="#FFFFFF" />
 
             <TextView
-                android:id="@+id/tvPinnedBadge"
-                android:layout_width="wrap_content"
+                android:id="@+id/tvNoticeBoardTitle"
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="8dp"
-                android:background="#2A210D"
-                android:paddingHorizontal="8dp"
-                android:paddingVertical="3dp"
-                android:text="PINNED"
-                android:textColor="#FACC15"
-                android:textSize="10sp"
-                android:textStyle="bold"
-                android:visibility="gone"
-                tools:visibility="visible" />
-
-            <View
-                android:layout_width="0dp"
-                android:layout_height="1dp"
-                android:layout_weight="1" />
-
-            <ImageButton
-                android:id="@+id/btnPinNotice"
-                android:layout_width="40dp"
-                android:layout_height="40dp"
-                android:background="?attr/selectableItemBackgroundBorderless"
-                android:contentDescription="Pin Notice"
-                android:padding="8dp"
-                android:scaleType="centerInside"
-                android:src="@android:drawable/btn_star_big_off"
-                app:tint="#FACC15" />
-
-            <ImageButton
-                android:id="@+id/btnEditNotice"
-                android:layout_width="40dp"
-                android:layout_height="40dp"
-                android:layout_marginStart="2dp"
-                android:background="?attr/selectableItemBackgroundBorderless"
-                android:contentDescription="Edit Notice"
-                android:padding="8dp"
-                android:scaleType="centerInside"
-                android:src="@android:drawable/ic_menu_edit"
-                app:tint="#F5B014" />
-
-            <ImageButton
-                android:id="@+id/btnDeleteNotice"
-                android:layout_width="40dp"
-                android:layout_height="40dp"
-                android:layout_marginStart="2dp"
-                android:background="?attr/selectableItemBackgroundBorderless"
-                android:contentDescription="Delete Notice"
-                android:padding="8dp"
-                android:scaleType="centerInside"
-                android:src="@android:drawable/ic_menu_delete"
-                app:tint="#EF4444" />
+                android:layout_weight="1"
+                android:text="Notice Board"
+                android:textColor="#FFFFFF"
+                android:textSize="20sp"
+                android:textStyle="bold" />
         </LinearLayout>
 
-        <!-- Title -->
-        <TextView
-            android:id="@+id/tvNoticeTitle"
+        <!-- Search Box -->
+        <EditText
+            android:id="@+id/etSearchNotice"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
+            android:layout_height="48dp"
             android:layout_marginTop="12dp"
+            android:background="#141418"
+            android:hint="Search notices..."
+            android:inputType="text"
+            android:paddingHorizontal="14dp"
             android:textColor="#FFFFFF"
-            android:textSize="17sp"
-            android:textStyle="bold"
-            tools:text="December 1-19 we are hosting our inhouse competition." />
+            android:textColorHint="#8E8E98"
+            android:textSize="14sp" />
 
-        <!-- Message Body -->
-        <TextView
-            android:id="@+id/tvNoticeBody"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:lineSpacingExtra="2dp"
-            android:textColor="#B4B4BE"
-            android:textSize="14sp"
-            tools:text="December 1-19 we are hosting our inhouse competition. so every student can take videos of their forms to submit." />
-
-        <!-- Published, Expires & Share Footer Row -->
+        <!-- Filter Spinners Row -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="14dp"
-            android:gravity="center_vertical"
+            android:layout_marginTop="10dp"
             android:orientation="horizontal">
 
-            <TextView
-                android:id="@+id/tvPublishedDate"
+            <Spinner
+                android:id="@+id/spNoticeCategoryFilter"
                 android:layout_width="0dp"
-                android:layout_height="wrap_content"
+                android:layout_height="46dp"
+                android:layout_marginEnd="6dp"
                 android:layout_weight="1"
-                android:textColor="#8E8E98"
-                android:textSize="12sp"
-                tools:text="Published: 2026-09-26" />
+                android:background="#141418"
+                android:paddingHorizontal="8dp" />
 
-            <TextView
-                android:id="@+id/tvExpiryDate"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:textColor="#F59E0B"
-                android:textSize="12sp"
-                tools:text="Expires: 2026-11-10" />
-
-            <ImageButton
-                android:id="@+id/btnShareNotice"
-                android:layout_width="40dp"
-                android:layout_height="40dp"
+            <Spinner
+                android:id="@+id/spNoticeStyleFilter"
+                android:layout_width="0dp"
+                android:layout_height="46dp"
                 android:layout_marginStart="6dp"
-                android:background="?attr/selectableItemBackgroundBorderless"
-                android:contentDescription="Share Notice"
-                android:padding="8dp"
-                android:scaleType="centerInside"
-                android:src="@android:drawable/ic_menu_share"
-                app:tint="#9A9AA4" />
+                android:layout_weight="1"
+                android:background="#141418"
+                android:paddingHorizontal="8dp" />
         </LinearLayout>
+
+        <!-- Notices List -->
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/rvNotices"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_marginTop="12dp"
+            android:layout_weight="1"
+            android:clipToPadding="false"
+            android:paddingBottom="80dp"
+            tools:listitem="@layout/item_notice_card" />
+
+        <!-- Empty State Text -->
+        <TextView
+            android:id="@+id/tvEmptyNotices"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center"
+            android:padding="24dp"
+            android:text="No notices found."
+            android:textColor="#8E8E98"
+            android:textSize="14sp"
+            android:visibility="gone" />
     </LinearLayout>
-</com.google.android.material.card.MaterialCardView>
+
+    <!-- Add New Notice FAB -->
+    <com.google.android.material.floatingactionbutton.FloatingActionButton
+        android:id="@+id/fabNewNotice"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom|end"
+        android:layout_margin="20dp"
+        android:contentDescription="New Notice"
+        android:src="@android:drawable/ic_input_add"
+        app:backgroundTint="#E11D2A"
+        app:tint="#FFFFFF" />
+
+</androidx.coordinatorlayout.widget.CoordinatorLayout>
