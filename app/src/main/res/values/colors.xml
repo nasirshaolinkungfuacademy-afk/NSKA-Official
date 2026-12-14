@@ -5,6 +5,7 @@
     <color name="nska_bg_black">#0B0B0E</color>
     <color name="nska_surface_dark">#1E1E24</color>
     <color name="nska_card_dark">#16161C</color>
+    <color name="nska_bg_card">#141418</color>
     <color name="nska_border_subtle">#2C2C38</color>
 
     <color name="nska_crimson_bright">#D32F2F</color>
