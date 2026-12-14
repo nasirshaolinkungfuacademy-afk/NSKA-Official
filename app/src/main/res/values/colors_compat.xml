@@ -1,8 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Compatibility Surface & Crimson Variants -->
-    <color name="nska_surface_card">#16161C</color>
-    <color name="nska_surface_elevated">#1E1E26</color>
-    <color name="nska_crimson">#88001F</color>
-    <color name="nska_crimson_soft">#3388001F</color>
+    <color name="nska_black">#0B0B0D</color>
+    <color name="nska_card_dark">#16161A</color>
+    <color name="nska_red">#D32F2F</color>
+    <color name="nska_red_bright">#FF1E1E</color>
+    <color name="nska_text_white">#FFFFFF</color>
+    <color name="nska_text_gray">#A0A0A8</color>
+    <color name="nska_border">#2A2A32</color>
 </resources>
