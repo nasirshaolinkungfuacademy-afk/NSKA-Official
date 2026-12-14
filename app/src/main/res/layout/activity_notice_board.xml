@@ -18,7 +18,7 @@
         android:orientation="vertical"
         android:padding="16dp">
 
-        <!-- Top Row: Category Pill + Edit & Delete Icons -->
+        <!-- Top Row: Category Pill, Pinned Badge + Pin, Edit & Delete Icons -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -59,30 +59,36 @@
 
             <ImageButton
                 android:id="@+id/btnPinNotice"
-                android:layout_width="34dp"
-                android:layout_height="34dp"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
                 android:background="?attr/selectableItemBackgroundBorderless"
                 android:contentDescription="Pin Notice"
+                android:padding="8dp"
+                android:scaleType="centerInside"
                 android:src="@android:drawable/btn_star_big_off"
                 app:tint="#FACC15" />
 
             <ImageButton
                 android:id="@+id/btnEditNotice"
-                android:layout_width="34dp"
-                android:layout_height="34dp"
-                android:layout_marginStart="4dp"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:layout_marginStart="2dp"
                 android:background="?attr/selectableItemBackgroundBorderless"
                 android:contentDescription="Edit Notice"
+                android:padding="8dp"
+                android:scaleType="centerInside"
                 android:src="@android:drawable/ic_menu_edit"
                 app:tint="#F5B014" />
 
             <ImageButton
                 android:id="@+id/btnDeleteNotice"
-                android:layout_width="34dp"
-                android:layout_height="34dp"
-                android:layout_marginStart="4dp"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:layout_marginStart="2dp"
                 android:background="?attr/selectableItemBackgroundBorderless"
                 android:contentDescription="Delete Notice"
+                android:padding="8dp"
+                android:scaleType="centerInside"
                 android:src="@android:drawable/ic_menu_delete"
                 app:tint="#EF4444" />
         </LinearLayout>
@@ -109,7 +115,7 @@
             android:textSize="14sp"
             tools:text="December 1-19 we are hosting our inhouse competition. so every student can take videos of their forms to submit." />
 
-        <!-- Published & Expires Footer Row -->
+        <!-- Published, Expires & Share Footer Row -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -136,11 +142,13 @@
 
             <ImageButton
                 android:id="@+id/btnShareNotice"
-                android:layout_width="32dp"
-                android:layout_height="32dp"
-                android:layout_marginStart="8dp"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:layout_marginStart="6dp"
                 android:background="?attr/selectableItemBackgroundBorderless"
                 android:contentDescription="Share Notice"
+                android:padding="8dp"
+                android:scaleType="centerInside"
                 android:src="@android:drawable/ic_menu_share"
                 app:tint="#9A9AA4" />
         </LinearLayout>
