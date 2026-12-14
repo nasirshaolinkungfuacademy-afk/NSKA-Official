@@ -1,8 +1,10 @@
 package com.nska.app.ui
 
 import android.app.AlertDialog
+import android.content.Context
 import android.graphics.Color
 import android.os.Bundle
+import android.text.InputType
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -37,13 +39,15 @@ class EquipmentDetailsActivity : AppCompatActivity() {
     private val auth by lazy { FirebaseAuth.getInstance() }
     private val firestore by lazy { FirebaseFirestore.getInstance() }
 
+    private var academyId: String = ""
+
     private val allRecords = mutableListOf<EquipmentSaleRecord>()
     private val shownRecords = mutableListOf<EquipmentSaleRecord>()
     private lateinit var adapter: EquipmentAdapter
     private var showOnlyPendingDues = true
 
     private fun academyDocRef() = firestore.collection("academies")
-        .document(auth.currentUser?.uid ?: "default_academy")
+        .document(academyId.ifEmpty { "default_academy" })
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -55,6 +59,14 @@ class EquipmentDetailsActivity : AppCompatActivity() {
             return
         }
         setContentView(layoutId)
+
+        val prefs = getSharedPreferences("academy_prefs", Context.MODE_PRIVATE)
+        academyId = intent.getStringExtra("EXTRA_USER_UID")
+            ?.trim()
+            .orEmpty()
+            .ifEmpty { intent.getStringExtra("academy_id")?.trim().orEmpty() }
+            .ifEmpty { prefs.getString("academy_id", "").orEmpty().trim() }
+            .ifEmpty { auth.currentUser?.uid.orEmpty() }
 
         findViewByName("btnBack")?.setOnClickListener { finish() }
 
@@ -91,14 +103,21 @@ class EquipmentDetailsActivity : AppCompatActivity() {
     }
 
     private fun loadEquipmentRecords() {
+        if (academyId.isEmpty()) {
+            Toast.makeText(this, "Academy session not found", Toast.LENGTH_SHORT).show()
+            applyTabFilter()
+            return
+        }
+
         academyDocRef().collection("equipment_sales")
             .addSnapshotListener { snap, err ->
-                if (err != null || snap == null) return@addSnapshotListener
+                if (err != null || snap == null || isFinishing || isDestroyed) return@addSnapshotListener
                 allRecords.clear()
                 for (doc in snap.documents) {
                     val rec = doc.toObject(EquipmentSaleRecord::class.java)?.copy(id = doc.id)
                     if (rec != null) allRecords.add(rec)
                 }
+                allRecords.sortByDescending { it.updatedAt }
                 applyTabFilter()
             }
     }
@@ -111,6 +130,10 @@ class EquipmentDetailsActivity : AppCompatActivity() {
                 shownRecords.add(rec)
             }
         }
+
+        val emptyView = (findViewByName("tvEquipmentEmpty") ?: findViewByName("tvNoEquipmentRecords")) as? TextView
+        emptyView?.visibility = if (shownRecords.isEmpty()) View.VISIBLE else View.GONE
+
         adapter.notifyDataSetChanged()
     }
 
@@ -133,13 +156,13 @@ class EquipmentDetailsActivity : AppCompatActivity() {
             setText(existing?.itemName.orEmpty())
         }
         val etTotal = EditText(this).apply {
-            hint = "Total Amount (Rs)"
-            inputType = android.text.InputType.TYPE_CLASS_NUMBER or android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL
+            hint = "Total Amount (PKR)"
+            inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL
             setText(if (existing != null && existing.totalAmountPkr > 0) existing.totalAmountPkr.toLong().toString() else "")
         }
         val etPaid = EditText(this).apply {
-            hint = "Paid Amount (Rs)"
-            inputType = android.text.InputType.TYPE_CLASS_NUMBER or android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL
+            hint = "Paid Amount (PKR)"
+            inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL
             setText(if (existing != null && existing.paidAmountPkr > 0) existing.paidAmountPkr.toLong().toString() else "")
         }
 
@@ -149,6 +172,11 @@ class EquipmentDetailsActivity : AppCompatActivity() {
             .setTitle(if (existing == null) "Record Equipment Sale" else "Edit Equipment Record")
             .setView(container)
             .setPositiveButton("Save") { _, _ ->
+                if (academyId.isEmpty()) {
+                    Toast.makeText(this, "Academy session not found", Toast.LENGTH_SHORT).show()
+                    return@setPositiveButton
+                }
+
                 val buyer = etBuyer.text.toString().trim()
                 val item = etItem.text.toString().trim()
                 val total = etTotal.text.toString().trim().toDoubleOrNull() ?: 0.0
@@ -179,7 +207,12 @@ class EquipmentDetailsActivity : AppCompatActivity() {
 
                 docRef.set(record)
                     .addOnSuccessListener {
+                        if (isFinishing || isDestroyed) return@addOnSuccessListener
                         Toast.makeText(this, "Equipment record saved", Toast.LENGTH_SHORT).show()
+                    }
+                    .addOnFailureListener { e ->
+                        if (isFinishing || isDestroyed) return@addOnFailureListener
+                        Toast.makeText(this, "Save failed: ${e.message}", Toast.LENGTH_LONG).show()
                     }
             }
             .setNegativeButton("Cancel", null)
@@ -187,12 +220,16 @@ class EquipmentDetailsActivity : AppCompatActivity() {
     }
 
     private fun deleteEquipmentRecord(record: EquipmentSaleRecord) {
-        if (record.id.isEmpty()) return
+        if (record.id.isEmpty() || academyId.isEmpty()) return
         AlertDialog.Builder(this)
             .setTitle("Delete Record")
             .setMessage("Delete ${record.itemName} for ${record.studentName}?")
             .setPositiveButton("Delete") { _, _ ->
                 academyDocRef().collection("equipment_sales").document(record.id).delete()
+                    .addOnFailureListener { e ->
+                        if (isFinishing || isDestroyed) return@addOnFailureListener
+                        Toast.makeText(this, "Delete failed: ${e.message}", Toast.LENGTH_SHORT).show()
+                    }
             }
             .setNegativeButton("Cancel", null)
             .show()
@@ -241,8 +278,15 @@ class EquipmentDetailsActivity : AppCompatActivity() {
                 rec.studentName
             }
             holder.tvEquipItemName?.text = "Item: ${rec.itemName}"
-            holder.tvEquipTotalPkr?.text = "Total: Rs ${nf.format(rec.totalAmountPkr.toLong())}"
-            holder.tvEquipPaidPkr?.text = "Paid: Rs ${nf.format(rec.paidAmountPkr.toLong())}"
+            holder.tvEquipTotalPkr?.text = "Total: PKR ${nf.format(rec.totalAmountPkr.toLong())}"
+
+            val due = (rec.totalAmountPkr - rec.paidAmountPkr).coerceAtLeast(0.0)
+            val paidText = "Paid: PKR ${nf.format(rec.paidAmountPkr.toLong())}"
+            holder.tvEquipPaidPkr?.text = if (due > 0.0) {
+                "$paidText • Due: PKR ${nf.format(due.toLong())}"
+            } else {
+                paidText
+            }
 
             val isPaid = rec.paidAmountPkr >= rec.totalAmountPkr
             val badge = holder.tvEquipStatusBadge
