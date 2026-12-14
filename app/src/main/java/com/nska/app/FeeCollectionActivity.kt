@@ -1,250 +1,497 @@
 package com.nska.app
 
-import android.app.AlertDialog
+import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import android.text.Editable
 import android.text.TextWatcher
 import android.view.View
+import android.widget.AdapterView
 import android.widget.ArrayAdapter
-import android.widget.Button
 import android.widget.EditText
-import android.widget.Spinner
-import android.widget.TextView
+import android.widget.LinearLayout
+import android.widget.ListView
 import android.widget.Toast
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
-import com.google.firebase.firestore.ServerTimestamp
-import java.text.NumberFormat
+import com.google.firebase.firestore.SetOptions
+import com.nska.app.databinding.ActivityFeeCollectionBinding
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-data class StudentModel(
-    val id: String = "",
-    val fullName: String = "",
-    val studentCode: String = "",
-    val branchName: String = "",
-    val phone: String = "",
-    val monthlyFeePkr: Double = 0.0,
-    val practiceMinutes: Int = 0,
-    val beltRank: String = "",
-    val streakDays: Int = 0
-)
-
-data class FeeTransaction(
-    val id: String = "",
-    val receiptNo: String = "",
-    val studentId: String = "",
-    val studentName: String = "",
-    val studentCode: String = "",
-    val branchName: String = "",
-    val amountPkr: Double = 0.0,
-    val dueAmountPkr: Double = 0.0,
-    val feeMonth: String = "",
-    val paymentMethod: String = "",
-    val remarks: String = "",
-    val paidDate: String = "",
-    @ServerTimestamp val timestamp: Date? = null
-)
+data class FeeStudentOption(
+    val id: String,
+    val name: String,
+    val studentCode: String,
+    val style: String,
+    val monthlyFee: Double,
+    val pendingDue: Double,
+    val currencyCode: String
+) {
+    val displayLabel: String
+        get() = "$name ($studentCode)"
+}
 
 class FeeCollectionActivity : AppCompatActivity() {
 
-    private val auth by lazy { FirebaseAuth.getInstance() }
+    private lateinit var binding: ActivityFeeCollectionBinding
     private val firestore by lazy { FirebaseFirestore.getInstance() }
+    private val auth by lazy { FirebaseAuth.getInstance() }
 
-    private val allStudents = mutableListOf<StudentModel>()
-    private var selectedStudent: StudentModel? = null
+    private var academyId: String = ""
+    private val students = mutableListOf<FeeStudentOption>()
+    private var selectedStudent: FeeStudentOption? = null
 
-    private val paymentMethods = listOf("Cash", "Bank Transfer", "JazzCash", "EasyPaisa")
+    private val allCurrencies: List<CurrencyOption> by lazy {
+        CurrencyManager.getAllWorldCurrencies()
+    }
+    private var selectedCurrencyCode: String = "PKR"
 
-    private var spPaymentMethod: Spinner? = null
-    private var etFeeMonth: EditText? = null
-    private var etSearchStudentFee: EditText? = null
-    private var tvSelectedStudentSummary: TextView? = null
-    private var etFeeAmountPkr: EditText? = null
-    private var etRemainingDuePkr: EditText? = null
-    private var etFeeRemarks: EditText? = null
-    private var btnSaveFeeReceipt: Button? = null
+    private val feeMonths by lazy {
+        val currentMonth = SimpleDateFormat("MMM yyyy", Locale.US).format(Date())
+        listOf(
+            currentMonth,
+            "Jan 2027",
+            "Feb 2027",
+            "Mar 2027",
+            "Dec 2026",
+            "Nov 2026"
+        ).distinct()
+    }
+    private var selectedFeeMonth: String = ""
 
-    private fun academyDocRef() = firestore.collection("academies")
-        .document(auth.currentUser?.uid ?: "default_academy")
+    private val paymentMethods = listOf(
+        "Cash",
+        "JazzCash",
+        "EasyPaisa",
+        "Bank Transfer",
+        "Online Payment",
+        "UPI",
+        "Other"
+    )
+    private var selectedPaymentMethod: String = "Cash"
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val layoutId = resources.getIdentifier("activity_fee_collection", "layout", packageName)
-        if (layoutId == 0) {
-            Toast.makeText(this, "Fee collection layout not found.", Toast.LENGTH_LONG).show()
-            finish()
-            return
+        binding = ActivityFeeCollectionBinding.inflate(layoutInflater)
+        setContentView(binding.root)
+
+        val prefs = getSharedPreferences("academy_prefs", Context.MODE_PRIVATE)
+        academyId = intent.getStringExtra("EXTRA_USER_UID")
+            ?.trim()
+            .orEmpty()
+            .ifEmpty { intent.getStringExtra("academy_id")?.trim().orEmpty() }
+            .ifEmpty { prefs.getString("academy_id", "").orEmpty().trim() }
+            .ifEmpty { auth.currentUser?.uid.orEmpty() }
+
+        selectedCurrencyCode = CurrencyManager.getDefaultCurrencyCode(this)
+        selectedFeeMonth = feeMonths.first()
+
+        binding.btnBack.setOnClickListener { finish() }
+
+        setupCurrencyPicker()
+        setupFeeMonthSpinner()
+        setupPaymentMethodSpinner()
+        setupAmountWatcher()
+        setupCollectAction()
+        loadStudentsForFee()
+    }
+
+    private fun setupCurrencyPicker() {
+        updateCurrencyBadge()
+        binding.cardCurrencyPicker.setOnClickListener {
+            showWorldCurrencySearchDialog()
         }
-        setContentView(layoutId)
-
-        bindViews()
-        setupListeners()
-        loadStudents()
     }
 
-    private fun findViewByName(name: String): View? {
-        val id = resources.getIdentifier(name, "id", packageName)
-        return if (id != 0) findViewById(id) else null
+    private fun updateCurrencyBadge() {
+        val match = allCurrencies.find { it.code == selectedCurrencyCode }
+        binding.tvSelectedCurrency.text = if (match != null) {
+            "${match.code} (${match.symbol})"
+        } else {
+            selectedCurrencyCode
+        }
+        refreshStudentCardsAndPreview()
     }
 
-    private fun bindViews() {
-        findViewByName("btnBack")?.setOnClickListener { finish() }
+    private fun showWorldCurrencySearchDialog() {
+        val container = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(32, 24, 32, 8)
+        }
 
-        spPaymentMethod = findViewByName("spPaymentMethod") as? Spinner
-        etFeeMonth = findViewByName("etFeeMonth") as? EditText
-        etSearchStudentFee = findViewByName("etSearchStudentFee") as? EditText
-        tvSelectedStudentSummary = findViewByName("tvSelectedStudentSummary") as? TextView
-        etFeeAmountPkr = findViewByName("etFeeAmountPkr") as? EditText
-        etRemainingDuePkr = findViewByName("etRemainingDuePkr") as? EditText
-        etFeeRemarks = findViewByName("etFeeRemarks") as? EditText
-        btnSaveFeeReceipt = findViewByName("btnSaveFeeReceipt") as? Button
+        val searchInput = EditText(this).apply {
+            hint = "Search any world currency (PKR, USD, AED, SAR...)"
+            setTextColor(0xFFFFFFFF.toInt())
+            setHintTextColor(0xFF8E8E98.toInt())
+            maxLines = 1
+        }
 
-        spPaymentMethod?.adapter = ArrayAdapter(
+        val listView = ListView(this)
+        val filtered = allCurrencies.toMutableList()
+        val adapter = ArrayAdapter(
             this,
-            android.R.layout.simple_spinner_dropdown_item,
-            paymentMethods
+            android.R.layout.simple_list_item_1,
+            filtered.map { it.label }
         )
+        listView.adapter = adapter
 
-        etFeeMonth?.setText(SimpleDateFormat("yyyy-MM", Locale.US).format(Date()))
-    }
+        container.addView(searchInput)
+        container.addView(listView)
 
-    private fun setupListeners() {
-        findViewByName("btnOpenFeeHistory")?.setOnClickListener {
-            safeStartActivity("FeeHistoryActivity")
-        }
+        val dialog = AlertDialog.Builder(this)
+            .setTitle("Select World Currency (${allCurrencies.size})")
+            .setView(container)
+            .setNegativeButton("Close", null)
+            .create()
 
-        findViewByName("btnOpenFeesDue")?.setOnClickListener {
-            safeStartActivity("FeesDueActivity")
-        }
-
-        etSearchStudentFee?.addTextChangedListener(object : TextWatcher {
+        searchInput.addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
-                val q = s?.toString()?.trim()?.lowercase(Locale.getDefault()).orEmpty()
-                if (q.length >= 2) {
-                    val matches = allStudents.filter {
-                        it.fullName.lowercase(Locale.getDefault()).contains(q) ||
-                            it.studentCode.lowercase(Locale.getDefault()).contains(q)
-                    }
-                    if (matches.size == 1) {
-                        selectStudent(matches.first())
-                    }
+                val q = s?.toString()?.trim()?.lowercase(Locale.US).orEmpty()
+                filtered.clear()
+                if (q.isEmpty()) {
+                    filtered.addAll(allCurrencies)
+                } else {
+                    filtered.addAll(
+                        allCurrencies.filter {
+                            it.code.lowercase(Locale.US).contains(q) ||
+                                it.displayName.lowercase(Locale.US).contains(q) ||
+                                it.symbol.lowercase(Locale.US).contains(q)
+                        }
+                    )
                 }
+                adapter.clear()
+                adapter.addAll(filtered.map { it.label })
+                adapter.notifyDataSetChanged()
             }
             override fun afterTextChanged(s: Editable?) = Unit
         })
 
-        tvSelectedStudentSummary?.setOnClickListener {
-            showStudentPickerDialog()
+        listView.setOnItemClickListener { _, _, position, _ ->
+            if (position in filtered.indices) {
+                val chosen = filtered[position]
+                selectedCurrencyCode = chosen.code
+                CurrencyManager.setDefaultCurrencyCode(this, chosen.code)
+                updateCurrencyBadge()
+                dialog.dismiss()
+            }
         }
 
-        btnSaveFeeReceipt?.setOnClickListener {
-            collectFeeAndSave()
+        dialog.show()
+    }
+
+    private fun setupFeeMonthSpinner() {
+        val adapter = ArrayAdapter(this, android.R.layout.simple_spinner_item, feeMonths).apply {
+            setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
+        }
+        binding.spFeeMonth.adapter = adapter
+        binding.spFeeMonth.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
+            override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) {
+                selectedFeeMonth = feeMonths[position]
+            }
+
+            override fun onNothingSelected(parent: AdapterView<*>?) = Unit
         }
     }
 
-    private fun safeStartActivity(className: String) {
-        try {
-            val clazz = Class.forName("com.nska.app.$className")
-            startActivity(Intent(this, clazz))
-        } catch (_: ClassNotFoundException) {
-            Toast.makeText(this, "Screen $className not found", Toast.LENGTH_SHORT).show()
+    private fun setupPaymentMethodSpinner() {
+        val adapter = ArrayAdapter(this, android.R.layout.simple_spinner_item, paymentMethods).apply {
+            setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
+        }
+        binding.spPaymentMethod.adapter = adapter
+        binding.spPaymentMethod.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
+            override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) {
+                selectedPaymentMethod = paymentMethods[position]
+            }
+
+            override fun onNothingSelected(parent: AdapterView<*>?) = Unit
         }
     }
 
-    private fun loadStudents() {
-        academyDocRef().collection("students").get()
+    private fun setupAmountWatcher() {
+        binding.etPaymentAmount.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+                refreshBalancePreview()
+            }
+            override fun afterTextChanged(s: Editable?) = Unit
+        })
+    }
+
+    private fun loadStudentsForFee() {
+        if (academyId.isEmpty()) return
+        val defaultCurr = CurrencyManager.getDefaultCurrencyCode(this)
+
+        firestore.collection("academies")
+            .document(academyId)
+            .collection("students")
+            .get()
             .addOnSuccessListener { snap ->
                 if (isFinishing || isDestroyed) return@addOnSuccessListener
-                allStudents.clear()
+                students.clear()
                 for (doc in snap.documents) {
-                    val s = doc.toObject(StudentModel::class.java)?.copy(id = doc.id)
-                    if (s != null) allStudents.add(s)
+                    val name = doc.getString("name")
+                        ?: doc.getString("fullName")
+                        ?: doc.getString("studentName")
+                        ?: "Warrior"
+                    val code = doc.getString("studentCode")
+                        ?: doc.getString("rollNumber")
+                        ?: doc.getString("id")
+                        ?: doc.id.take(10).uppercase(Locale.US)
+                    val style = doc.getString("style")
+                        ?: doc.getString("martialArtStyle")
+                        ?: "Martial Arts"
+                    val fee = doc.getDouble("monthlyFeePkr")
+                        ?: doc.getDouble("feeAmount")
+                        ?: doc.getDouble("fee")
+                        ?: doc.getLong("monthlyFeePkr")?.toDouble()
+                        ?: doc.getLong("feeAmount")?.toDouble()
+                        ?: doc.getLong("fee")?.toDouble()
+                        ?: 0.0
+                    val due = doc.getDouble("pendingDue")
+                        ?: doc.getDouble("dueAmountPkr")
+                        ?: doc.getLong("pendingDue")?.toDouble()
+                        ?: doc.getLong("dueAmountPkr")?.toDouble()
+                        ?: fee
+                    val curr = doc.getString("currencyCode")
+                        ?: doc.getString("currency")
+                        ?: defaultCurr
+
+                    students.add(
+                        FeeStudentOption(
+                            id = doc.id,
+                            name = name.trim(),
+                            studentCode = code.trim(),
+                            style = style.trim(),
+                            monthlyFee = fee,
+                            pendingDue = due,
+                            currencyCode = curr.trim().ifEmpty { defaultCurr }
+                        )
+                    )
                 }
-            }
-            .addOnFailureListener {
-                Toast.makeText(this, "Failed to load students", Toast.LENGTH_SHORT).show()
+                bindStudentAutocomplete()
             }
     }
 
-    private fun showStudentPickerDialog() {
-        if (allStudents.isEmpty()) {
-            Toast.makeText(this, "No students available", Toast.LENGTH_SHORT).show()
-            return
+    private fun bindStudentAutocomplete() {
+        val suggestions = students.map { it.displayLabel }
+        val adapter = ArrayAdapter(this, android.R.layout.simple_dropdown_item_1line, suggestions)
+        binding.actvSearchStudent.setAdapter(adapter)
+
+        binding.actvSearchStudent.setOnItemClickListener { _, _, position, _ ->
+            val pickedLabel = adapter.getItem(position).orEmpty()
+            val matched = students.find { it.displayLabel == pickedLabel }
+            if (matched != null) {
+                selectedStudent = matched
+                val suggestedAmount = if (matched.pendingDue > 0.0) matched.pendingDue else matched.monthlyFee
+                if (suggestedAmount > 0.0) {
+                    val cleanVal = if (suggestedAmount % 1.0 == 0.0) {
+                        suggestedAmount.toLong().toString()
+                    } else {
+                        suggestedAmount.toString()
+                    }
+                    binding.etPaymentAmount.setText(cleanVal)
+                }
+                if (allCurrencies.any { it.code == matched.currencyCode }) {
+                    selectedCurrencyCode = matched.currencyCode
+                    updateCurrencyBadge()
+                }
+                refreshStudentCardsAndPreview()
+            }
         }
-        val labels = allStudents.map { "${it.fullName} (${it.studentCode})" }.toTypedArray()
-        AlertDialog.Builder(this)
-            .setTitle("Select Student")
-            .setItems(labels) { _, which ->
-                selectStudent(allStudents[which])
-            }
-            .show()
     }
 
-    private fun selectStudent(student: StudentModel) {
-        selectedStudent = student
-        val feeFormatted = NumberFormat.getNumberInstance(Locale.US).format(student.monthlyFeePkr.toLong())
-        tvSelectedStudentSummary?.text =
-            "${student.fullName} (${student.studentCode}) • Monthly Fee: Rs $feeFormatted"
-        if (etFeeAmountPkr?.text.isNullOrBlank() && student.monthlyFeePkr > 0) {
-            etFeeAmountPkr?.setText(student.monthlyFeePkr.toLong().toString())
-        }
-    }
-
-    private fun collectFeeAndSave() {
+    private fun refreshStudentCardsAndPreview() {
         val student = selectedStudent
         if (student == null) {
-            Toast.makeText(this, "Tap student box to select a student", Toast.LENGTH_SHORT).show()
+            binding.cardStudentSummary.visibility = View.GONE
+            binding.tvBalancePreview.visibility = View.GONE
             return
         }
 
-        val paid = etFeeAmountPkr?.text?.toString()?.trim()?.toDoubleOrNull() ?: 0.0
-        val due = etRemainingDuePkr?.text?.toString()?.trim()?.toDoubleOrNull() ?: 0.0
-        val month = etFeeMonth?.text?.toString()?.trim().orEmpty()
-        val method = spPaymentMethod?.selectedItem?.toString() ?: "Cash"
-        val remarks = etFeeRemarks?.text?.toString()?.trim().orEmpty()
+        val monthlyFormatted = CurrencyManager.formatAmount(student.monthlyFee, selectedCurrencyCode, this)
+        val dueFormatted = CurrencyManager.formatAmount(student.pendingDue, selectedCurrencyCode, this)
 
-        if (paid <= 0.0 && due <= 0.0) {
-            etFeeAmountPkr?.error = "Enter paid or due amount"
+        binding.cardStudentSummary.visibility = View.VISIBLE
+        binding.tvSelectedStudentInfo.text = "${student.name} (${student.studentCode}) • ${student.style}"
+        binding.tvStudentFeeBreakdown.text = "Monthly Fee: $monthlyFormatted  •  Current Due: $dueFormatted"
+        refreshBalancePreview()
+    }
+
+    private fun refreshBalancePreview() {
+        val student = selectedStudent ?: return
+        val paid = binding.etPaymentAmount.text?.toString()?.trim()?.toDoubleOrNull()
+        if (paid == null || paid <= 0.0) {
+            binding.tvBalancePreview.visibility = View.GONE
             return
         }
 
-        btnSaveFeeReceipt?.isEnabled = false
-        val docRef = academyDocRef().collection("fee_transactions").document()
-        val today = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
-        val receiptNo = "RCP-${(100000..999999).random()}"
+        val diff = student.pendingDue - paid
+        binding.tvBalancePreview.visibility = View.VISIBLE
+        binding.tvBalancePreview.text = if (diff >= 0.0) {
+            "Remaining Due After Payment: ${CurrencyManager.formatAmount(diff, selectedCurrencyCode, this)}"
+        } else {
+            val advance = kotlin.math.abs(diff)
+            "Advance Credit After Payment: ${CurrencyManager.formatAmount(advance, selectedCurrencyCode, this)}"
+        }
+    }
 
-        val tx = FeeTransaction(
-            id = docRef.id,
-            receiptNo = receiptNo,
-            studentId = student.id,
-            studentName = student.fullName,
-            studentCode = student.studentCode,
-            branchName = student.branchName,
-            amountPkr = paid,
-            dueAmountPkr = due,
-            feeMonth = month,
-            paymentMethod = method,
-            remarks = remarks,
-            paidDate = today
+    private fun setupCollectAction() {
+        binding.btnCollectFee.setOnClickListener {
+            val typedQuery = binding.actvSearchStudent.text?.toString()?.trim().orEmpty()
+            val student = selectedStudent ?: students.find {
+                it.displayLabel.equals(typedQuery, ignoreCase = true) ||
+                    it.name.equals(typedQuery, ignoreCase = true) ||
+                    it.studentCode.equals(typedQuery, ignoreCase = true)
+            }
+
+            if (student == null) {
+                Toast.makeText(this, "Please select a valid student", Toast.LENGTH_SHORT).show()
+                return
+            }
+
+            val amountVal = binding.etPaymentAmount.text?.toString()?.trim()?.toDoubleOrNull()
+            if (amountVal == null || amountVal <= 0.0) {
+                Toast.makeText(this, "Enter a valid payment amount", Toast.LENGTH_SHORT).show()
+                return
+            }
+
+            if (academyId.isEmpty()) {
+                Toast.makeText(this, "Academy session missing", Toast.LENGTH_SHORT).show()
+                return
+            }
+
+            saveFeeTransaction(
+                student = student,
+                amount = amountVal,
+                currencyCode = selectedCurrencyCode,
+                feeMonth = selectedFeeMonth,
+                method = selectedPaymentMethod,
+                remarks = binding.etRemarks.text?.toString()?.trim().orEmpty()
+            )
+        }
+    }
+
+    private fun saveFeeTransaction(
+        student: FeeStudentOption,
+        amount: Double,
+        currencyCode: String,
+        feeMonth: String,
+        method: String,
+        remarks: String
+    ) {
+        binding.btnCollectFee.isEnabled = false
+        val receiptId = "RCP-${System.currentTimeMillis().toString().takeLast(6)}"
+        val dateStr = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
+        val remainingDue = (student.pendingDue - amount).coerceAtLeast(0.0)
+        val advanceCredit = if (amount > student.pendingDue) (amount - student.pendingDue) else 0.0
+
+        val txPayload = hashMapOf<String, Any>(
+            "receiptId" to receiptId,
+            "studentId" to student.id,
+            "studentName" to student.name,
+            "studentCode" to student.studentCode,
+            "style" to student.style,
+            "feeMonth" to feeMonth,
+            "amountPaid" to amount,
+            "dueAmountPkr" to remainingDue,
+            "remainingDue" to remainingDue,
+            "advanceCredit" to advanceCredit,
+            "currencyCode" to currencyCode,
+            "paymentMethod" to method,
+            "remarks" to remarks,
+            "date" to dateStr,
+            "createdAt" to System.currentTimeMillis()
         )
 
-        docRef.set(tx)
+        val studentUpdate = mapOf(
+            "pendingDue" to remainingDue,
+            "dueAmountPkr" to remainingDue,
+            "currencyCode" to currencyCode,
+            "lastFeePaidAt" to dateStr,
+            "lastReceiptId" to receiptId
+        )
+
+        val batch = firestore.batch()
+        val txRef = firestore.collection("academies")
+            .document(academyId)
+            .collection("fee_transactions")
+            .document()
+        val studentRef = firestore.collection("academies")
+            .document(academyId)
+            .collection("students")
+            .document(student.id)
+
+        batch.set(txRef, txPayload)
+        batch.set(studentRef, studentUpdate, SetOptions.merge())
+
+        batch.commit()
             .addOnSuccessListener {
                 if (isFinishing || isDestroyed) return@addOnSuccessListener
-                btnSaveFeeReceipt?.isEnabled = true
-                Toast.makeText(this, "Receipt $receiptNo saved", Toast.LENGTH_SHORT).show()
-                safeStartActivity("FeeHistoryActivity")
-                finish()
+                binding.btnCollectFee.isEnabled = true
+                val formattedAmount = CurrencyManager.formatAmount(amount, currencyCode, this)
+                val formattedRemaining = CurrencyManager.formatAmount(remainingDue, currencyCode, this)
+                showReceiptDialog(
+                    receiptId = receiptId,
+                    studentName = "${student.name} (${student.studentCode})",
+                    feeMonth = feeMonth,
+                    formattedAmount = formattedAmount,
+                    formattedRemaining = formattedRemaining,
+                    method = method,
+                    dateStr = dateStr,
+                    remarks = remarks
+                )
             }
             .addOnFailureListener { e ->
                 if (isFinishing || isDestroyed) return@addOnFailureListener
-                btnSaveFeeReceipt?.isEnabled = true
-                Toast.makeText(this, "Error: ${e.message}", Toast.LENGTH_LONG).show()
+                binding.btnCollectFee.isEnabled = true
+                Toast.makeText(this, "Fee save failed: ${e.message}", Toast.LENGTH_SHORT).show()
             }
+    }
+
+    private fun showReceiptDialog(
+        receiptId: String,
+        studentName: String,
+        feeMonth: String,
+        formattedAmount: String,
+        formattedRemaining: String,
+        method: String,
+        dateStr: String,
+        remarks: String
+    ) {
+        val remarkLine = if (remarks.isNotEmpty()) "\nRemarks/Ref: $remarks" else ""
+        val receiptText =
+            "FEE RECEIPT (#$receiptId)\n" +
+                "Date: $dateStr\n" +
+                "Warrior: $studentName\n" +
+                "Month: $feeMonth\n" +
+                "Paid: $formattedAmount\n" +
+                "Remaining Due: $formattedRemaining\n" +
+                "Method: $method$remarkLine"
+
+        AlertDialog.Builder(this)
+            .setTitle("Fee Receipt Generated")
+            .setMessage(receiptText)
+            .setPositiveButton("Done") { _, _ ->
+                binding.actvSearchStudent.setText("")
+                binding.etPaymentAmount.setText("")
+                binding.etRemarks.setText("")
+                selectedStudent = null
+                binding.cardStudentSummary.visibility = View.GONE
+                binding.tvBalancePreview.visibility = View.GONE
+                loadStudentsForFee()
+            }
+            .setNeutralButton("Share") { _, _ ->
+                val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                    type = "text/plain"
+                    putExtra(Intent.EXTRA_TEXT, receiptText)
+                }
+                startActivity(Intent.createChooser(shareIntent, "Share Fee Receipt"))
+            }
+            .show()
     }
 }
