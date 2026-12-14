@@ -1,151 +1,149 @@
 <?xml version="1.0" encoding="utf-8"?>
-<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res/android"
-    android:id="@+id/scrollStudentDashboard"
+<ScrollView
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/nska_bg_dark"
+    android:background="@color/nska_black"
     android:fillViewport="true">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:padding="14dp">
+        android:padding="16dp">
 
-        <!-- Reusable Top Header & Stat Strip -->
-        <include
-            android:id="@+id/layoutStudentDashHeader"
-            layout="@layout/view_warrior_stat_header"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content" />
-
-        <!-- Embedded Student ID Pass Card -->
-        <include
-            android:id="@+id/layoutStudentDashIdCard"
-            layout="@layout/card_student_id"
+        <TextView
+            android:id="@+id/tvStudentDashTitle"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="14dp" />
+            android:text="STUDENT DASHBOARD"
+            android:textColor="@color/nska_text_white"
+            android:textSize="22sp"
+            android:textStyle="bold" />
 
-        <!-- Quick Action Cards Row -->
-        <LinearLayout
+        <com.google.android.material.card.MaterialCardView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="14dp"
-            android:baselineAligned="false"
-            android:orientation="horizontal">
+            app:cardBackgroundColor="@color/nska_card_dark"
+            app:cardCornerRadius="12dp"
+            app:strokeColor="@color/nska_border"
+            app:strokeWidth="1dp">
 
             <LinearLayout
-                android:id="@+id/cardStudentMyPass"
-                android:layout_width="0dp"
-                android:layout_height="112dp"
-                android:layout_marginEnd="6dp"
-                android:layout_weight="1"
-                android:background="@drawable/bg_crimson_glow_card"
-                android:clickable="true"
-                android:focusable="true"
-                android:gravity="center_vertical"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
                 android:orientation="vertical"
-                android:padding="14dp">
+                android:padding="16dp">
 
                 <TextView
+                    android:id="@+id/tvDashCode"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="QR &amp; ID PASS"
-                    android:textColor="@color/nska_text_primary"
-                    android:textSize="15sp"
+                    android:text="NSKA001"
+                    android:textColor="@color/nska_red_bright"
+                    android:textSize="16sp"
                     android:textStyle="bold" />
 
                 <TextView
-                    android:layout_width="wrap_content"
+                    android:id="@+id/tvDashName"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="4dp"
-                    android:text="View &amp; share entry code"
-                    android:textColor="#C8C8D2"
-                    android:textSize="11sp" />
-            </LinearLayout>
-
-            <LinearLayout
-                android:id="@+id/cardStudentFeeStatus"
-                android:layout_width="0dp"
-                android:layout_height="112dp"
-                android:layout_marginStart="6dp"
-                android:layout_weight="1"
-                android:background="@drawable/bg_crimson_glow_card"
-                android:clickable="true"
-                android:focusable="true"
-                android:gravity="center_vertical"
-                android:orientation="vertical"
-                android:padding="14dp">
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="FEE &amp; DUES"
-                    android:textColor="@color/nska_text_primary"
-                    android:textSize="15sp"
+                    android:text="Student Name"
+                    android:textColor="@color/nska_text_white"
+                    android:textSize="19sp"
                     android:textStyle="bold" />
 
                 <TextView
-                    android:id="@+id/tvStudentDashFeeHint"
-                    android:layout_width="wrap_content"
+                    android:id="@+id/tvDashStyleBelt"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="4dp"
-                    android:text="Check monthly balance"
-                    android:textColor="#C8C8D2"
-                    android:textSize="11sp" />
-            </LinearLayout>
-        </LinearLayout>
+                    android:text="Style • Belt"
+                    android:textColor="@color/nska_text_gray"
+                    android:textSize="14sp" />
 
-        <!-- Attendance History Card -->
-        <LinearLayout
-            android:id="@+id/cardStudentAttendanceLog"
+                <Button
+                    android:id="@+id/btnViewQrCard"
+                    android:layout_width="match_parent"
+                    android:layout_height="44dp"
+                    android:layout_marginTop="12dp"
+                    android:backgroundTint="@color/nska_red"
+                    android:text="Show QR ID Card"
+                    android:textAllCaps="false"
+                    android:textColor="@color/nska_text_white" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <com.google.android.material.card.MaterialCardView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="12dp"
-            android:background="@drawable/bg_crimson_glow_card"
-            android:clickable="true"
-            android:focusable="true"
-            android:gravity="center_vertical"
-            android:orientation="horizontal"
-            android:padding="14dp">
+            app:cardBackgroundColor="@color/nska_card_dark"
+            app:cardCornerRadius="12dp"
+            app:strokeColor="@color/nska_border"
+            app:strokeWidth="1dp">
 
             <LinearLayout
-                android:layout_width="0dp"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:orientation="vertical">
+                android:orientation="vertical"
+                android:padding="16dp">
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="TRAINING ATTENDANCE"
-                    android:textColor="@color/nska_text_primary"
+                    android:text="ATTENDANCE SUMMARY"
+                    android:textColor="@color/nska_red_bright"
                     android:textSize="14sp"
                     android:textStyle="bold" />
 
                 <TextView
-                    android:id="@+id/tvStudentDashAttendanceHint"
+                    android:id="@+id/tvDashAttendanceSummary"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:text="Present: 0 • Absent: 0"
+                    android:textColor="@color/nska_text_white"
+                    android:textSize="15sp" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <com.google.android.material.card.MaterialCardView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            app:cardBackgroundColor="@color/nska_card_dark"
+            app:cardCornerRadius="12dp"
+            app:strokeColor="@color/nska_border"
+            app:strokeWidth="1dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="16dp">
+
+                <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="2dp"
-                    android:text="Shaolin Kung Fu • Sanda • Self-Defense logs"
-                    android:textColor="#C8C8D2"
-                    android:textSize="11sp" />
-            </LinearLayout>
+                    android:text="FEE STATUS"
+                    android:textColor="@color/nska_red_bright"
+                    android:textSize="14sp"
+                    android:textStyle="bold" />
 
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:background="@drawable/bg_red_pill_badge"
-                android:paddingHorizontal="10dp"
-                android:paddingVertical="5dp"
-                android:text="VIEW >"
-                android:textColor="@color/nska_crimson_bright"
-                android:textSize="11sp"
-                android:textStyle="bold" />
-        </LinearLayout>
+                <TextView
+                    android:id="@+id/tvDashFeeSummary"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:text="Latest Fee: Not Set"
+                    android:textColor="@color/nska_text_white"
+                    android:textSize="15sp" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
 
     </LinearLayout>
 </ScrollView>
