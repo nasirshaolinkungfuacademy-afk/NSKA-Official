@@ -1,155 +1,144 @@
 package com.nska.app
 
 import android.os.Bundle
-import android.view.LayoutInflater
-import android.view.View
-import android.view.ViewGroup
-import android.widget.ArrayAdapter
+import android.text.Editable
+import android.text.TextWatcher
 import android.widget.Button
 import android.widget.EditText
-import android.widget.Spinner
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
+import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.Query
+import com.nska.app.adapters.AttendanceAdapter
+import com.nska.app.models.AttendanceRecord
+import com.nska.app.models.Student
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
 class AttendanceActivity : AppCompatActivity() {
 
-    private lateinit var etAttendanceDate: EditText
-    private lateinit var etStudentId: EditText
-    private lateinit var etStudentName: EditText
-    private lateinit var spAttendanceStatus: Spinner
-    private lateinit var etAttendanceNote: EditText
-    private lateinit var btnSaveAttendance: Button
-    private lateinit var btnLoadAttendance: Button
-    private lateinit var rvAttendanceList: RecyclerView
-    private lateinit var tvAttendanceEmpty: TextView
+    private val db = FirebaseFirestore.getInstance()
+    private val allRecords = mutableListOf<AttendanceRecord>()
 
-    private val records = mutableListOf<AttendanceRecord>()
-    private lateinit var adapter: AttendanceAdapter
+    private lateinit var tvCurrentDate: TextView
+    private lateinit var etCodeInput: EditText
+    private lateinit var etFilterDate: EditText
+    private lateinit var rvHistory: RecyclerView
+    private lateinit var attendanceAdapter: AttendanceAdapter
+
+    private val todayDate: String
+        get() = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Date())
+
+    private val currentTime: String
+        get() = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date())
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_attendance)
 
-        etAttendanceDate = findViewById(R.id.etAttendanceDate)
-        etStudentId = findViewById(R.id.etStudentId)
-        etStudentName = findViewById(R.id.etStudentName)
-        spAttendanceStatus = findViewById(R.id.spAttendanceStatus)
-        etAttendanceNote = findViewById(R.id.etAttendanceNote)
-        btnSaveAttendance = findViewById(R.id.btnSaveAttendance)
-        btnLoadAttendance = findViewById(R.id.btnLoadAttendance)
-        rvAttendanceList = findViewById(R.id.rvAttendanceList)
-        tvAttendanceEmpty = findViewById(R.id.tvAttendanceEmpty)
+        tvCurrentDate = findViewById(R.id.tvCurrentDate)
+        etCodeInput = findViewById(R.id.etStudentCodeInput)
+        etFilterDate = findViewById(R.id.etFilterDate)
+        rvHistory = findViewById(R.id.rvAttendanceHistory)
+        val btnMarkPresent = findViewById<Button>(R.id.btnMarkPresent)
 
-        val today = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Date())
-        etAttendanceDate.setText(today)
+        tvCurrentDate.text = "Date: $todayDate"
+        etFilterDate.setText(todayDate)
 
-        val statuses = AttendanceRecordStatus.entries.toTypedArray()
-        spAttendanceStatus.adapter = ArrayAdapter(
-            this,
-            android.R.layout.simple_spinner_dropdown_item,
-            statuses.map { it.label }
-        )
+        attendanceAdapter = AttendanceAdapter(emptyList())
+        rvHistory.layoutManager = LinearLayoutManager(this)
+        rvHistory.adapter = attendanceAdapter
 
-        adapter = AttendanceAdapter(records)
-        rvAttendanceList.layoutManager = LinearLayoutManager(this)
-        rvAttendanceList.adapter = adapter
-
-        btnSaveAttendance.setOnClickListener { saveAttendanceRecord() }
-        btnLoadAttendance.setOnClickListener { loadAttendanceForDate() }
-
-        loadAttendanceForDate()
-    }
-
-    private fun saveAttendanceRecord() {
-        val date = etAttendanceDate.text.toString().trim()
-        val studentId = etStudentId.text.toString().trim()
-        val studentName = etStudentName.text.toString().trim()
-        val statuses = AttendanceRecordStatus.entries.toTypedArray()
-        val pos = spAttendanceStatus.selectedItemPosition.coerceIn(0, statuses.lastIndex)
-        val status = statuses[pos]
-        val note = etAttendanceNote.text.toString().trim()
-
-        btnSaveAttendance.isEnabled = false
-        AttendanceRepository.saveAttendance(
-            studentId = studentId,
-            studentName = studentName,
-            date = date,
-            status = status,
-            note = note,
-            onSuccess = { _ ->
-                if (isFinishing || isDestroyed) return@saveAttendance
-                btnSaveAttendance.isEnabled = true
-                etStudentId.text.clear()
-                etStudentName.text.clear()
-                etAttendanceNote.text.clear()
-                Toast.makeText(this, "Attendance saved (${status.label}).", Toast.LENGTH_SHORT).show()
-                loadAttendanceForDate()
-            },
-            onError = { err ->
-                if (isFinishing || isDestroyed) return@saveAttendance
-                btnSaveAttendance.isEnabled = true
-                Toast.makeText(this, err, Toast.LENGTH_SHORT).show()
+        btnMarkPresent.setOnClickListener {
+            val code = etCodeInput.text.toString().trim().uppercase(Locale.getDefault())
+            if (code.isEmpty()) {
+                Toast.makeText(this, "Please enter student code", Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
             }
-        )
-    }
-
-    private fun loadAttendanceForDate() {
-        val date = etAttendanceDate.text.toString().trim()
-        if (date.isEmpty()) {
-            Toast.makeText(this, "Enter date first.", Toast.LENGTH_SHORT).show()
-            return
+            markAttendanceByCode(code, "Present")
         }
 
-        AttendanceRepository.fetchAttendanceByDate(
-            date = date,
-            onResult = { list ->
-                if (isFinishing || isDestroyed) return@fetchAttendanceByDate
-                records.clear()
-                records.addAll(list)
-                adapter.notifyDataSetChanged()
-                tvAttendanceEmpty.visibility = if (records.isEmpty()) View.VISIBLE else View.GONE
-                rvAttendanceList.visibility = if (records.isEmpty()) View.GONE else View.VISIBLE
-            },
-            onError = { err ->
-                if (isFinishing || isDestroyed) return@fetchAttendanceByDate
-                Toast.makeText(this, err, Toast.LENGTH_SHORT).show()
+        etFilterDate.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+                renderFilteredHistory(s.toString().trim())
             }
-        )
+            override fun afterTextChanged(s: Editable?) {}
+        })
+
+        listenToAttendanceHistory()
     }
 
-    private class AttendanceAdapter(
-        private val items: List<AttendanceRecord>
-    ) : RecyclerView.Adapter<AttendanceAdapter.AttendanceViewHolder>() {
+    private fun markAttendanceByCode(studentCode: String, status: String) {
+        db.collection("students")
+            .whereEqualTo("studentCode", studentCode)
+            .limit(1)
+            .get()
+            .addOnSuccessListener { snapshot ->
+                if (snapshot.isEmpty) {
+                    Toast.makeText(this, "Student not found: $studentCode", Toast.LENGTH_SHORT).show()
+                    return@addOnSuccessListener
+                }
+                val doc = snapshot.documents[0]
+                val student = doc.toObject(Student::class.java)
+                val studentName = student?.fullName ?: "Unknown"
+                val studentUid = student?.uid?.ifBlank { doc.id } ?: doc.id
 
-        class AttendanceViewHolder(view: View) : RecyclerView.ViewHolder(view) {
-            val tvAttendanceStudentName: TextView = view.findViewById(R.id.tvAttendanceStudentName)
-            val tvAttendanceStatus: TextView = view.findViewById(R.id.tvAttendanceStatus)
-            val tvAttendanceMeta: TextView = view.findViewById(R.id.tvAttendanceMeta)
+                val recordDoc = db.collection("attendance").document()
+                val record = AttendanceRecord(
+                    id = recordDoc.id,
+                    studentUid = studentUid,
+                    studentCode = studentCode,
+                    studentName = studentName,
+                    date = todayDate,
+                    time = currentTime,
+                    status = status,
+                    markedBy = "Admin"
+                )
+
+                recordDoc.set(record)
+                    .addOnSuccessListener {
+                        etCodeInput.text.clear()
+                        Toast.makeText(this, "$status marked for $studentCode", Toast.LENGTH_SHORT).show()
+                    }
+                    .addOnFailureListener { e ->
+                        Toast.makeText(this, "Failed: ${e.message}", Toast.LENGTH_SHORT).show()
+                    }
+            }
+            .addOnFailureListener { e ->
+                Toast.makeText(this, "Lookup failed: ${e.message}", Toast.LENGTH_SHORT).show()
+            }
+    }
+
+    private fun listenToAttendanceHistory() {
+        db.collection("attendance")
+            .orderBy("timestamp", Query.Direction.DESCENDING)
+            .addSnapshotListener { snapshots, error ->
+                if (error != null) {
+                    Toast.makeText(this, "History error: ${error.message}", Toast.LENGTH_SHORT).show()
+                    return@addSnapshotListener
+                }
+                allRecords.clear()
+                snapshots?.forEach { doc ->
+                    val item = doc.toObject(AttendanceRecord::class.java).apply {
+                        if (id.isBlank()) id = doc.id
+                    }
+                    allRecords.add(item)
+                }
+                renderFilteredHistory(etFilterDate.text.toString().trim())
+            }
+    }
+
+    private fun renderFilteredHistory(dateFilter: String) {
+        val filtered = if (dateFilter.isEmpty()) {
+            allRecords
+        } else {
+            allRecords.filter { it.date.contains(dateFilter, ignoreCase = true) }
         }
-
-        override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): AttendanceViewHolder {
-            val view = LayoutInflater.from(parent.context)
-                .inflate(R.layout.item_attendance_record, parent, false)
-            return AttendanceViewHolder(view)
-        }
-
-        override fun onBindViewHolder(holder: AttendanceViewHolder, position: Int) {
-            val item = items[position]
-            val statusLabel = AttendanceRecordStatus.entries
-                .firstOrNull { it.name == item.status }?.label ?: item.status
-
-            holder.tvAttendanceStudentName.text = item.studentName
-            holder.tvAttendanceStatus.text = statusLabel.uppercase()
-            val notePart = if (item.note.isNotBlank()) " • ${item.note}" else ""
-            holder.tvAttendanceMeta.text = "Date: ${item.date}$notePart"
-        }
-
-        override fun getItemCount(): Int = items.size
+        attendanceAdapter.updateRecords(filtered)
     }
 }
