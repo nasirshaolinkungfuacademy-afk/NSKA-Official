@@ -14,6 +14,24 @@ import com.google.firebase.firestore.FirebaseFirestore
 import com.nska.app.databinding.ActivityLeaderboardBinding
 import com.nska.app.databinding.ItemLeaderboardRowBinding
 
+data class StudentModel(
+    val id: String = "",
+    val fullName: String = "",
+    val name: String = "",
+    val studentCode: String = "",
+    val phone: String = "",
+    val style: String = "",
+    val branchName: String = "",
+    val beltRank: String = "",
+    val monthlyFee: Double = 0.0,
+    val pendingDue: Double = 0.0,
+    val practiceMinutes: Int = 0,
+    val streakDays: Int = 0
+) {
+    val displayName: String
+        get() = fullName.ifBlank { name }
+}
+
 class LeaderboardActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityLeaderboardBinding
@@ -99,7 +117,7 @@ class LeaderboardActivity : AppCompatActivity() {
 
                 binding.tvTopChampionName.text =
                     if (top != null) {
-                        val displayName = top.fullName.ifBlank { "Warrior" }
+                        val displayName = top.displayName.ifBlank { "Warrior" }
                         "$displayName (${top.practiceMinutes} min)"
                     } else {
                         "No warriors ranked yet"
@@ -131,7 +149,7 @@ class LeaderboardActivity : AppCompatActivity() {
             sb.append("No warriors ranked yet.")
         } else {
             leaders.take(10).forEachIndexed { index, student ->
-                val name = student.fullName.ifBlank { "Warrior" }
+                val name = student.displayName.ifBlank { "Warrior" }
                 val beltPart = if (student.beltRank.isNotBlank()) " (${student.beltRank})" else ""
                 sb.append(
                     "#${index + 1} $name — ${student.practiceMinutes} min$beltPart\n"
@@ -178,7 +196,7 @@ class LeaderboardActivity : AppCompatActivity() {
 
             b.tvLeaderboardRankBadge.text = "#${position + 1}"
 
-            b.tvLeaderboardWarriorName.text = student.fullName.ifBlank { "Warrior" }
+            b.tvLeaderboardWarriorName.text = student.displayName.ifBlank { "Warrior" }
 
             b.tvLeaderboardWarriorMeta.text =
                 listOf(
