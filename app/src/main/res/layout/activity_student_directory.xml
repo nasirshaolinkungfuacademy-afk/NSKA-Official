@@ -1,149 +1,250 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<androidx.constraintlayout.widget.ConstraintLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
-    android:id="@+id/layoutStudentDirectoryRoot"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/nska_bg_dark"
-    android:padding="14dp">
+    android:background="#0B0B0D">
 
-    <!-- Reusable Top Header & Stat Strip -->
-    <include
-        android:id="@+id/layoutDirectoryHeader"
-        layout="@layout/view_warrior_stat_header"
+    <!-- Top Header -->
+    <LinearLayout
+        android:id="@+id/topBar"
         android:layout_width="0dp"
-        android:layout_height="wrap_content"
-        app:layout_constraintEnd_toEndOf="parent"
+        android:layout_height="56dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingHorizontal="16dp"
+        app:layout_constraintTop_toTopOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="parent" />
+        app:layout_constraintEnd_toEndOf="parent">
 
-    <!-- Search Input -->
-    <EditText
-        android:id="@+id/etDirectorySearch"
-        android:layout_width="0dp"
-        android:layout_height="48dp"
-        android:layout_marginTop="12dp"
-        android:background="@drawable/bg_dark_input_box"
-        android:hint="Search warrior name, ID, or belt..."
-        android:imeOptions="actionSearch"
-        android:inputType="text"
-        android:maxLines="1"
-        android:paddingHorizontal="14dp"
-        android:textColor="@color/nska_text_primary"
-        android:textColorHint="#8A8A98"
-        android:textSize="13sp"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@+id/layoutDirectoryHeader" />
+        <ImageButton
+            android:id="@+id/btnBack"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="Back"
+            android:src="@drawable/ic_arrow_back"
+            app:tint="#FFFFFF" />
 
-    <!-- Program Filter Pills -->
-    <HorizontalScrollView
-        android:id="@+id/scrollDirectoryFilters"
+        <TextView
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="12dp"
+            android:layout_weight="1"
+            android:text="Student Directory"
+            android:textColor="#FFFFFF"
+            android:textSize="20sp"
+            android:textStyle="bold" />
+
+        <ImageButton
+            android:id="@+id/btnAddStudent"
+            android:layout_width="42dp"
+            android:layout_height="42dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="Add Student"
+            android:src="@android:drawable/ic_input_add"
+            app:tint="#E11D2A" />
+    </LinearLayout>
+
+    <!-- Search Box -->
+    <com.google.android.material.card.MaterialCardView
+        android:id="@+id/cardSearch"
         android:layout_width="0dp"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="10dp"
-        android:scrollbars="none"
-        app:layout_constraintEnd_toEndOf="parent"
+        android:layout_height="50dp"
+        android:layout_marginHorizontal="16dp"
+        android:layout_marginTop="8dp"
+        app:cardBackgroundColor="#141418"
+        app:cardCornerRadius="12dp"
+        app:strokeColor="#26262E"
+        app:strokeWidth="1dp"
+        app:layout_constraintTop_toBottomOf="@id/topBar"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@+id/etDirectorySearch">
+        app:layout_constraintEnd_toEndOf="parent">
 
         <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingHorizontal="14dp">
+
+            <ImageView
+                android:layout_width="20dp"
+                android:layout_height="20dp"
+                android:contentDescription="Search"
+                android:src="@android:drawable/ic_menu_search"
+                app:tint="#8E8E98" />
+
+            <EditText
+                android:id="@+id/etSearchStudent"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_marginStart="10dp"
+                android:layout_weight="1"
+                android:background="@null"
+                android:hint="Search by Name, ID, Phone, Guardian..."
+                android:imeOptions="actionSearch"
+                android:inputType="text"
+                android:maxLines="1"
+                android:textColor="#FFFFFF"
+                android:textColorHint="#7A7A86"
+                android:textSize="14sp" />
+        </LinearLayout>
+    </com.google.android.material.card.MaterialCardView>
+
+    <!-- Status & Belt Filter Row -->
+    <LinearLayout
+        android:id="@+id/filterRow"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginHorizontal="16dp"
+        android:layout_marginTop="10dp"
+        android:orientation="horizontal"
+        app:layout_constraintTop_toBottomOf="@id/cardSearch"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent">
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="6dp"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="4dp"
+                android:text="Status"
+                android:textColor="#9A9AA4"
+                android:textSize="12sp" />
+
+            <Spinner
+                android:id="@+id/spStatusFilter"
+                android:layout_width="match_parent"
+                android:layout_height="46dp"
+                android:background="#141418"
+                android:paddingHorizontal="10dp" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="6dp"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="4dp"
+                android:text="Belt Filter"
+                android:textColor="#9A9AA4"
+                android:textSize="12sp" />
+
+            <Spinner
+                android:id="@+id/spBeltFilter"
+                android:layout_width="match_parent"
+                android:layout_height="46dp"
+                android:background="#141418"
+                android:paddingHorizontal="10dp" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <!-- Style / Program Filter Row -->
+    <LinearLayout
+        android:id="@+id/styleFilterRow"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginHorizontal="16dp"
+        android:layout_marginTop="8dp"
+        android:orientation="vertical"
+        app:layout_constraintTop_toBottomOf="@id/filterRow"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent">
+
+        <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:orientation="horizontal">
+            android:layout_marginBottom="4dp"
+            android:text="Style / Fitness Program"
+            android:textColor="#9A9AA4"
+            android:textSize="12sp" />
 
-            <TextView
-                android:id="@+id/chipFilterAll"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginEnd="8dp"
-                android:background="@drawable/bg_red_pill_badge"
-                android:clickable="true"
-                android:focusable="true"
-                android:paddingHorizontal="14dp"
-                android:paddingVertical="7dp"
-                android:text="ALL"
-                android:textColor="@color/nska_text_primary"
-                android:textSize="11sp"
-                android:textStyle="bold" />
+        <Spinner
+            android:id="@+id/spStyleFilter"
+            android:layout_width="match_parent"
+            android:layout_height="46dp"
+            android:background="#141418"
+            android:paddingHorizontal="10dp" />
+    </LinearLayout>
 
-            <TextView
-                android:id="@+id/chipFilterKungFu"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginEnd="8dp"
-                android:background="@drawable/bg_warrior_stat_pill"
-                android:clickable="true"
-                android:focusable="true"
-                android:paddingHorizontal="14dp"
-                android:paddingVertical="7dp"
-                android:text="KUNG FU"
-                android:textColor="#D4D4DC"
-                android:textSize="11sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:id="@+id/chipFilterSanda"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginEnd="8dp"
-                android:background="@drawable/bg_warrior_stat_pill"
-                android:clickable="true"
-                android:focusable="true"
-                android:paddingHorizontal="14dp"
-                android:paddingVertical="7dp"
-                android:text="SANDA"
-                android:textColor="#D4D4DC"
-                android:textSize="11sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:id="@+id/chipFilterSelfDefense"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:background="@drawable/bg_warrior_stat_pill"
-                android:clickable="true"
-                android:focusable="true"
-                android:paddingHorizontal="14dp"
-                android:paddingVertical="7dp"
-                android:text="SELF-DEFENSE"
-                android:textColor="#D4D4DC"
-                android:textSize="11sp"
-                android:textStyle="bold" />
-        </LinearLayout>
-    </HorizontalScrollView>
-
-    <!-- Directory RecyclerView -->
-    <androidx.recyclerview.widget.RecyclerView
-        android:id="@+id/rvStudentDirectory"
+    <!-- Directory Count & Reset Strip -->
+    <LinearLayout
+        android:id="@+id/countRow"
         android:layout_width="0dp"
-        android:layout_height="0dp"
-        android:layout_marginTop="12dp"
-        android:clipToPadding="false"
-        android:paddingBottom="16dp"
-        app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintEnd_toEndOf="parent"
+        android:layout_height="wrap_content"
+        android:layout_marginHorizontal="16dp"
+        android:layout_marginTop="8dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        app:layout_constraintTop_toBottomOf="@id/styleFilterRow"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@+id/scrollDirectoryFilters"
-        tools:listitem="@layout/item_warrior_student_card" />
+        app:layout_constraintEnd_toEndOf="parent">
+
+        <TextView
+            android:id="@+id/tvDirectoryCount"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:textColor="#8E8E98"
+            android:textSize="12sp"
+            tools:text="Showing 4 of 4 Warriors" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnResetFilters"
+            style="@style/Widget.MaterialComponents.Button.TextButton"
+            android:layout_width="wrap_content"
+            android:layout_height="34dp"
+            android:minWidth="0dp"
+            android:paddingHorizontal="8dp"
+            android:text="Reset"
+            android:textAllCaps="false"
+            android:textColor="#E11D2A"
+            android:textSize="12sp" />
+    </LinearLayout>
 
     <!-- Empty State -->
     <TextView
-        android:id="@+id/tvDirectoryEmpty"
-        android:layout_width="wrap_content"
+        android:id="@+id/tvEmptyDirectory"
+        android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:background="@drawable/bg_crimson_glow_card"
-        android:paddingHorizontal="20dp"
-        android:paddingVertical="14dp"
-        android:text="NO MATCHING WARRIORS"
-        android:textColor="@color/nska_crimson_bright"
-        android:textSize="12sp"
-        android:textStyle="bold"
+        android:layout_marginHorizontal="24dp"
+        android:gravity="center"
+        android:text="No warriors match the current search or filter."
+        android:textColor="#8E8E98"
+        android:textSize="14sp"
         android:visibility="gone"
-        app:layout_constraintBottom_toBottomOf="@+id/rvStudentDirectory"
-        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/countRow"
+        app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="@+id/rvStudentDirectory" />
+        app:layout_constraintEnd_toEndOf="parent" />
+
+    <!-- Students RecyclerView -->
+    <androidx.recyclerview.widget.RecyclerView
+        android:id="@+id/rvStudents"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:layout_marginHorizontal="16dp"
+        android:layout_marginTop="6dp"
+        android:clipToPadding="false"
+        android:paddingBottom="16dp"
+        app:layout_constraintTop_toBottomOf="@id/countRow"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        tools:listitem="@layout/item_student_directory" />
 
 </androidx.constraintlayout.widget.ConstraintLayout>
