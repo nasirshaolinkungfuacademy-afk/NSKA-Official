@@ -49,7 +49,7 @@ class AttendanceActivity : AppCompatActivity() {
         val today = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Date())
         etAttendanceDate.setText(today)
 
-        val statuses = AttendanceStatus.values()
+        val statuses = AttendanceRecordStatus.entries.toTypedArray()
         spAttendanceStatus.adapter = ArrayAdapter(
             this,
             android.R.layout.simple_spinner_dropdown_item,
@@ -70,7 +70,7 @@ class AttendanceActivity : AppCompatActivity() {
         val date = etAttendanceDate.text.toString().trim()
         val studentId = etStudentId.text.toString().trim()
         val studentName = etStudentName.text.toString().trim()
-        val statuses = AttendanceStatus.values()
+        val statuses = AttendanceRecordStatus.entries.toTypedArray()
         val pos = spAttendanceStatus.selectedItemPosition.coerceIn(0, statuses.lastIndex)
         val status = statuses[pos]
         val note = etAttendanceNote.text.toString().trim()
@@ -141,7 +141,7 @@ class AttendanceActivity : AppCompatActivity() {
 
         override fun onBindViewHolder(holder: AttendanceViewHolder, position: Int) {
             val item = items[position]
-            val statusLabel = AttendanceStatus.values()
+            val statusLabel = AttendanceRecordStatus.entries
                 .firstOrNull { it.name == item.status }?.label ?: item.status
 
             holder.tvAttendanceStudentName.text = item.studentName
