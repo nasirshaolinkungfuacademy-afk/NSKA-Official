@@ -1,5 +1,6 @@
 package com.nska.app
 
+import android.content.Context
 import android.content.Intent
 import android.graphics.Canvas
 import android.graphics.Color
@@ -9,7 +10,9 @@ import android.os.Bundle
 import android.text.Editable
 import android.text.TextWatcher
 import android.view.LayoutInflater
+import android.view.View
 import android.view.ViewGroup
+import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.FileProvider
@@ -31,17 +34,38 @@ class FeeHistoryActivity : AppCompatActivity() {
     private val auth by lazy { FirebaseAuth.getInstance() }
     private val firestore by lazy { FirebaseFirestore.getInstance() }
 
+    private var academyId: String = ""
+    private var academyName: String = ""
+
     private val allTx = mutableListOf<FeeTransaction>()
     private val visibleTx = mutableListOf<FeeTransaction>()
     private lateinit var adapter: FeeHistoryAdapter
 
     private fun academyDocRef() = firestore.collection("academies")
-        .document(auth.currentUser?.uid ?: "default_academy")
+        .document(academyId.ifEmpty { "default_academy" })
+
+    private fun findViewByName(idName: String): View? {
+        val id = resources.getIdentifier(idName, "id", packageName)
+        return if (id != 0) findViewById(id) else null
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         binding = ActivityFeeHistoryBinding.inflate(layoutInflater)
         setContentView(binding.root)
+
+        val prefs = getSharedPreferences("academy_prefs", Context.MODE_PRIVATE)
+        academyId = intent.getStringExtra("EXTRA_USER_UID")
+            ?.trim()
+            .orEmpty()
+            .ifEmpty { intent.getStringExtra("academy_id")?.trim().orEmpty() }
+            .ifEmpty { prefs.getString("academy_id", "").orEmpty().trim() }
+            .ifEmpty { auth.currentUser?.uid.orEmpty() }
+
+        academyName = intent.getStringExtra("ACADEMY_NAME")
+            ?.trim()
+            .orEmpty()
+            .ifEmpty { prefs.getString("academy_name", "").orEmpty().trim() }
 
         binding.btnBack.setOnClickListener { finish() }
 
@@ -61,10 +85,17 @@ class FeeHistoryActivity : AppCompatActivity() {
     }
 
     private fun loadTransactions() {
+        if (academyId.isEmpty()) {
+            Toast.makeText(this, "Academy session not found", Toast.LENGTH_SHORT).show()
+            binding.tvTotalCollectedAmount.text = formatPkr(0.0)
+            filterTransactions()
+            return
+        }
+
         academyDocRef().collection("fee_transactions")
             .orderBy("timestamp", Query.Direction.DESCENDING)
             .addSnapshotListener { snap, err ->
-                if (err != null || snap == null) return@addSnapshotListener
+                if (err != null || snap == null || isFinishing || isDestroyed) return@addSnapshotListener
                 allTx.clear()
                 var totalCollected = 0.0
                 for (doc in snap.documents) {
@@ -74,30 +105,35 @@ class FeeHistoryActivity : AppCompatActivity() {
                         totalCollected += item.amountPkr
                     }
                 }
-                binding.tvTotalCollectedAmount.text = formatRs(totalCollected)
+                binding.tvTotalCollectedAmount.text = formatPkr(totalCollected)
                 filterTransactions()
             }
     }
 
     private fun filterTransactions() {
-        val q = binding.etSearchFeeHistory.text?.toString()?.trim()?.lowercase(Locale.getDefault()).orEmpty()
+        val q = binding.etSearchFeeHistory.text?.toString()?.trim()?.lowercase(Locale.US).orEmpty()
         visibleTx.clear()
         for (tx in allTx) {
             if (q.isEmpty() ||
-                tx.studentName.lowercase(Locale.getDefault()).contains(q) ||
-                tx.studentCode.lowercase(Locale.getDefault()).contains(q) ||
-                tx.receiptNo.lowercase(Locale.getDefault()).contains(q)
+                tx.studentName.lowercase(Locale.US).contains(q) ||
+                tx.studentCode.lowercase(Locale.US).contains(q) ||
+                tx.receiptNo.lowercase(Locale.US).contains(q) ||
+                tx.paymentMethod.lowercase(Locale.US).contains(q)
             ) {
                 visibleTx.add(tx)
             }
         }
+
+        val emptyView = (findViewByName("tvEmptyFeeHistory") ?: findViewByName("tvFeeHistoryEmpty")) as? TextView
+        emptyView?.visibility = if (visibleTx.isEmpty()) View.VISIBLE else View.GONE
+
         adapter.notifyDataSetChanged()
     }
 
     private fun exportReceiptPdf(tx: FeeTransaction) {
         try {
             val doc = PdfDocument()
-            val pageInfo = PdfDocument.PageInfo.Builder(420, 600, 1).create()
+            val pageInfo = PdfDocument.PageInfo.Builder(420, 620, 1).create()
             val page = doc.startPage(pageInfo)
             val canvas: Canvas = page.canvas
 
@@ -105,7 +141,7 @@ class FeeHistoryActivity : AppCompatActivity() {
             val redPaint = Paint().apply { color = Color.parseColor("#D90429") }
             val titlePaint = Paint().apply {
                 color = Color.WHITE
-                textSize = 20f
+                textSize = 18f
                 isFakeBoldText = true
             }
             val bodyPaint = Paint().apply {
@@ -113,20 +149,26 @@ class FeeHistoryActivity : AppCompatActivity() {
                 textSize = 14f
             }
 
-            canvas.drawRect(0f, 0f, 420f, 600f, bgPaint)
+            canvas.drawRect(0f, 0f, 420f, 620f, bgPaint)
             canvas.drawRect(0f, 0f, 420f, 70f, redPaint)
-            canvas.drawText("FEE RECEIPT • ${tx.receiptNo}", 20f, 42f, titlePaint)
+            val headerLabel = if (academyName.isNotBlank()) {
+                "$academyName • ${tx.receiptNo}"
+            } else {
+                "FEE RECEIPT • ${tx.receiptNo}"
+            }
+            canvas.drawText(headerLabel, 20f, 42f, titlePaint)
 
             var y = 115f
             val lines = listOf(
-                "Student: ${tx.studentName}",
-                "Student ID: ${tx.studentCode}",
+                "Receipt No: ${tx.receiptNo}",
+                "Warrior: ${tx.studentName.ifBlank { "Warrior" }}",
+                "Warrior ID: ${tx.studentCode.ifBlank { "-" }}",
                 "Branch: ${tx.branchName.ifBlank { "Main" }}",
-                "Fee Month: ${tx.feeMonth}",
-                "Paid Amount: ${formatRs(tx.amountPkr)}",
-                "Remaining Due: ${formatRs(tx.dueAmountPkr)}",
-                "Method: ${tx.paymentMethod}",
-                "Date: ${tx.paidDate}",
+                "Fee Month: ${tx.feeMonth.ifBlank { "-" }}",
+                "Paid Amount: ${formatPkr(tx.amountPkr)}",
+                "Remaining Due: ${formatPkr(tx.dueAmountPkr)}",
+                "Method: ${tx.paymentMethod.ifBlank { "Cash" }}",
+                "Date: ${tx.paidDate.ifBlank { "-" }}",
                 "Remarks: ${tx.remarks.ifBlank { "-" }}"
             )
             for (line in lines) {
@@ -136,8 +178,9 @@ class FeeHistoryActivity : AppCompatActivity() {
 
             doc.finishPage(page)
 
+            val safeReceipt = tx.receiptNo.replace(Regex("[^A-Za-z0-9_-]"), "_").ifBlank { "receipt" }
             val outDir = File(cacheDir, "receipts").apply { mkdirs() }
-            val outFile = File(outDir, "${tx.receiptNo}.pdf")
+            val outFile = File(outDir, "$safeReceipt.pdf")
             FileOutputStream(outFile).use { doc.writeTo(it) }
             doc.close()
 
@@ -149,17 +192,18 @@ class FeeHistoryActivity : AppCompatActivity() {
             val shareIntent = Intent(Intent.ACTION_SEND).apply {
                 type = "application/pdf"
                 putExtra(Intent.EXTRA_STREAM, uri)
+                putExtra(Intent.EXTRA_SUBJECT, "Fee Receipt - ${tx.receiptNo}")
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             }
             startActivity(Intent.createChooser(shareIntent, "Share Fee Receipt PDF"))
         } catch (e: Exception) {
-            Toast.makeText(this, "PDF error: ${e.message}", Toast.LENGTH_LONG).show()
+            Toast.makeText(this, "PDF export failed: ${e.message}", Toast.LENGTH_LONG).show()
         }
     }
 
-    private fun formatRs(amount: Double): String {
+    private fun formatPkr(amount: Double): String {
         val f = NumberFormat.getNumberInstance(Locale.US).format(amount.toLong())
-        return "Rs $f"
+        return "PKR $f"
     }
 
     private class FeeHistoryAdapter(
@@ -177,11 +221,11 @@ class FeeHistoryActivity : AppCompatActivity() {
         override fun onBindViewHolder(holder: VH, position: Int) {
             val tx = items[position]
             val b = holder.binding
-            b.tvFeeStudentName.text = tx.studentName
+            b.tvFeeStudentName.text = tx.studentName.ifBlank { "Warrior" }
             b.tvFeeIdAndMethod.text = "${tx.studentCode} • ${tx.paymentMethod}"
             b.tvFeeReceiptNo.text = "Receipt: ${tx.receiptNo}"
             val formatted = NumberFormat.getNumberInstance(Locale.US).format(tx.amountPkr.toLong())
-            b.tvFeeAmountPkr.text = "Rs $formatted"
+            b.tvFeeAmountPkr.text = "PKR $formatted"
             b.tvFeePaidDate.text = tx.paidDate
             b.btnExportFeePdf.setOnClickListener { onPdfClick(tx) }
         }
