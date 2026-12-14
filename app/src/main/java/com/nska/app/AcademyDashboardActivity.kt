@@ -279,3 +279,35 @@ class AcademyDashboardActivity : AppCompatActivity() {
             .show()
     }
 }
+
+class DailyQuestsActivity : AppCompatActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        Toast.makeText(this, "Daily Quests module coming soon", Toast.LENGTH_SHORT).show()
+        finish()
+    }
+}
+
+class EquipmentDetailsActivity : AppCompatActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        Toast.makeText(this, "Equipment Details module coming soon", Toast.LENGTH_SHORT).show()
+        finish()
+    }
+}
+
+class HelpSupportActivity : AppCompatActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        Toast.makeText(this, "Help & Support module coming soon", Toast.LENGTH_SHORT).show()
+        finish()
+    }
+}
+
+class AcademySettingsActivity : AppCompatActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        Toast.makeText(this, "Academy Settings module coming soon", Toast.LENGTH_SHORT).show()
+        finish()
+    }
+}
