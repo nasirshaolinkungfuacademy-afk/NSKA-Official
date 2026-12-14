@@ -42,7 +42,7 @@
             android:id="@+id/tvFeeAmountPkr"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Rs 0"
+            android:text="PKR 0"
             android:textColor="@color/nska_green_success"
             android:textSize="16sp"
             android:textStyle="bold" />
