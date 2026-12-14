@@ -305,7 +305,7 @@ class NoticeBoardActivity : AppCompatActivity() {
         val tvExpiryPicker = TextView(this).apply {
             text = "Expires: $chosenExpiry (Tap to change)"
             setTextColor(0xFFF59E0B.toInt())
-            textSize = 14sp
+            textSize = 14f
             setPadding(4, 18, 4, 14)
             setOnClickListener {
                 val cal = Calendar.getInstance()
@@ -503,73 +503,7 @@ class NoticeBoardActivity : AppCompatActivity() {
         private val items: List<NoticeItem>,
         private val onPinClick: (NoticeItem) -> Unit,
         private val onEditClick: (NoticeItem) -> Unit,
-            private fun togglePinNotice(notice: NoticeItem) {
-        if (academyId.isEmpty() || notice.id.isEmpty()) return
-        val nextPin = !notice.pinned
-        firestore.collection("academies")
-            .document(academyId)
-            .collection("notices")
-            .document(notice.id)
-            .update("pinned", nextPin)
-            .addOnSuccessListener {
-                if (isFinishing || isDestroyed) return@addOnSuccessListener
-                Toast.makeText(
-                    this,
-                    if (nextPin) "Notice pinned" else "Notice unpinned",
-                    Toast.LENGTH_SHORT
-                ).show()
-                loadNotices()
-            }
-            .addOnFailureListener { e ->
-                if (isFinishing || isDestroyed) return@addOnFailureListener
-                Toast.makeText(this, "Pin update failed: ${e.message}", Toast.LENGTH_SHORT).show()
-            }
-    }
-
-    private fun shareNotice(notice: NoticeItem) {
-        val styleLine = if (notice.styleTag.isNotEmpty() && !notice.styleTag.equals("All Styles", ignoreCase = true)) {
-            "\nDiscipline: ${notice.styleTag}"
-        } else {
-            ""
-        }
-        val expiryLine = if (notice.expiryDate.isNotEmpty()) "\nExpires: ${notice.expiryDate}" else ""
-        val shareBody =
-            "[${notice.category.uppercase(Locale.US)}] ${notice.title}\n" +
-                "Published: ${notice.publishedDate}$styleLine$expiryLine\n\n" +
-                notice.message
-        val intent = Intent(Intent.ACTION_SEND).apply {
-            type = "text/plain"
-            putExtra(Intent.EXTRA_TEXT, shareBody)
-        }
-        startActivity(Intent.createChooser(intent, "Share Notice"))
-    }
-
-    private fun confirmDeleteNotice(notice: NoticeItem) {
-        if (academyId.isEmpty() || notice.id.isEmpty()) return
-        AlertDialog.Builder(this)
-            .setTitle("Delete Notice")
-            .setMessage("Delete \"${notice.title}\" from Academy Notice Board?")
-            .setPositiveButton("Delete") { _, _ ->
-                firestore.collection("academies")
-                    .document(academyId)
-                    .collection("notices")
-                    .document(notice.id)
-                    .delete()
-                    .addOnSuccessListener {
-                        if (isFinishing || isDestroyed) return@addOnSuccessListener
-                        Toast.makeText(this, "Notice deleted", Toast.LENGTH_SHORT).show()
-                        loadNotices()
-                    }
-                    .addOnFailureListener { e ->
-                        if (isFinishing || isDestroyed) return@addOnFailureListener
-                        Toast.makeText(this, "Delete failed: ${e.message}", Toast.LENGTH_SHORT).show()
-                    }
-            }
-            .setNegativeButton("Cancel", null)
-            .show()
-    }
-
-    private class NoticeBoardAdapter(
+            private class NoticeBoardAdapter(
         private val items: List<NoticeItem>,
         private val onPinClick: (NoticeItem) -> Unit,
         private val onEditClick: (NoticeItem) -> Unit,
@@ -577,45 +511,54 @@ class NoticeBoardActivity : AppCompatActivity() {
         private val onDeleteClick: (NoticeItem) -> Unit
     ) : RecyclerView.Adapter<NoticeBoardAdapter.ViewHolder>() {
 
-        class ViewHolder(val binding: ItemNoticeCardBinding) :
-            RecyclerView.ViewHolder(binding.root)
+        class ViewHolder(val binding: ItemNoticeCardBinding) : RecyclerView.ViewHolder(binding.root)
 
         override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ViewHolder {
-            val inflater = LayoutInflater.from(parent.context)
-            return ViewHolder(ItemNoticeCardBinding.inflate(inflater, parent, false))
+            val b = ItemNoticeCardBinding.inflate(
+                LayoutInflater.from(parent.context),
+                parent,
+                false
+            )
+            return ViewHolder(b)
         }
 
         override fun onBindViewHolder(holder: ViewHolder, position: Int) {
-            val item = items[position]
+            val notice = items[position]
             val b = holder.binding
+            val ctx = holder.itemView.context
 
-            b.tvNoticeCategory.text = item.category.uppercase(Locale.US)
-            b.tvPinnedBadge.visibility = if (item.pinned) View.VISIBLE else View.GONE
-            b.tvNoticeTitle.text = item.title
-            b.tvNoticeBody.text = item.message
-
-            b.tvPublishedDate.text = if (item.publishedDate.isNotEmpty()) {
-                "Published: ${item.publishedDate}"
-            } else {
-                ""
+            fun bindTextByName(name: String, value: String) {
+                val id = ctx.resources.getIdentifier(name, "id", ctx.packageName)
+                val tv = if (id != 0) b.root.findViewById<TextView?>(id) else null
+                tv?.text = value
             }
 
-            if (item.expiryDate.isNotEmpty()) {
-                b.tvExpiryDate.visibility = View.VISIBLE
-                b.tvExpiryDate.text = "Expires: ${item.expiryDate}"
-            } else {
-                b.tvExpiryDate.visibility = View.GONE
+            fun bindClickByName(name: String, action: () -> Unit) {
+                val id = ctx.resources.getIdentifier(name, "id", ctx.packageName)
+                val view = if (id != 0) b.root.findViewById<View?>(id) else null
+                view?.setOnClickListener { action() }
             }
 
-            b.btnPinNotice.setImageResource(
-                if (item.pinned) android.R.drawable.btn_star_big_on
-                else android.R.drawable.btn_star_big_off
+            val prefix = if (notice.pinned) "📌 " else ""
+            bindTextByName("tvNoticeTitle", "$prefix${notice.title}")
+            bindTextByName("tvNoticeMessage", notice.message)
+            bindTextByName("tvNoticeBody", notice.message)
+
+            val metaParts = listOfNotNull(
+                notice.category.takeIf { it.isNotBlank() },
+                notice.styleTag.takeIf { it.isNotBlank() && !it.equals("All Styles", ignoreCase = true) },
+                notice.publishedDate.takeIf { it.isNotBlank() },
+                notice.expiryDate.takeIf { it.isNotBlank() }?.let { "Exp: $it" }
             )
+            val metaText = metaParts.joinToString(" • ")
+            bindTextByName("tvNoticeCategory", notice.category)
+            bindTextByName("tvNoticeDate", notice.publishedDate)
+            bindTextByName("tvNoticeMeta", metaText)
 
-            b.btnPinNotice.setOnClickListener { onPinClick(item) }
-            b.btnEditNotice.setOnClickListener { onEditClick(item) }
-            b.btnShareNotice.setOnClickListener { onShareClick(item) }
-            b.btnDeleteNotice.setOnClickListener { onDeleteClick(item) }
+            bindClickByName("btnPinNotice") { onPinClick(notice) }
+            bindClickByName("btnEditNotice") { onEditClick(notice) }
+            bindClickByName("btnShareNotice") { onShareClick(notice) }
+            bindClickByName("btnDeleteNotice") { onDeleteClick(notice) }
         }
 
         override fun getItemCount(): Int = items.size
