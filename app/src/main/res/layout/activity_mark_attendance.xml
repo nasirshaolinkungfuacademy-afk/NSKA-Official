@@ -8,15 +8,48 @@
     android:background="@color/nska_bg_dark"
     android:padding="14dp">
 
+    <!-- Top Back Bar -->
+    <LinearLayout
+        android:id="@+id/layoutAttendanceTopBar"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent">
+
+        <ImageButton
+            android:id="@+id/btnBack"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="Back"
+            android:src="@android:drawable/ic_menu_revert"
+            app:tint="@color/nska_text_primary" />
+
+        <TextView
+            android:id="@+id/tvAttendanceScreenTitle"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:layout_weight="1"
+            android:text="MARK DAILY ATTENDANCE"
+            android:textColor="@color/nska_text_primary"
+            android:textSize="16sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+
     <!-- Reusable Top Header & Stat Strip -->
     <include
         android:id="@+id/layoutAttendanceHeader"
         layout="@layout/view_warrior_stat_header"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="parent" />
+        app:layout_constraintTop_toBottomOf="@+id/layoutAttendanceTopBar" />
 
     <!-- Session Date & QR Scan Quick Action Strip -->
     <LinearLayout
@@ -55,7 +88,29 @@
                 android:textColor="@color/nska_text_primary"
                 android:textSize="13sp"
                 android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tvSelectedDate"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:text=""
+                android:textColor="@color/nska_text_primary"
+                android:textSize="12sp" />
         </LinearLayout>
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnChangeDate"
+            style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+            android:layout_width="wrap_content"
+            android:layout_height="40dp"
+            android:layout_marginEnd="6dp"
+            android:paddingHorizontal="10dp"
+            android:text="DATE"
+            android:textAllCaps="true"
+            android:textColor="@color/nska_text_primary"
+            android:textSize="11sp"
+            app:cornerRadius="10dp" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnOpenQrFromAttendance"
@@ -70,19 +125,66 @@
             app:cornerRadius="10dp" />
     </LinearLayout>
 
+    <!-- Summary & Quick Mark All Strip -->
+    <LinearLayout
+        android:id="@+id/layoutAttendanceSummaryBar"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="10dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@+id/layoutAttendanceSessionBar">
+
+        <TextView
+            android:id="@+id/tvAttendanceSummary"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="P: 0/0 (0%)  •  A: 0  •  L: 0"
+            android:textColor="@color/nska_text_primary"
+            android:textSize="12sp"
+            android:textStyle="bold" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnMarkAllPresent"
+            style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+            android:layout_width="wrap_content"
+            android:layout_height="38dp"
+            android:paddingHorizontal="10dp"
+            android:text="ALL PRESENT"
+            android:textAllCaps="true"
+            android:textColor="@color/nska_crimson_bright"
+            android:textSize="10sp"
+            android:textStyle="bold"
+            app:cornerRadius="8dp" />
+    </LinearLayout>
+
     <!-- Attendance Roll-Call RecyclerView -->
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/rvMarkAttendanceList"
         android:layout_width="0dp"
         android:layout_height="0dp"
-        android:layout_marginTop="12dp"
+        android:layout_marginTop="10dp"
         android:layout_marginBottom="10dp"
         android:clipToPadding="false"
         app:layout_constraintBottom_toTopOf="@+id/btnSaveAttendanceSession"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@+id/layoutAttendanceSessionBar"
+        app:layout_constraintTop_toBottomOf="@+id/layoutAttendanceSummaryBar"
         tools:listitem="@layout/item_attendance_mark" />
+
+    <!-- Keep compatibility reference for rvAttendanceStudents if used -->
+    <androidx.recyclerview.widget.RecyclerView
+        android:id="@+id/rvAttendanceStudents"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:visibility="gone"
+        app:layout_constraintBottom_toBottomOf="@+id/rvMarkAttendanceList"
+        app:layout_constraintEnd_toEndOf="@+id/rvMarkAttendanceList"
+        app:layout_constraintStart_toStartOf="@+id/rvMarkAttendanceList"
+        app:layout_constraintTop_toTopOf="@+id/rvMarkAttendanceList" />
 
     <!-- Empty State -->
     <TextView
@@ -115,5 +217,16 @@
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent" />
+
+    <!-- Compatibility alias for btnSubmitAttendance -->
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/btnSubmitAttendance"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:visibility="gone"
+        app:layout_constraintBottom_toBottomOf="@+id/btnSaveAttendanceSession"
+        app:layout_constraintEnd_toEndOf="@+id/btnSaveAttendanceSession"
+        app:layout_constraintStart_toStartOf="@+id/btnSaveAttendanceSession"
+        app:layout_constraintTop_toTopOf="@+id/btnSaveAttendanceSession" />
 
 </androidx.constraintlayout.widget.ConstraintLayout>
