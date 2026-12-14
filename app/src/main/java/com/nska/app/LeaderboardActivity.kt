@@ -1,9 +1,11 @@
 package com.nska.app
 
+import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.ViewGroup
+import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
@@ -14,162 +16,185 @@ import com.nska.app.databinding.ItemLeaderboardRowBinding
 
 class LeaderboardActivity : AppCompatActivity() {
 
-private lateinit var binding: ActivityLeaderboardBinding
+    private lateinit var binding: ActivityLeaderboardBinding
 
-private val auth by lazy { FirebaseAuth.getInstance() }
-private val firestore by lazy { FirebaseFirestore.getInstance() }
+    private val auth by lazy { FirebaseAuth.getInstance() }
+    private val firestore by lazy { FirebaseFirestore.getInstance() }
 
-private val leaders = mutableListOf<StudentModel>()
-private lateinit var adapter: LeaderboardAdapter
+    private var academyId: String = ""
+    private var academyName: String = ""
 
-private fun academyDocRef() =
-    firestore.collection("academies")
-        .document(auth.currentUser?.uid ?: "default_academy")
+    private val leaders = mutableListOf<StudentModel>()
+    private lateinit var adapter: LeaderboardAdapter
 
-override fun onCreate(savedInstanceState: Bundle?) {
-    super.onCreate(savedInstanceState)
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
 
-    binding = ActivityLeaderboardBinding.inflate(layoutInflater)
-    setContentView(binding.root)
+        binding = ActivityLeaderboardBinding.inflate(layoutInflater)
+        setContentView(binding.root)
 
-    binding.btnBack.setOnClickListener {
-        finish()
-    }
+        val prefs = getSharedPreferences("academy_prefs", Context.MODE_PRIVATE)
+        academyId = intent.getStringExtra("EXTRA_USER_UID")
+            ?.trim()
+            .orEmpty()
+            .ifEmpty { intent.getStringExtra("academy_id")?.trim().orEmpty() }
+            .ifEmpty { prefs.getString("academy_id", "").orEmpty().trim() }
+            .ifEmpty { auth.currentUser?.uid.orEmpty() }
 
-    adapter = LeaderboardAdapter(leaders)
+        academyName = intent.getStringExtra("ACADEMY_NAME")
+            ?.trim()
+            .orEmpty()
+            .ifEmpty { prefs.getString("academy_name", "").orEmpty().trim() }
 
-    binding.rvLeaderboard.layoutManager = LinearLayoutManager(this)
-    binding.rvLeaderboard.adapter = adapter
-
-    binding.btnShareLeaderboard.setOnClickListener {
-        shareStandings()
-    }
-
-    loadStandings()
-}
-
-private fun loadStandings() {
-
-    academyDocRef()
-        .collection("students")
-        .get()
-        .addOnSuccessListener { snap ->
-
-            if (isFinishing || isDestroyed) {
-                return@addOnSuccessListener
-            }
-
-            val list = mutableListOf<StudentModel>()
-
-            for (doc in snap.documents) {
-
-                val student = doc
-                    .toObject(StudentModel::class.java)
-                    ?.copy(id = doc.id)
-
-                if (student != null) {
-                    list.add(student)
-                }
-            }
-
-            list.sortByDescending {
-                it.practiceMinutes
-            }
-
-            leaders.clear()
-            leaders.addAll(list)
-
-            val top = leaders.firstOrNull()
-
-            binding.tvTopChampionName.text =
-                if (top != null) {
-                    "${top.fullName} (${top.practiceMinutes} min)"
-                } else {
-                    "No warriors ranked yet"
-                }
-
-            adapter.notifyDataSetChanged()
+        binding.btnBack.setOnClickListener {
+            finish()
         }
-}
 
-private fun shareStandings() {
+        adapter = LeaderboardAdapter(leaders)
 
-    val sb = StringBuilder(
-        "WARRIOR PRACTICE LEADERBOARD\n\n"
-    )
+        binding.rvLeaderboard.layoutManager = LinearLayoutManager(this)
+        binding.rvLeaderboard.adapter = adapter
 
-    leaders.take(10).forEachIndexed { index, student ->
+        binding.btnShareLeaderboard.setOnClickListener {
+            shareStandings()
+        }
 
-        sb.append(
-            "#${index + 1} ${student.fullName} — " +
-                "${student.practiceMinutes} min " +
-                "(${student.beltRank})\n"
+        loadStandings()
+    }
+
+    private fun loadStandings() {
+        if (academyId.isEmpty()) {
+            Toast.makeText(this, "Academy session not found", Toast.LENGTH_SHORT).show()
+            binding.tvTopChampionName.text = "No warriors ranked yet"
+            return
+        }
+
+        firestore.collection("academies")
+            .document(academyId)
+            .collection("students")
+            .get()
+            .addOnSuccessListener { snap ->
+                if (isFinishing || isDestroyed) {
+                    return@addOnSuccessListener
+                }
+
+                val list = mutableListOf<StudentModel>()
+
+                for (doc in snap.documents) {
+                    val student = doc
+                        .toObject(StudentModel::class.java)
+                        ?.copy(id = doc.id)
+
+                    if (student != null) {
+                        list.add(student)
+                    }
+                }
+
+                list.sortByDescending { it.practiceMinutes }
+
+                leaders.clear()
+                leaders.addAll(list)
+
+                val top = leaders.firstOrNull()
+
+                binding.tvTopChampionName.text =
+                    if (top != null) {
+                        val displayName = top.fullName.ifBlank { "Warrior" }
+                        "$displayName (${top.practiceMinutes} min)"
+                    } else {
+                        "No warriors ranked yet"
+                    }
+
+                adapter.notifyDataSetChanged()
+            }
+            .addOnFailureListener { e ->
+                if (isFinishing || isDestroyed) {
+                    return@addOnFailureListener
+                }
+                Toast.makeText(
+                    this,
+                    "Failed to load leaderboard: ${e.message}",
+                    Toast.LENGTH_SHORT
+                ).show()
+            }
+    }
+
+    private fun shareStandings() {
+        val header = if (academyName.isNotBlank()) {
+            "$academyName — PRACTICE LEADERBOARD\n\n"
+        } else {
+            "PRACTICE LEADERBOARD\n\n"
+        }
+        val sb = StringBuilder(header)
+
+        if (leaders.isEmpty()) {
+            sb.append("No warriors ranked yet.")
+        } else {
+            leaders.take(10).forEachIndexed { index, student ->
+                val name = student.fullName.ifBlank { "Warrior" }
+                val beltPart = if (student.beltRank.isNotBlank()) " (${student.beltRank})" else ""
+                sb.append(
+                    "#${index + 1} $name — ${student.practiceMinutes} min$beltPart\n"
+                )
+            }
+        }
+
+        val intent = Intent(Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(Intent.EXTRA_TEXT, sb.toString().trim())
+        }
+
+        startActivity(
+            Intent.createChooser(intent, "Share Leaderboard")
         )
     }
 
-    val intent = Intent(Intent.ACTION_SEND).apply {
-        type = "text/plain"
-        putExtra(
-            Intent.EXTRA_TEXT,
-            sb.toString().trim()
-        )
-    }
+    private class LeaderboardAdapter(
+        private val items: List<StudentModel>
+    ) : RecyclerView.Adapter<LeaderboardAdapter.VH>() {
 
-    startActivity(
-        Intent.createChooser(intent, "Share Leaderboard")
-    )
-}
+        class VH(
+            val binding: ItemLeaderboardRowBinding
+        ) : RecyclerView.ViewHolder(binding.root)
 
-private class LeaderboardAdapter(
-    private val items: List<StudentModel>
-) : RecyclerView.Adapter<LeaderboardAdapter.VH>() {
-
-    class VH(
-        val binding: ItemLeaderboardRowBinding
-    ) : RecyclerView.ViewHolder(binding.root)
-
-    override fun onCreateViewHolder(
-        parent: ViewGroup,
-        viewType: Int
-    ): VH {
-
-        val b = ItemLeaderboardRowBinding.inflate(
-            LayoutInflater.from(parent.context),
-            parent,
-            false
-        )
-
-        return VH(b)
-    }
-
-    override fun onBindViewHolder(
-        holder: VH,
-        position: Int
-    ) {
-
-        val student = items[position]
-        val b = holder.binding
-
-        b.tvLeaderboardRankBadge.text = "#${position + 1}"
-
-        b.tvLeaderboardWarriorName.text = student.fullName
-
-        b.tvLeaderboardWarriorMeta.text =
-            listOf(
-                student.beltRank,
-                "${student.streakDays}d streak"
+        override fun onCreateViewHolder(
+            parent: ViewGroup,
+            viewType: Int
+        ): VH {
+            val b = ItemLeaderboardRowBinding.inflate(
+                LayoutInflater.from(parent.context),
+                parent,
+                false
             )
-                .filter { it.isNotBlank() }
-                .joinToString(" • ")
+            return VH(b)
+        }
 
-        b.tvLeaderboardStreak.text =
-            "${student.streakDays} day streak"
+        override fun onBindViewHolder(
+            holder: VH,
+            position: Int
+        ) {
+            val student = items[position]
+            val b = holder.binding
 
-        b.tvLeaderboardPointsBadge.text =
-            "${student.practiceMinutes} MIN"
+            b.tvLeaderboardRankBadge.text = "#${position + 1}"
+
+            b.tvLeaderboardWarriorName.text = student.fullName.ifBlank { "Warrior" }
+
+            b.tvLeaderboardWarriorMeta.text =
+                listOf(
+                    student.beltRank,
+                    "${student.streakDays}d streak"
+                )
+                    .filter { it.isNotBlank() }
+                    .joinToString(" • ")
+
+            b.tvLeaderboardStreak.text =
+                "${student.streakDays} day streak"
+
+            b.tvLeaderboardPointsBadge.text =
+                "${student.practiceMinutes} MIN"
+        }
+
+        override fun getItemCount(): Int = items.size
     }
-
-    override fun getItemCount(): Int = items.size
-}
-
 }
