@@ -6,6 +6,7 @@ data class BeltExamRecord(
     val studentCode: String = "",
     val studentName: String = "",
     val nextRank: String = "",
+    val examLevel: String = "",
     val examFeePkr: Double = 0.0,
     val paidAmountPkr: Double = 0.0,
     val dueAmountPkr: Double = 0.0,
