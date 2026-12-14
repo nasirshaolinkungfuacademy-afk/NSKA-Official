@@ -6,18 +6,20 @@ import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.Query
 
-enum class AttendanceStatus(val label: String) {
+enum class AttendanceRecordStatus(val label: String) {
     PRESENT("Present"),
     ABSENT("Absent"),
     LEAVE("Leave")
 }
+
+typealias AttendanceStatus = AttendanceRecordStatus
 
 data class AttendanceRecord(
     val id: String = "",
     val studentId: String = "",
     val studentName: String = "",
     val date: String = "",
-    val status: String = AttendanceStatus.PRESENT.name,
+    val status: String = AttendanceRecordStatus.PRESENT.name,
     val note: String = "",
     val markedByUid: String = "",
     val createdAt: Timestamp? = null
@@ -44,7 +46,7 @@ object AttendanceRepository {
         studentId: String,
         studentName: String,
         date: String,
-        status: AttendanceStatus,
+        status: AttendanceRecordStatus,
         note: String = "",
         db: FirebaseFirestore = FirebaseFirestore.getInstance(),
         academyUid: String? = currentOwnerUid(),
