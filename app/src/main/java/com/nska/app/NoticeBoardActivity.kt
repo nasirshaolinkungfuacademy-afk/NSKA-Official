@@ -503,7 +503,7 @@ class NoticeBoardActivity : AppCompatActivity() {
         private val items: List<NoticeItem>,
         private val onPinClick: (NoticeItem) -> Unit,
         private val onEditClick: (NoticeItem) -> Unit,
-            private class NoticeBoardAdapter(
+        
         private val items: List<NoticeItem>,
         private val onPinClick: (NoticeItem) -> Unit,
         private val onEditClick: (NoticeItem) -> Unit,
