@@ -8,15 +8,71 @@
     android:background="@color/nska_bg_dark"
     android:padding="14dp">
 
+    <!-- Top Action Strip (Back & Report Month Selector) -->
+    <LinearLayout
+        android:id="@+id/layoutAttendanceHistoryTopBar"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent">
+
+        <ImageButton
+            android:id="@+id/btnBack"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="Back"
+            android:src="@android:drawable/ic_menu_revert"
+            app:tint="@color/nska_text_primary" />
+
+        <TextView
+            android:id="@+id/tvAttendanceHistoryTitle"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:layout_weight="1"
+            android:text="ATTENDANCE HISTORY"
+            android:textColor="@color/nska_text_primary"
+            android:textSize="15sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/tvAttendanceHistoryMonthLabel"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="6dp"
+            android:text="Month:"
+            android:textColor="#9A9AA8"
+            android:textSize="12sp" />
+
+        <TextView
+            android:id="@+id/tvAttendanceHistoryMonth"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:background="@drawable/bg_crimson_glow_card"
+            android:clickable="true"
+            android:focusable="true"
+            android:paddingHorizontal="10dp"
+            android:paddingVertical="6dp"
+            android:text="2026-12"
+            android:textColor="@color/nska_crimson_bright"
+            android:textSize="12sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+
     <!-- Reusable Top Header & Stat Strip -->
     <include
         android:id="@+id/layoutAttendanceHistoryHeader"
         layout="@layout/view_warrior_stat_header"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="parent" />
+        app:layout_constraintTop_toBottomOf="@+id/layoutAttendanceHistoryTopBar" />
 
     <!-- Filter Search Box -->
     <EditText
@@ -25,7 +81,7 @@
         android:layout_height="48dp"
         android:layout_marginTop="12dp"
         android:background="@drawable/bg_dark_input_box"
-        android:hint="Filter by warrior name, ID, or date..."
+        android:hint="Filter by warrior name, ID, or branch..."
         android:imeOptions="actionSearch"
         android:inputType="text"
         android:maxLines="1"
