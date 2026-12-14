@@ -11,6 +11,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.AdapterView
 import android.widget.ArrayAdapter
+import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
@@ -19,8 +20,9 @@ import androidx.recyclerview.widget.RecyclerView
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import com.nska.app.databinding.ActivityStudentDirectoryBinding
-import com.nska.app.databinding.ItemStudentDirectoryBinding
+import java.text.NumberFormat
 import java.util.Locale
+import kotlin.math.roundToLong
 
 data class StudentDirectoryItem(
     val id: String,
@@ -34,6 +36,17 @@ data class StudentDirectoryItem(
     val feeAmount: Double,
     val currencyCode: String
 )
+
+private fun formatPkrFee(amount: Double, currencyCode: String = "PKR"): String {
+    val code = currencyCode.trim().uppercase(Locale.US).ifEmpty { "PKR" }
+    val formatter = NumberFormat.getNumberInstance(Locale.US)
+    val rounded = amount.roundToLong()
+    return if (amount == rounded.toDouble()) {
+        "$code ${formatter.format(rounded)}"
+    } else {
+        "$code ${formatter.format(amount)}"
+    }
+}
 
 class StudentDirectoryActivity : AppCompatActivity() {
 
@@ -101,7 +114,7 @@ class StudentDirectoryActivity : AppCompatActivity() {
                     }
                 }
                 startActivity(intent)
-            } catch (e: Exception) {
+            } catch (_: Exception) {
                 Toast.makeText(this, "Add Student screen not configured yet", Toast.LENGTH_SHORT).show()
             }
         }
@@ -224,11 +237,7 @@ class StudentDirectoryActivity : AppCompatActivity() {
         adapter = StudentDirectoryAdapter(
             items = filteredStudents,
             onCardClick = { student ->
-                val formattedFee = CurrencyManager.formatAmount(
-                    student.feeAmount,
-                    student.currencyCode,
-                    this
-                )
+                val formattedFee = formatPkrFee(student.feeAmount, student.currencyCode)
                 val guardianText = if (student.guardian.isNotEmpty()) "\nGuardian: ${student.guardian}" else ""
                 Toast.makeText(
                     this,
@@ -246,7 +255,7 @@ class StudentDirectoryActivity : AppCompatActivity() {
                         }
                     }
                     startActivity(intent)
-                } catch (e: Exception) {
+                } catch (_: Exception) {
                     Toast.makeText(this, "Edit screen not configured yet", Toast.LENGTH_SHORT).show()
                 }
             },
@@ -264,7 +273,7 @@ class StudentDirectoryActivity : AppCompatActivity() {
             return
         }
 
-        val defaultCurrency = CurrencyManager.getDefaultCurrencyCode(this)
+        val defaultCurrency = "PKR"
 
         firestore.collection("academies")
             .document(academyId)
@@ -394,43 +403,56 @@ class StudentDirectoryActivity : AppCompatActivity() {
         private val onDeleteClick: (StudentDirectoryItem) -> Unit
     ) : RecyclerView.Adapter<StudentDirectoryAdapter.ViewHolder>() {
 
-        class ViewHolder(val binding: ItemStudentDirectoryBinding) :
-            RecyclerView.ViewHolder(binding.root)
+        class ViewHolder(view: View) : RecyclerView.ViewHolder(view) {
+            private fun findId(name: String): Int =
+                itemView.resources.getIdentifier(name, "id", itemView.context.packageName)
+
+            val tvStudentName: TextView? = itemView.findViewById(findId("tvStudentName"))
+            val tvStudentStatus: TextView? = itemView.findViewById(findId("tvStudentStatus"))
+            val tvStudentMeta: TextView? = itemView.findViewById(findId("tvStudentMeta"))
+            val tvStudentContactFee: TextView? = itemView.findViewById(findId("tvStudentContactFee"))
+            val btnEditStudent: View? = itemView.findViewById(findId("btnEditStudent"))
+            val btnDeleteStudent: View? = itemView.findViewById(findId("btnDeleteStudent"))
+        }
 
         override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ViewHolder {
             val inflater = LayoutInflater.from(parent.context)
-            return ViewHolder(ItemStudentDirectoryBinding.inflate(inflater, parent, false))
+            val layoutId = parent.resources.getIdentifier(
+                "item_student_directory",
+                "layout",
+                parent.context.packageName
+            )
+            val view = if (layoutId != 0) {
+                inflater.inflate(layoutId, parent, false)
+            } else {
+                inflater.inflate(android.R.layout.simple_list_item_2, parent, false)
+            }
+            return ViewHolder(view)
         }
 
         override fun onBindViewHolder(holder: ViewHolder, position: Int) {
             val item = items[position]
-            val b = holder.binding
-            val context = b.root.context
 
-            b.tvStudentName.text = item.name
-            b.tvStudentStatus.text = item.status
+            holder.tvStudentName?.text = item.name
+            holder.tvStudentStatus?.text = item.status
 
             val isActive = item.status.equals("Active", ignoreCase = true)
-            b.tvStudentStatus.setBackgroundColor(
+            holder.tvStudentStatus?.setBackgroundColor(
                 if (isActive) Color.parseColor("#183822") else Color.parseColor("#38181C")
             )
-            b.tvStudentStatus.setTextColor(
+            holder.tvStudentStatus?.setTextColor(
                 if (isActive) Color.parseColor("#4ADE80") else Color.parseColor("#F87171")
             )
 
-            b.tvStudentMeta.text = "ID: ${item.studentCode} | Belt: ${item.belt}"
+            holder.tvStudentMeta?.text = "ID: ${item.studentCode} | Belt: ${item.belt}"
 
-            val formattedFee = CurrencyManager.formatAmount(
-                item.feeAmount,
-                item.currencyCode,
-                context
-            )
+            val formattedFee = formatPkrFee(item.feeAmount, item.currencyCode)
             val phoneText = if (item.phone.isNotEmpty()) item.phone else "N/A"
-            b.tvStudentContactFee.text = "Phone: $phoneText | Fee: $formattedFee"
+            holder.tvStudentContactFee?.text = "Phone: $phoneText | Fee: $formattedFee"
 
-            b.root.setOnClickListener { onCardClick(item) }
-            b.btnEditStudent.setOnClickListener { onEditClick(item) }
-            b.btnDeleteStudent.setOnClickListener { onDeleteClick(item) }
+            holder.itemView.setOnClickListener { onCardClick(item) }
+            holder.btnEditStudent?.setOnClickListener { onEditClick(item) }
+            holder.btnDeleteStudent?.setOnClickListener { onDeleteClick(item) }
         }
 
         override fun getItemCount(): Int = items.size
