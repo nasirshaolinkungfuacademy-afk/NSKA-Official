@@ -1,155 +1,74 @@
 package com.nska.app.ui
 
-import android.content.Context
 import android.os.Bundle
-import android.view.View
+import android.widget.Button
+import android.widget.EditText
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
-import com.google.firebase.auth.FirebaseAuth
-import com.google.firebase.firestore.DocumentReference
+import com.google.android.material.switchmaterial.SwitchMaterial
 import com.google.firebase.firestore.FirebaseFirestore
-import com.google.firebase.firestore.SetOptions
-import com.nska.app.databinding.ActivityAcademySettingsBinding
+import com.nska.app.R
 
 class AcademySettingsActivity : AppCompatActivity() {
 
-    private lateinit var binding: ActivityAcademySettingsBinding
-    private val auth by lazy { FirebaseAuth.getInstance() }
-    private val firestore by lazy { FirebaseFirestore.getInstance() }
-    private var academyId: String = ""
+    private val db = FirebaseFirestore.getInstance()
+    private val settingsDocRef = db.collection("academy_settings").document("main")
 
-    private fun academyDocRef(): DocumentReference? {
-        if (academyId.isEmpty()) return null
-        return firestore.collection("academies").document(academyId)
-    }
+    private lateinit var etCoachName: EditText
+    private lateinit var etFeeLabel: EditText
+    private lateinit var swQrScan: SwitchMaterial
+    private lateinit var swStudentPortal: SwitchMaterial
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        binding = ActivityAcademySettingsBinding.inflate(layoutInflater)
-        setContentView(binding.root)
+        setContentView(R.layout.activity_academy_settings)
 
-        val academyPrefs = getSharedPreferences("academy_prefs", Context.MODE_PRIVATE)
-        academyId = intent.getStringExtra("EXTRA_USER_UID")
-            ?.trim()
-            .orEmpty()
-            .ifEmpty { intent.getStringExtra("academy_id")?.trim().orEmpty() }
-            .ifEmpty { academyPrefs.getString("academy_id", "").orEmpty().trim() }
-            .ifEmpty { auth.currentUser?.uid.orEmpty().trim() }
+        etCoachName = findViewById(R.id.etDefaultCoachName)
+        etFeeLabel = findViewById(R.id.etFeeDuePrefix)
+        swQrScan = findViewById(R.id.swEnableQrQuickScan)
+        swStudentPortal = findViewById(R.id.swAllowStudentPortal)
+        val btnSave = findViewById<Button>(R.id.btnSaveSettings)
 
-        findOptionalViewByName("btnBack")?.setOnClickListener { finish() }
+        btnSave.setOnClickListener { saveSettings() }
 
-        loadLocalSettings()
-        loadRemoteSettings()
-
-        binding.btnOpenFingerprintSettings.setOnClickListener {
-            Toast.makeText(
-                this,
-                "Biometric lock preferences can be configured on your device lock screen.",
-                Toast.LENGTH_SHORT
-            ).show()
-        }
-
-        binding.btnSaveAcademySettings.setOnClickListener {
-            saveAcademySettings()
-        }
+        loadSettings()
     }
 
-    private fun findOptionalViewByName(name: String): View? {
-        val id = resources.getIdentifier(name, "id", packageName)
-        return if (id != 0) findViewById(id) else null
-    }
-
-    private fun loadLocalSettings() {
-        val prefs = getSharedPreferences("academy_settings_prefs", Context.MODE_PRIVATE)
-        binding.switchCloudSync.isChecked = prefs.getBoolean("cloud_sync", true)
-        binding.switchFeeAlerts.isChecked = prefs.getBoolean("fee_alerts", true)
-        binding.switchQrAutoAttendance.isChecked = prefs.getBoolean("qr_auto_attendance", true)
-
-        val savedFee = prefs.getInt("default_monthly_fee", 0)
-        if (savedFee > 0) {
-            binding.etDefaultMonthlyFee.setText(savedFee.toString())
-        }
-    }
-
-    private fun loadRemoteSettings() {
-        val docRef = academyDocRef() ?: return
-        docRef.get()
+    private fun loadSettings() {
+        settingsDocRef.get()
             .addOnSuccessListener { doc ->
-                if (isFinishing || isDestroyed || !doc.exists()) return@addOnSuccessListener
-
-                doc.getBoolean("cloudSync")?.let { binding.switchCloudSync.isChecked = it }
-                doc.getBoolean("feeAlerts")?.let { binding.switchFeeAlerts.isChecked = it }
-                doc.getBoolean("qrAutoAttendance")?.let { binding.switchQrAutoAttendance.isChecked = it }
-
-                val fee = doc.getLong("defaultMonthlyFee")?.toInt() ?: 0
-                if (fee > 0) {
-                    binding.etDefaultMonthlyFee.setText(fee.toString())
+                if (doc != null && doc.exists()) {
+                    etCoachName.setText(doc.getString("leadCoachName") ?: "")
+                    etFeeLabel.setText(doc.getString("feeReminderLabel") ?: "")
+                    swQrScan.isChecked = doc.getBoolean("enableQrQuickScan") ?: true
+                    swStudentPortal.isChecked = doc.getBoolean("allowStudentPortal") ?: true
                 }
             }
-            .addOnFailureListener {
-                // Local preferences remain loaded as fallback
+            .addOnFailureListener { e ->
+                Toast.makeText(this, "Load error: ${e.message}", Toast.LENGTH_SHORT).show()
             }
     }
 
-    private fun saveAcademySettings() {
-        val cloudSync = binding.switchCloudSync.isChecked
-        val feeAlerts = binding.switchFeeAlerts.isChecked
-        val qrAutoAttendance = binding.switchQrAutoAttendance.isChecked
-        val feeText = binding.etDefaultMonthlyFee.text?.toString()?.trim().orEmpty()
+    private fun saveSettings() {
+        val coachName = etCoachName.text.toString().trim()
+        val feeLabel = etFeeLabel.text.toString().trim()
+        val qrEnabled = swQrScan.isChecked
+        val portalEnabled = swStudentPortal.isChecked
 
-        val defaultFee = if (feeText.isEmpty()) {
-            0
-        } else {
-            val parsed = feeText.toIntOrNull()
-            if (parsed == null || parsed < 0) {
-                Toast.makeText(this, "Enter a valid monthly fee amount", Toast.LENGTH_SHORT).show()
-                return
-            }
-            parsed
-        }
-
-        getSharedPreferences("academy_settings_prefs", Context.MODE_PRIVATE)
-            .edit()
-            .putBoolean("cloud_sync", cloudSync)
-            .putBoolean("fee_alerts", feeAlerts)
-            .putBoolean("qr_auto_attendance", qrAutoAttendance)
-            .putInt("default_monthly_fee", defaultFee)
-            .apply()
-
-        val updates = mapOf(
-            "cloudSync" to cloudSync,
-            "feeAlerts" to feeAlerts,
-            "qrAutoAttendance" to qrAutoAttendance,
-            "defaultMonthlyFee" to defaultFee
+        val data = hashMapOf(
+            "leadCoachName" to coachName,
+            "feeReminderLabel" to feeLabel,
+            "enableQrQuickScan" to qrEnabled,
+            "allowStudentPortal" to portalEnabled,
+            "updatedAt" to System.currentTimeMillis()
         )
 
-        val docRef = academyDocRef()
-        if (docRef == null) {
-            Toast.makeText(
-                this,
-                "Saved locally (academy session not found for cloud sync).",
-                Toast.LENGTH_SHORT
-            ).show()
-            finish()
-            return
-        }
-
-        binding.btnSaveAcademySettings.isEnabled = false
-        docRef.set(updates, SetOptions.merge())
+        settingsDocRef.set(data)
             .addOnSuccessListener {
-                if (isFinishing || isDestroyed) return@addOnSuccessListener
-                binding.btnSaveAcademySettings.isEnabled = true
-                Toast.makeText(this, "Settings saved.", Toast.LENGTH_SHORT).show()
-                finish()
+                Toast.makeText(this, "Academy settings saved", Toast.LENGTH_SHORT).show()
             }
             .addOnFailureListener { e ->
-                if (isFinishing || isDestroyed) return@addOnFailureListener
-                binding.btnSaveAcademySettings.isEnabled = true
-                Toast.makeText(
-                    this,
-                    "Saved locally; cloud sync error: ${e.localizedMessage ?: "Network error"}",
-                    Toast.LENGTH_LONG
-                ).show()
+                Toast.makeText(this, "Save failed: ${e.message}", Toast.LENGTH_SHORT).show()
             }
     }
 }
