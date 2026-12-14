@@ -1,104 +1,104 @@
 package com.nska.app.ui
 
-import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
+import android.widget.Button
+import android.widget.EditText
+import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
-import com.nska.app.databinding.ActivityHelpSupportBinding
+import com.google.firebase.firestore.FirebaseFirestore
+import com.nska.app.R
 
 class HelpSupportActivity : AppCompatActivity() {
 
-    private lateinit var binding: ActivityHelpSupportBinding
+    private val db = FirebaseFirestore.getInstance()
+
+    private var academyName: String = "Academy Support"
+    private var supportPhone: String = ""
+    private var supportEmail: String = ""
+
+    private lateinit var tvAcademyInfo: TextView
+    private lateinit var tvContactDetails: TextView
+    private lateinit var etMessage: EditText
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        binding = ActivityHelpSupportBinding.inflate(layoutInflater)
-        setContentView(binding.root)
+        setContentView(R.layout.activity_help_support)
 
-        binding.btnBack.setOnClickListener { finish() }
+        tvAcademyInfo = findViewById(R.id.tvSupportAcademyInfo)
+        tvContactDetails = findViewById(R.id.tvSupportContactDetails)
+        etMessage = findViewById(R.id.etSupportMessage)
 
-        binding.btnSendViaGmail.setOnClickListener {
-            val subject = binding.etSupportSubject.text?.toString()?.trim().orEmpty()
-            val body = binding.etSupportDescription.text?.toString()?.trim().orEmpty()
-            if (subject.isEmpty() || body.isEmpty()) {
-                Toast.makeText(this, "Enter subject and description", Toast.LENGTH_SHORT).show()
-                return@setOnClickListener
-            }
-
-            val emailIntent = Intent(Intent.ACTION_SENDTO).apply {
-                data = Uri.parse("mailto:")
-                putExtra(Intent.EXTRA_SUBJECT, "NSKA App Support: $subject")
-                putExtra(Intent.EXTRA_TEXT, body)
-            }
-
-            val fallbackIntent = Intent(Intent.ACTION_SEND).apply {
-                type = "message/rfc822"
-                putExtra(Intent.EXTRA_SUBJECT, "NSKA App Support: $subject")
-                putExtra(Intent.EXTRA_TEXT, body)
-            }
-
-            launchChooser(
-                primaryIntent = emailIntent,
-                fallbackIntent = fallbackIntent,
-                chooserTitle = "Send via Email / Gmail",
-                missingAppMessage = "No email app found on this device"
-            )
+        findViewById<Button>(R.id.btnSupportWhatsApp).setOnClickListener {
+            openWhatsAppSupport()
+        }
+        findViewById<Button>(R.id.btnSupportEmail).setOnClickListener {
+            openEmailSupport()
         }
 
-        binding.btnSendViaWhatsapp.setOnClickListener {
-            val subject = binding.etSupportSubject.text?.toString()?.trim().orEmpty()
-            val body = binding.etSupportDescription.text?.toString()?.trim().orEmpty()
-            if (subject.isEmpty() && body.isEmpty()) {
-                Toast.makeText(this, "Write a message first", Toast.LENGTH_SHORT).show()
-                return@setOnClickListener
-            }
+        loadSupportInfo()
+    }
 
-            val text = buildString {
-                append("*NSKA App Support*")
-                if (subject.isNotEmpty()) {
-                    append("\n*Topic:* $subject")
+    private fun loadSupportInfo() {
+        db.collection("academy_profile").document("main")
+            .get()
+            .addOnSuccessListener { doc ->
+                if (doc != null && doc.exists()) {
+                    academyName = doc.getString("academyName")?.trim().orEmpty().ifEmpty { "Academy Support" }
+                    supportPhone = doc.getString("phone")?.trim().orEmpty()
+                    supportEmail = doc.getString("email")?.trim().orEmpty()
+
+                    tvAcademyInfo.text = academyName
+                    val phonePart = if (supportPhone.isNotEmpty()) "Phone: $supportPhone" else ""
+                    val emailPart = if (supportEmail.isNotEmpty()) "Email: $supportEmail" else ""
+                    val combined = listOf(phonePart, emailPart).filter { it.isNotEmpty() }.joinToString(" • ")
+                    tvContactDetails.text = combined.ifEmpty { "Configure contact details in Academy Profile" }
                 }
-                if (body.isNotEmpty()) {
-                    append("\n\n$body")
-                }
             }
+    }
 
-            val waIntent = Intent(
-                Intent.ACTION_VIEW,
-                Uri.parse("https://wa.me/?text=${Uri.encode(text)}")
-            )
+    private fun openWhatsAppSupport() {
+        val msg = etMessage.text.toString().trim().ifEmpty { "Hello $academyName, I need assistance." }
+        val digitsOnly = supportPhone.replace(Regex("[^0-9]"), "")
 
-            launchChooser(
-                primaryIntent = waIntent,
-                fallbackIntent = null,
-                chooserTitle = "Send via WhatsApp",
-                missingAppMessage = "WhatsApp or browser not available on this device"
-            )
+        val uri = if (digitsOnly.isNotEmpty()) {
+            Uri.parse("https://wa.me/$digitsOnly?text=${Uri.encode(msg)}")
+        } else {
+            Uri.parse("https://api.whatsapp.com/send?text=${Uri.encode(msg)}")
+        }
+
+        val intent = Intent(Intent.ACTION_VIEW, uri).apply {
+            setPackage("com.whatsapp")
+        }
+
+        try {
+            startActivity(intent)
+        } catch (_: Exception) {
+            try {
+                startActivity(Intent(Intent.ACTION_VIEW, uri))
+            } catch (_: Exception) {
+                Toast.makeText(this, "WhatsApp is not available on this device", Toast.LENGTH_SHORT).show()
+            }
         }
     }
 
-    private fun launchChooser(
-        primaryIntent: Intent,
-        fallbackIntent: Intent?,
-        chooserTitle: String,
-        missingAppMessage: String
-    ) {
+    private fun openEmailSupport() {
+        val msg = etMessage.text.toString().trim().ifEmpty { "Hello $academyName, I need assistance." }
+        val intent = Intent(Intent.ACTION_SENDTO).apply {
+            data = Uri.parse("mailto:")
+            if (supportEmail.isNotEmpty()) {
+                putExtra(Intent.EXTRA_EMAIL, arrayOf(supportEmail))
+            }
+            putExtra(Intent.EXTRA_SUBJECT, "$academyName - Support Inquiry")
+            putExtra(Intent.EXTRA_TEXT, msg)
+        }
+
         try {
-            startActivity(Intent.createChooser(primaryIntent, chooserTitle))
-        } catch (_: ActivityNotFoundException) {
-            if (fallbackIntent != null) {
-                try {
-                    startActivity(Intent.createChooser(fallbackIntent, chooserTitle))
-                    return
-                } catch (_: ActivityNotFoundException) {
-                    // Fall through to toast
-                }
-            }
-            if (!isFinishing && !isDestroyed) {
-                Toast.makeText(this, missingAppMessage, Toast.LENGTH_SHORT).show()
-            }
+            startActivity(Intent.createChooser(intent, "Send Email"))
+        } catch (_: Exception) {
+            Toast.makeText(this, "No email app found", Toast.LENGTH_SHORT).show()
         }
     }
 }
