@@ -1,152 +1,105 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
-    android:id="@+id/layoutMainContainerRoot"
+<ScrollView
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res/auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/nska_bg_dark">
+    android:background="@color/nska_black"
+    android:fillViewport="true">
 
-    <!-- Top Compact Brand Bar -->
     <LinearLayout
-        android:id="@+id/layoutMainTopBar"
-        android:layout_width="0dp"
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_margin="12dp"
-        android:background="@drawable/bg_warrior_hero_panel"
-        android:gravity="center_vertical"
-        android:orientation="horizontal"
-        android:paddingHorizontal="14dp"
-        android:paddingVertical="10dp"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="parent">
-
-        <ImageView
-            android:id="@+id/ivMainHeaderLogo"
-            android:layout_width="36dp"
-            android:layout_height="36dp"
-            android:background="@drawable/bg_red_pill_badge"
-            android:contentDescription="@string/app_name"
-            android:padding="4dp"
-            android:scaleType="centerCrop"
-            android:src="@drawable/app_logo" />
+        android:orientation="vertical"
+        android:padding="16dp">
 
         <TextView
-            android:id="@+id/tvMainHeaderTitle"
-            android:layout_width="0dp"
+            android:id="@+id/tvMainAcademyName"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginStart="10dp"
-            android:layout_weight="1"
-            android:ellipsize="end"
-            android:maxLines="1"
-            android:text="NSKA UNIVERSAL WARRIOR"
-            android:textColor="@color/nska_text_primary"
-            android:textSize="15sp"
+            android:text="NSKA OFFICIAL"
+            android:textColor="@color/nska_text_white"
+            android:textSize="24sp"
             android:textStyle="bold" />
 
         <TextView
-            android:id="@+id/tvMainHeaderBadge"
-            android:layout_width="wrap_content"
+            android:id="@+id/tvMainSubtitle"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:background="@drawable/bg_red_pill_badge"
-            android:paddingHorizontal="10dp"
-            android:paddingVertical="4dp"
-            android:text="SHAOLIN"
-            android:textColor="@color/nska_crimson_bright"
-            android:textSize="10sp"
-            android:textStyle="bold" />
+            android:layout_marginTop="4dp"
+            android:text="Martial Arts Academy Management System"
+            android:textColor="@color/nska_red_bright"
+            android:textSize="14sp" />
+
+        <Button
+            android:id="@+id/btnMainPortalLogin"
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:layout_marginTop="18dp"
+            android:backgroundTint="@color/nska_red"
+            android:text="Portal Login"
+            android:textAllCaps="false"
+            android:textColor="@color/nska_text_white" />
+
+        <Button
+            android:id="@+id/btnMainCoachDashboard"
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:layout_marginTop="10dp"
+            android:backgroundTint="@color/nska_card_dark"
+            android:text="Coach Dashboard"
+            android:textAllCaps="false"
+            android:textColor="@color/nska_text_white" />
+
+        <Button
+            android:id="@+id/btnMainStudentDashboard"
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:layout_marginTop="10dp"
+            android:backgroundTint="@color/nska_card_dark"
+            android:text="Student Dashboard"
+            android:textAllCaps="false"
+            android:textColor="@color/nska_text_white" />
+
+        <Button
+            android:id="@+id/btnMainAttendance"
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:layout_marginTop="10dp"
+            android:backgroundTint="@color/nska_card_dark"
+            android:text="Attendance &amp; QR"
+            android:textAllCaps="false"
+            android:textColor="@color/nska_text_white" />
+
+        <Button
+            android:id="@+id/btnMainFeeManagement"
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:layout_marginTop="10dp"
+            android:backgroundTint="@color/nska_card_dark"
+            android:text="Fee Management"
+            android:textAllCaps="false"
+            android:textColor="@color/nska_text_white" />
+
+        <Button
+            android:id="@+id/btnMainSettings"
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:layout_marginTop="10dp"
+            android:backgroundTint="@color/nska_card_dark"
+            android:text="Academy Settings"
+            android:textAllCaps="false"
+            android:textColor="@color/nska_text_white" />
+
+        <Button
+            android:id="@+id/btnMainHelpSupport"
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:layout_marginTop="10dp"
+            android:backgroundTint="@color/nska_card_dark"
+            android:text="Help &amp; Support"
+            android:textAllCaps="false"
+            android:textColor="@color/nska_red_bright" />
+
     </LinearLayout>
-
-    <!-- Primary Fragment / Screen Host -->
-    <FrameLayout
-        android:id="@+id/mainFragmentContainer"
-        android:layout_width="0dp"
-        android:layout_height="0dp"
-        android:layout_marginTop="4dp"
-        app:layout_constraintBottom_toTopOf="@+id/layoutMainBottomShortcuts"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@+id/layoutMainTopBar" />
-
-    <!-- Bottom Shortcuts Bar -->
-    <LinearLayout
-        android:id="@+id/layoutMainBottomShortcuts"
-        android:layout_width="0dp"
-        android:layout_height="wrap_content"
-        android:background="@color/nska_bg_dark"
-        android:gravity="center_vertical"
-        android:orientation="horizontal"
-        android:paddingHorizontal="8dp"
-        android:paddingVertical="6dp"
-        app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent">
-
-        <TextView
-            android:id="@+id/btnShortcutHome"
-            android:layout_width="0dp"
-            android:layout_height="48dp"
-            android:layout_weight="1"
-            android:background="?attr/selectableItemBackgroundBorderless"
-            android:ellipsize="end"
-            android:gravity="center"
-            android:maxLines="1"
-            android:text="Home"
-            android:textColor="@color/nska_crimson_bright"
-            android:textSize="11sp"
-            android:textStyle="bold" />
-
-        <TextView
-            android:id="@+id/btnShortcutStudents"
-            android:layout_width="0dp"
-            android:layout_height="48dp"
-            android:layout_weight="1"
-            android:background="?attr/selectableItemBackgroundBorderless"
-            android:ellipsize="end"
-            android:gravity="center"
-            android:maxLines="1"
-            android:text="Students"
-            android:textColor="@color/nska_text_primary"
-            android:textSize="11sp" />
-
-        <TextView
-            android:id="@+id/btnShortcutAttendance"
-            android:layout_width="0dp"
-            android:layout_height="48dp"
-            android:layout_weight="1"
-            android:background="?attr/selectableItemBackgroundBorderless"
-            android:ellipsize="end"
-            android:gravity="center"
-            android:maxLines="1"
-            android:text="Attendance"
-            android:textColor="@color/nska_text_primary"
-            android:textSize="11sp" />
-
-        <TextView
-            android:id="@+id/btnShortcutFees"
-            android:layout_width="0dp"
-            android:layout_height="48dp"
-            android:layout_weight="1"
-            android:background="?attr/selectableItemBackgroundBorderless"
-            android:ellipsize="end"
-            android:gravity="center"
-            android:maxLines="1"
-            android:text="Fees"
-            android:textColor="@color/nska_text_primary"
-            android:textSize="11sp" />
-
-        <TextView
-            android:id="@+id/btnShortcutSettings"
-            android:layout_width="0dp"
-            android:layout_height="48dp"
-            android:layout_weight="1"
-            android:background="?attr/selectableItemBackgroundBorderless"
-            android:ellipsize="end"
-            android:gravity="center"
-            android:maxLines="1"
-            android:text="Settings"
-            android:textColor="@color/nska_text_primary"
-            android:textSize="11sp" />
-    </LinearLayout>
-
-</androidx.constraintlayout.widget.ConstraintLayout>
+</ScrollView>
