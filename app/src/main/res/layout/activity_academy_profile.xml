@@ -105,7 +105,7 @@
                     android:textColor="@color/nska_text_white"
                     android:textColorHint="@color/nska_text_gray" />
 
-                <Button
+                <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnSaveProfile"
                     android:layout_width="match_parent"
                     android:layout_height="48dp"
