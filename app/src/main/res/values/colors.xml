@@ -1,10 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- Primary Red & Black Theme Colors -->
+    <color name="nska_bg_black">#0B0B0D</color>
     <color name="nska_black">#0B0B0D</color>
     <color name="nska_card_dark">#16161A</color>
     <color name="nska_border">#2A2A32</color>
+
+    <color name="nska_red_primary">#DC2626</color>
+    <color name="nska_red_dark">#7F1D1D</color>
     <color name="nska_red">#B91C1C</color>
     <color name="nska_red_bright">#EF4444</color>
+
+    <color name="nska_text_primary">#FFFFFF</color>
+    <color name="nska_text_secondary">#A1A1AA</color>
     <color name="nska_text_white">#FFFFFF</color>
     <color name="nska_text_gray">#A1A1AA</color>
 </resources>
