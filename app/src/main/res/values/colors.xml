@@ -25,9 +25,10 @@
     <color name="nska_text_white">#FFFFFF</color>
     <color name="nska_text_gray">#A1A1AA</color>
 
-    <!-- Status Badge Colors -->
+    <!-- Status & Leaderboard Colors -->
     <color name="nska_amber_bg">#2A1F0D</color>
     <color name="nska_amber_warning">#F59E0B</color>
     <color name="nska_green_bg">#0D2818</color>
     <color name="nska_green_success">#22C55E</color>
+    <color name="nska_gold_champion">#FBBF24</color>
 </resources>
