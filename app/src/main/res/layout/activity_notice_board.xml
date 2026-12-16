@@ -1,100 +1,87 @@
-package com.nska.app
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res/auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/nska_black"
+    android:orientation="vertical"
+    android:padding="16dp">
 
-import android.os.Bundle
-import android.widget.Button
-import android.widget.EditText
-import android.widget.TextView
-import android.widget.Toast
-import androidx.appcompat.app.AppCompatActivity
-import com.google.firebase.firestore.FirebaseFirestore
-import com.google.firebase.firestore.Query
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
+    <TextView
+        android:id="@+id/tvNoticeHeader"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="NOTICE BOARD"
+        android:textColor="@color/nska_text_white"
+        android:textSize="22sp"
+        android:textStyle="bold" />
 
-class NoticeBoardActivity : AppCompatActivity() {
+    <TextView
+        android:id="@+id/tvNoticeSubtitle"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:text="Academy announcements, schedule updates, and reminders"
+        android:textColor="@color/nska_red_bright"
+        android:textSize="14sp" />
 
-    private val db = FirebaseFirestore.getInstance()
+    <com.google.android.material.card.MaterialCardView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="14dp"
+        app:cardBackgroundColor="@color/nska_card_dark"
+        app:cardCornerRadius="12dp"
+        app:strokeColor="@color/nska_border"
+        app:strokeWidth="1dp">
 
-    private lateinit var etTitle: EditText
-    private lateinit var etMessage: EditText
-    private lateinit var tvNoticesList: TextView
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:padding="14dp">
 
-    private val todayDate: String
-        get() = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Date())
+            <EditText
+                android:id="@+id/etNoticeTitle"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:background="@color/nska_black"
+                android:hint="Notice Title"
+                android:inputType="textCapSentences"
+                android:paddingHorizontal="12dp"
+                android:textColor="@color/nska_text_white"
+                android:textColorHint="@color/nska_text_gray" />
 
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
-        setContentView(R.layout.activity_notice_board)
+            <EditText
+                android:id="@+id/etNoticeBody"
+                android:layout_width="match_parent"
+                android:layout_height="84dp"
+                android:layout_marginTop="10dp"
+                android:background="@color/nska_black"
+                android:gravity="top|start"
+                android:hint="Announcement details..."
+                android:inputType="textMultiLine|textCapSentences"
+                android:padding="12dp"
+                android:textColor="@color/nska_text_white"
+                android:textColorHint="@color/nska_text_gray" />
 
-        etTitle = findViewById(R.id.etNoticeTitle)
-        etMessage = findViewById(R.id.etNoticeMessage)
-        tvNoticesList = findViewById(R.id.tvPostedNoticesList)
-        val btnPost = findViewById<Button>(R.id.btnPostNotice)
+            <Button
+                android:id="@+id/btnPostNotice"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:layout_marginTop="12dp"
+                android:backgroundTint="@color/nska_red"
+                android:text="Post Notice"
+                android:textAllCaps="false"
+                android:textColor="@color/nska_text_white" />
+        </LinearLayout>
+    </com.google.android.material.card.MaterialCardView>
 
-        btnPost.setOnClickListener { postNotice() }
+    <androidx.recyclerview.widget.RecyclerView
+        android:id="@+id/rvNotices"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_marginTop="14dp"
+        android:layout_weight="1" />
 
-        listenToNotices()
-    }
-
-    private fun postNotice() {
-        val title = etTitle.text.toString().trim()
-        val message = etMessage.text.toString().trim()
-
-        if (title.isEmpty()) {
-            Toast.makeText(this, "Please enter notice title", Toast.LENGTH_SHORT).show()
-            return
-        }
-        if (message.isEmpty()) {
-            Toast.makeText(this, "Please enter notice message", Toast.LENGTH_SHORT).show()
-            return
-        }
-
-        val noticeDoc = db.collection("notices").document()
-        val noticeData = hashMapOf(
-            "id" to noticeDoc.id,
-            "title" to title,
-            "message" to message,
-            "postedDate" to todayDate,
-            "timestamp" to System.currentTimeMillis()
-        )
-
-        noticeDoc.set(noticeData)
-            .addOnSuccessListener {
-                etTitle.text.clear()
-                etMessage.text.clear()
-                Toast.makeText(this, "Notice posted", Toast.LENGTH_SHORT).show()
-            }
-            .addOnFailureListener { e ->
-                Toast.makeText(this, "Post failed: ${e.message}", Toast.LENGTH_SHORT).show()
-            }
-    }
-
-    private fun listenToNotices() {
-        db.collection("notices")
-            .orderBy("timestamp", Query.Direction.DESCENDING)
-            .limit(15)
-            .addSnapshotListener { snapshots, error ->
-                if (error != null) {
-                    tvNoticesList.text = "Unable to load notices."
-                    return@addSnapshotListener
-                }
-
-                if (snapshots == null || snapshots.isEmpty) {
-                    tvNoticesList.text = "No notices posted yet."
-                    return@addSnapshotListener
-                }
-
-                val sb = StringBuilder()
-                snapshots.forEach { doc ->
-                    val title = doc.getString("title") ?: ""
-                    val msg = doc.getString("message") ?: ""
-                    val date = doc.getString("postedDate") ?: ""
-                    if (sb.isNotEmpty()) sb.append("\n\n")
-                    sb.append("• $title [$date]\n$msg")
-                }
-                tvNoticesList.text = sb.toString()
-            }
-    }
-}
-            
+</LinearLayout>
