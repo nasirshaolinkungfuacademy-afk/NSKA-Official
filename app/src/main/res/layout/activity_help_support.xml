@@ -1,10 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<ScrollView
-    xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res/auto"
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/nska_black"
+    android:background="#0B0B0D"
     android:fillViewport="true">
 
     <LinearLayout
@@ -18,7 +16,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="HELP &amp; SUPPORT"
-            android:textColor="@color/nska_text_white"
+            android:textColor="#FFFFFF"
             android:textSize="22sp"
             android:textStyle="bold" />
 
@@ -28,76 +26,68 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="4dp"
             android:text="Contact academy administration via WhatsApp or Email"
-            android:textColor="@color/nska_red_bright"
+            android:textColor="#EF4444"
             android:textSize="14sp" />
 
-        <com.google.android.material.card.MaterialCardView
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="16dp"
-            app:cardBackgroundColor="@color/nska_card_dark"
-            app:cardCornerRadius="12dp"
-            app:strokeColor="@color/nska_border"
-            app:strokeWidth="1dp">
+            android:background="#16161A"
+            android:orientation="vertical"
+            android:padding="16dp">
 
-            <LinearLayout
+            <TextView
+                android:id="@+id/tvSupportAcademyInfo"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:padding="16dp">
+                android:text="Academy Support"
+                android:textColor="#FFFFFF"
+                android:textSize="16sp"
+                android:textStyle="bold" />
 
-                <TextView
-                    android:id="@+id/tvSupportAcademyInfo"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="Academy Support"
-                    android:textColor="@color/nska_text_white"
-                    android:textSize="16sp"
-                    android:textStyle="bold" />
+            <TextView
+                android:id="@+id/tvSupportContactDetails"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:text="Configure contact details in Academy Profile"
+                android:textColor="#A1A1AA"
+                android:textSize="13sp" />
 
-                <TextView
-                    android:id="@+id/tvSupportContactDetails"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp"
-                    android:text="Configure contact details in Academy Profile"
-                    android:textColor="@color/nska_text_gray"
-                    android:textSize="13sp" />
+            <EditText
+                android:id="@+id/etSupportMessage"
+                android:layout_width="match_parent"
+                android:layout_height="110dp"
+                android:layout_marginTop="14dp"
+                android:background="#0B0B0D"
+                android:gravity="top|start"
+                android:hint="Write your inquiry or support message..."
+                android:inputType="textMultiLine|textCapSentences"
+                android:padding="12dp"
+                android:textColor="#FFFFFF"
+                android:textColorHint="#71717A" />
 
-                <EditText
-                    android:id="@+id/etSupportMessage"
-                    android:layout_width="match_parent"
-                    android:layout_height="110dp"
-                    android:layout_marginTop="14dp"
-                    android:background="@color/nska_black"
-                    android:gravity="top|start"
-                    android:hint="Write your inquiry or support message..."
-                    android:inputType="textMultiLine|textCapSentences"
-                    android:padding="12dp"
-                    android:textColor="@color/nska_text_white"
-                    android:textColorHint="@color/nska_text_gray" />
+            <Button
+                android:id="@+id/btnSupportWhatsApp"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:layout_marginTop="14dp"
+                android:backgroundTint="#B91C1C"
+                android:text="Send via WhatsApp"
+                android:textAllCaps="false"
+                android:textColor="#FFFFFF" />
 
-                <Button
-                    android:id="@+id/btnSupportWhatsApp"
-                    android:layout_width="match_parent"
-                    android:layout_height="48dp"
-                    android:layout_marginTop="14dp"
-                    android:backgroundTint="@color/nska_red"
-                    android:text="Send via WhatsApp"
-                    android:textAllCaps="false"
-                    android:textColor="@color/nska_text_white" />
-
-                <Button
-                    android:id="@+id/btnSupportEmail"
-                    android:layout_width="match_parent"
-                    android:layout_height="46dp"
-                    android:layout_marginTop="10dp"
-                    android:backgroundTint="@color/nska_black"
-                    android:text="Send via Email"
-                    android:textAllCaps="false"
-                    android:textColor="@color/nska_red_bright" />
-            </LinearLayout>
-        </com.google.android.material.card.MaterialCardView>
+            <Button
+                android:id="@+id/btnSupportEmail"
+                android:layout_width="match_parent"
+                android:layout_height="46dp"
+                android:layout_marginTop="10dp"
+                android:backgroundTint="#0B0B0D"
+                android:text="Send via Email"
+                android:textAllCaps="false"
+                android:textColor="#EF4444" />
+        </LinearLayout>
 
     </LinearLayout>
 </ScrollView>
