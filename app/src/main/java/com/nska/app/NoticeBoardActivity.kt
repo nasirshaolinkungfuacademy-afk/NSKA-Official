@@ -503,46 +503,49 @@ class NoticeBoardActivity : AppCompatActivity() {
         private val items: List<NoticeItem>,
         private val onPinClick: (NoticeItem) -> Unit,
         private val onEditClick: (NoticeItem) -> Unit,
-    private val onShareClick: (NoticeItem) -> Unit,
+            private class NoticeBoardAdapter(
+        private val items: List<NoticeItem>,
+        private val onPinClick: (NoticeItem) -> Unit,
+        private val onEditClick: (NoticeItem) -> Unit,
+        private val onShareClick: (NoticeItem) -> Unit,
         private val onDeleteClick: (NoticeItem) -> Unit
-    ) : RecyclerView.Adapter<NoticeBoardAdapter.ViewHolder>() {
+    ) : RecyclerView.Adapter<NoticeBoardAdapter.NoticeViewHolder>() {
 
-        class ViewHolder(val binding: ItemNoticeCardBinding) : RecyclerView.ViewHolder(binding.root)
+        class NoticeViewHolder(val binding: ItemNoticeCardBinding) : RecyclerView.ViewHolder(binding.root)
 
-        override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ViewHolder {
-            val b = ItemNoticeCardBinding.inflate(
-                LayoutInflater.from(parent.context),
-                parent,
-                false
-            )
-            return ViewHolder(b)
+        override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): NoticeViewHolder {
+            val inflater = LayoutInflater.from(parent.context)
+            val cardBinding = ItemNoticeCardBinding.inflate(inflater, parent, false)
+            return NoticeViewHolder(cardBinding)
         }
 
-        override fun onBindViewHolder(holder: ViewHolder, position: Int) {
-            val notice = items[position]
-            val b = holder.binding
+        override fun onBindViewHolder(holder: NoticeViewHolder, position: Int) {
+            val item = items[position]
+            with(holder.binding) {
+                val pinPrefix = if (item.pinned) "📌 " else ""
+                tvNoticeTitle.text = "$pinPrefix${item.title}"
+                tvNoticeMessage.text = item.message
 
-            b.tvNoticeCategory.text = notice.category
-            b.tvPinnedBadge.visibility = if (notice.pinned) View.VISIBLE else View.GONE
-            b.tvNoticeTitle.text = notice.title
-            b.tvNoticeBody.text = notice.message
-            b.tvPublishedDate.text = if (notice.publishedDate.isNotEmpty()) {
-                "Published: ${notice.publishedDate}"
-            } else {
-                ""
-            }
-            b.tvExpiryDate.text = if (notice.expiryDate.isNotEmpty()) {
-                "Expires: ${notice.expiryDate}"
-            } else {
-                ""
-            }
+                val stylePart = if (item.styleTag.isNotEmpty() && !item.styleTag.equals("All Styles", ignoreCase = true)) {
+                    " • ${item.styleTag}"
+                } else {
+                    ""
+                }
+                tvNoticeMeta.text = "${item.category}$stylePart"
 
-            b.btnPinNotice.setOnClickListener { onPinClick(notice) }
-            b.btnEditNotice.setOnClickListener { onEditClick(notice) }
-            b.btnShareNotice.setOnClickListener { onShareClick(notice) }
-            b.btnDeleteNotice.setOnClickListener { onDeleteClick(notice) }
+                val pubText = if (item.publishedDate.isNotEmpty()) "Posted: ${item.publishedDate}" else ""
+                val expText = if (item.expiryDate.isNotEmpty()) "Exp: ${item.expiryDate}" else ""
+                tvNoticeDates.text = listOf(pubText, expText).filter { it.isNotEmpty() }.joinToString(" | ")
+
+                btnPinNotice.text = if (item.pinned) "Unpin" else "Pin"
+                btnPinNotice.setOnClickListener { onPinClick(item) }
+                btnEditNotice.setOnClickListener { onEditClick(item) }
+                btnShareNotice.setOnClickListener { onShareClick(item) }
+                btnDeleteNotice.setOnClickListener { onDeleteClick(item) }
+            }
         }
 
         override fun getItemCount(): Int = items.size
     }
-}
+        }
+        
