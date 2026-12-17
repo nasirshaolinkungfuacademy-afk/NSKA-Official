@@ -1,37 +1,22 @@
+
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
+
     <style name="Theme.NSKA" parent="Theme.MaterialComponents.DayNight.NoActionBar">
-        <item name="colorPrimary">@color/nska_red_primary</item>
-        <item name="colorPrimaryVariant">@color/nska_red_dark</item>
-        <item name="colorOnPrimary">@color/nska_text_primary</item>
+        <item name="colorPrimary">@color/nska_red</item>
+        <item name="colorPrimaryVariant">@color/nska_red_bright</item>
+        <item name="colorOnPrimary">@color/nska_text_white</item>
+
         <item name="colorSecondary">@color/nska_red_bright</item>
-        <item name="colorSecondaryVariant">@color/nska_red_dark</item>
-        <item name="colorOnSecondary">@color/nska_text_primary</item>
+        <item name="colorSecondaryVariant">@color/nska_red</item>
+        <item name="colorOnSecondary">@color/nska_text_white</item>
 
-        <item name="android:windowBackground">@color/nska_bg_black</item>
-        <item name="android:statusBarColor">@color/nska_bg_black</item>
-        <item name="android:navigationBarColor">@color/nska_bg_black</item>
-        <item name="android:textColorPrimary">@color/nska_text_primary</item>
-        <item name="android:textColorSecondary">@color/nska_text_secondary</item>
+        <item name="android:colorBackground">@color/nska_black</item>
+        <item name="colorSurface">@color/nska_card_dark</item>
+        <item name="colorOnSurface">@color/nska_text_white</item>
 
-        <item name="materialCardViewStyle">@style/Widget.NSKA.CardView</item>
-        <item name="textInputStyle">@style/Widget.NSKA.TextInputLayout</item>
+        <item name="android:statusBarColor">@color/nska_black</item>
+        <item name="android:navigationBarColor">@color/nska_black</item>
     </style>
 
-    <style name="Widget.NSKA.CardView" parent="Widget.MaterialComponents.CardView">
-        <item name="cardBackgroundColor">@color/nska_card_dark</item>
-        <item name="strokeColor">@color/nska_border_subtle</item>
-        <item name="strokeWidth">1dp</item>
-        <item name="cardCornerRadius">16dp</item>
-        <item name="cardElevation">0dp</item>
-    </style>
-
-    <style name="Widget.NSKA.TextInputLayout" parent="Widget.MaterialComponents.TextInputLayout.OutlinedBox">
-        <item name="boxStrokeColor">@color/nska_red_primary</item>
-        <item name="hintTextColor">@color/nska_red_bright</item>
-        <item name="boxCornerRadiusTopStart">12dp</item>
-        <item name="boxCornerRadiusTopEnd">12dp</item>
-        <item name="boxCornerRadiusBottomStart">12dp</item>
-        <item name="boxCornerRadiusBottomEnd">12dp</item>
-    </style>
 </resources>
