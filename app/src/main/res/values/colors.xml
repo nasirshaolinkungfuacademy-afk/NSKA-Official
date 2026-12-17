@@ -7,10 +7,12 @@
     <color name="nska_card_dark">#16161A</color>
     <color name="nska_surface_dark">#141418</color>
     <color name="nska_surface_card">#1A1A20</color>
+    <color name="nska_surface_elevated">#1E1E24</color>
     <color name="nska_border">#2A2A32</color>
     <color name="nska_border_subtle">#23232A</color>
 
     <!-- Crimson & Red Accents -->
+    <color name="nska_crimson">#DC2626</color>
     <color name="nska_red_primary">#DC2626</color>
     <color name="nska_red_dark">#7F1D1D</color>
     <color name="nska_red">#B91C1C</color>
