@@ -65,15 +65,15 @@
                 android:textColor="@color/nska_text_white"
                 android:textColorHint="@color/nska_text_gray" />
 
-            <Button
+            <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnPostNotice"
                 android:layout_width="match_parent"
                 android:layout_height="48dp"
                 android:layout_marginTop="12dp"
-                android:backgroundTint="@color/nska_red"
                 android:text="Post Notice"
                 android:textAllCaps="false"
-                android:textColor="@color/nska_text_white" />
+                android:textColor="@color/nska_text_white"
+                app:backgroundTint="@color/nska_red" />
         </LinearLayout>
     </com.google.android.material.card.MaterialCardView>
 
