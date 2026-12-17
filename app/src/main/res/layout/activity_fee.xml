@@ -1,9 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@android:color/transparent"
+    android:background="@color/nska_black"
     android:fillViewport="true">
 
     <LinearLayout
@@ -12,126 +11,100 @@
         android:orientation="vertical"
         android:padding="16dp">
 
-        <com.google.android.material.card.MaterialCardView
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            app:cardBackgroundColor="@color/nska_surface_card"
-            app:cardCornerRadius="16dp"
-            app:cardElevation="4dp"
-            app:strokeColor="@color/nska_border_subtle"
-            app:strokeWidth="1dp">
+            android:background="@color/nska_card_dark"
+            android:orientation="vertical"
+            android:padding="16dp">
 
-            <LinearLayout
-                android:layout_width="match_parent"
+            <TextView
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:padding="16dp">
+                android:text="FEES &amp; BALANCES"
+                android:textColor="@color/nska_red_bright"
+                android:textSize="20sp"
+                android:textStyle="bold" />
 
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="FEES &amp; BALANCES"
-                    android:textColor="@color/nska_crimson_bright"
-                    android:textSize="20sp"
-                    android:textStyle="bold" />
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:text="Track Paid, Partial, and Unpaid fees with remaining balance"
+                android:textColor="@color/nska_text_gray"
+                android:textSize="13sp" />
 
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="2dp"
-                    android:text="Track Paid, Partial, and Unpaid fees with remaining balance"
-                    android:textColor="@color/nska_text_secondary"
-                    android:textSize="13sp" />
+            <com.google.android.material.textfield.TextInputEditText
+                android:id="@+id/etBillingMonth"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:layout_marginTop="14dp"
+                android:background="@color/nska_black"
+                android:hint="Billing Month (YYYY-MM)"
+                android:inputType="text"
+                android:paddingHorizontal="12dp"
+                android:textColor="@color/nska_text_white"
+                android:textColorHint="@color/nska_text_gray" />
 
-                <com.google.android.material.textfield.TextInputLayout
-                    android:id="@+id/tilBillingMonth"
-                    style="@style/Widget.NSKA.TextInputLayout"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="14dp"
-                    android:hint="Billing Month (YYYY-MM)">
+            <com.google.android.material.textfield.TextInputEditText
+                android:id="@+id/etStudentId"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:layout_marginTop="10dp"
+                android:background="@color/nska_black"
+                android:hint="Student ID (Optional)"
+                android:inputType="text"
+                android:paddingHorizontal="12dp"
+                android:textColor="@color/nska_text_white"
+                android:textColorHint="@color/nska_text_gray" />
 
-                    <com.google.android.material.textfield.TextInputEditText
-                        android:id="@+id/etBillingMonth"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:inputType="text"
-                        android:textColor="@color/nska_text_primary" />
-                </com.google.android.material.textfield.TextInputLayout>
+            <com.google.android.material.textfield.TextInputEditText
+                android:id="@+id/etStudentName"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:layout_marginTop="10dp"
+                android:background="@color/nska_black"
+                android:hint="Student Name"
+                android:inputType="textPersonName|textCapWords"
+                android:paddingHorizontal="12dp"
+                android:textColor="@color/nska_text_white"
+                android:textColorHint="@color/nska_text_gray" />
 
-                <com.google.android.material.textfield.TextInputLayout
-                    android:id="@+id/tilStudentId"
-                    style="@style/Widget.NSKA.TextInputLayout"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="10dp"
-                    android:hint="Student ID (Optional)">
+            <com.google.android.material.textfield.TextInputEditText
+                android:id="@+id/etTotalFee"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:layout_marginTop="10dp"
+                android:background="@color/nska_black"
+                android:hint="Total Fee"
+                android:inputType="numberDecimal"
+                android:paddingHorizontal="12dp"
+                android:textColor="@color/nska_text_white"
+                android:textColorHint="@color/nska_text_gray" />
 
-                    <com.google.android.material.textfield.TextInputEditText
-                        android:id="@+id/etStudentId"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:inputType="text"
-                        android:textColor="@color/nska_text_primary" />
-                </com.google.android.material.textfield.TextInputLayout>
+            <com.google.android.material.textfield.TextInputEditText
+                android:id="@+id/etPaidAmount"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:layout_marginTop="10dp"
+                android:background="@color/nska_black"
+                android:hint="Paid Amount"
+                android:inputType="numberDecimal"
+                android:paddingHorizontal="12dp"
+                android:textColor="@color/nska_text_white"
+                android:textColorHint="@color/nska_text_gray" />
 
-                <com.google.android.material.textfield.TextInputLayout
-                    android:id="@+id/tilStudentName"
-                    style="@style/Widget.NSKA.TextInputLayout"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="10dp"
-                    android:hint="Student Name">
+            <Button
+                android:id="@+id/btnSaveFee"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:layout_marginTop="14dp"
+                android:backgroundTint="@color/nska_red"
+                android:text="Save Fee Record"
+                android:textAllCaps="false"
+                android:textColor="@color/nska_text_white" />
 
-                    <com.google.android.material.textfield.TextInputEditText
-                        android:id="@+id/etStudentName"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:inputType="textPersonName|textCapWords"
-                        android:textColor="@color/nska_text_primary" />
-                </com.google.android.material.textfield.TextInputLayout>
-
-                <com.google.android.material.textfield.TextInputLayout
-                    android:id="@+id/tilTotalFee"
-                    style="@style/Widget.NSKA.TextInputLayout"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="10dp"
-                    android:hint="Total Fee">
-
-                    <com.google.android.material.textfield.TextInputEditText
-                        android:id="@+id/etTotalFee"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:inputType="numberDecimal"
-                        android:textColor="@color/nska_text_primary" />
-                </com.google.android.material.textfield.TextInputLayout>
-
-                <com.google.android.material.textfield.TextInputLayout
-                    android:id="@+id/tilPaidAmount"
-                    style="@style/Widget.NSKA.TextInputLayout"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="10dp"
-                    android:hint="Paid Amount">
-
-                    <com.google.android.material.textfield.TextInputEditText
-                        android:id="@+id/etPaidAmount"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:inputType="numberDecimal"
-                        android:textColor="@color/nska_text_primary" />
-                </com.google.android.material.textfield.TextInputLayout>
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btnSaveFee"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="14dp"
-                    android:text="Save Fee Record" />
-
-            </LinearLayout>
-        </com.google.android.material.card.MaterialCardView>
+        </LinearLayout>
 
         <androidx.recyclerview.widget.RecyclerView
             android:id="@+id/rvFeeRecords"
