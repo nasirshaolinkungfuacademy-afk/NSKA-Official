@@ -27,9 +27,16 @@ jobs:
           gradle-version: "8.9"
 
       - name: Assemble Debug APK
-        run: gradle assembleDebug --stacktrace
+        run: |
+          if [ -f "./gradlew" ]; then
+            chmod +x ./gradlew
+            ./gradlew assembleDebug --stacktrace --rerun-tasks
+          else
+            gradle assembleDebug --stacktrace --rerun-tasks
+          fi
 
       - name: Upload Debug APK artifact
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: NSKA-Official-debug-apk
