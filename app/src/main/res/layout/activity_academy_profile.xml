@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <ScrollView
     xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res/auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/nska_black"
@@ -31,91 +30,83 @@
             android:textColor="@color/nska_red_bright"
             android:textSize="14sp" />
 
-        <com.google.android.material.card.MaterialCardView
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="16dp"
-            app:cardBackgroundColor="@color/nska_card_dark"
-            app:cardCornerRadius="12dp"
-            app:strokeColor="@color/nska_border"
-            app:strokeWidth="1dp">
+            android:background="@color/nska_card_dark"
+            android:orientation="vertical"
+            android:padding="16dp">
 
-            <LinearLayout
+            <EditText
+                android:id="@+id/etAcademyName"
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:padding="16dp">
+                android:layout_height="48dp"
+                android:background="@color/nska_black"
+                android:hint="Academy / Branch Name"
+                android:inputType="textCapWords"
+                android:paddingHorizontal="12dp"
+                android:textColor="@color/nska_text_white"
+                android:textColorHint="@color/nska_text_gray" />
 
-                <EditText
-                    android:id="@+id/etAcademyName"
-                    android:layout_width="match_parent"
-                    android:layout_height="48dp"
-                    android:background="@color/nska_black"
-                    android:hint="Academy / Branch Name"
-                    android:inputType="textCapWords"
-                    android:paddingHorizontal="12dp"
-                    android:textColor="@color/nska_text_white"
-                    android:textColorHint="@color/nska_text_gray" />
+            <EditText
+                android:id="@+id/etAcademyStyle"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:layout_marginTop="10dp"
+                android:background="@color/nska_black"
+                android:hint="Martial Arts Style (e.g. Kung Fu, Sanda, Karate)"
+                android:inputType="textCapWords"
+                android:paddingHorizontal="12dp"
+                android:textColor="@color/nska_text_white"
+                android:textColorHint="@color/nska_text_gray" />
 
-                <EditText
-                    android:id="@+id/etAcademyStyle"
-                    android:layout_width="match_parent"
-                    android:layout_height="48dp"
-                    android:layout_marginTop="10dp"
-                    android:background="@color/nska_black"
-                    android:hint="Martial Arts Style (e.g. Kung Fu, Sanda, Karate)"
-                    android:inputType="textCapWords"
-                    android:paddingHorizontal="12dp"
-                    android:textColor="@color/nska_text_white"
-                    android:textColorHint="@color/nska_text_gray" />
+            <EditText
+                android:id="@+id/etAcademyAddress"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:layout_marginTop="10dp"
+                android:background="@color/nska_black"
+                android:hint="Address / Location"
+                android:inputType="textPostalAddress|textCapWords"
+                android:paddingHorizontal="12dp"
+                android:textColor="@color/nska_text_white"
+                android:textColorHint="@color/nska_text_gray" />
 
-                <EditText
-                    android:id="@+id/etAcademyAddress"
-                    android:layout_width="match_parent"
-                    android:layout_height="48dp"
-                    android:layout_marginTop="10dp"
-                    android:background="@color/nska_black"
-                    android:hint="Address / Location"
-                    android:inputType="textPostalAddress|textCapWords"
-                    android:paddingHorizontal="12dp"
-                    android:textColor="@color/nska_text_white"
-                    android:textColorHint="@color/nska_text_gray" />
+            <EditText
+                android:id="@+id/etAcademyPhone"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:layout_marginTop="10dp"
+                android:background="@color/nska_black"
+                android:hint="Contact Phone / WhatsApp"
+                android:inputType="phone"
+                android:paddingHorizontal="12dp"
+                android:textColor="@color/nska_text_white"
+                android:textColorHint="@color/nska_text_gray" />
 
-                <EditText
-                    android:id="@+id/etAcademyPhone"
-                    android:layout_width="match_parent"
-                    android:layout_height="48dp"
-                    android:layout_marginTop="10dp"
-                    android:background="@color/nska_black"
-                    android:hint="Contact Phone / WhatsApp"
-                    android:inputType="phone"
-                    android:paddingHorizontal="12dp"
-                    android:textColor="@color/nska_text_white"
-                    android:textColorHint="@color/nska_text_gray" />
+            <EditText
+                android:id="@+id/etAcademyCurrency"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:layout_marginTop="10dp"
+                android:background="@color/nska_black"
+                android:hint="Fee Currency Label (e.g. PKR, USD, AED)"
+                android:inputType="textCapCharacters"
+                android:paddingHorizontal="12dp"
+                android:textColor="@color/nska_text_white"
+                android:textColorHint="@color/nska_text_gray" />
 
-                <EditText
-                    android:id="@+id/etAcademyCurrency"
-                    android:layout_width="match_parent"
-                    android:layout_height="48dp"
-                    android:layout_marginTop="10dp"
-                    android:background="@color/nska_black"
-                    android:hint="Fee Currency Label (e.g. PKR, USD, AED)"
-                    android:inputType="textCapCharacters"
-                    android:paddingHorizontal="12dp"
-                    android:textColor="@color/nska_text_white"
-                    android:textColorHint="@color/nska_text_gray" />
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btnSaveProfile"
-                    android:layout_width="match_parent"
-                    android:layout_height="48dp"
-                    android:layout_marginTop="16dp"
-                    android:backgroundTint="@color/nska_red"
-                    android:text="Save Academy Profile"
-                    android:textAllCaps="false"
-                    android:textColor="@color/nska_text_white" />
-            </LinearLayout>
-        </com.google.android.material.card.MaterialCardView>
+            <Button
+                android:id="@+id/btnSaveProfile"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:layout_marginTop="16dp"
+                android:backgroundTint="@color/nska_red"
+                android:text="Save Academy Profile"
+                android:textAllCaps="false"
+                android:textColor="@color/nska_text_white" />
+        </LinearLayout>
 
     </LinearLayout>
 </ScrollView>
