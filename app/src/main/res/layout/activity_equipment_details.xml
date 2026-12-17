@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <ScrollView
     xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res/auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/nska_black"
@@ -31,79 +30,71 @@
             android:textColor="@color/nska_red_bright"
             android:textSize="14sp" />
 
-        <com.google.android.material.card.MaterialCardView
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="16dp"
-            app:cardBackgroundColor="@color/nska_card_dark"
-            app:cardCornerRadius="12dp"
-            app:strokeColor="@color/nska_border"
-            app:strokeWidth="1dp">
+            android:background="@color/nska_card_dark"
+            android:orientation="vertical"
+            android:padding="16dp">
 
-            <LinearLayout
+            <EditText
+                android:id="@+id/etEquipmentName"
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:padding="16dp">
+                android:layout_height="48dp"
+                android:background="@color/nska_black"
+                android:hint="Equipment Name (Enter item)"
+                android:inputType="textCapWords"
+                android:paddingHorizontal="12dp"
+                android:textColor="@color/nska_text_white"
+                android:textColorHint="@color/nska_text_gray" />
 
-                <EditText
-                    android:id="@+id/etEquipmentName"
-                    android:layout_width="match_parent"
-                    android:layout_height="48dp"
-                    android:background="@color/nska_black"
-                    android:hint="Equipment Name (Enter item)"
-                    android:inputType="textCapWords"
-                    android:paddingHorizontal="12dp"
-                    android:textColor="@color/nska_text_white"
-                    android:textColorHint="@color/nska_text_gray" />
+            <EditText
+                android:id="@+id/etEquipmentQty"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:layout_marginTop="10dp"
+                android:background="@color/nska_black"
+                android:hint="Quantity (e.g. 1, 2, 5)"
+                android:inputType="number"
+                android:paddingHorizontal="12dp"
+                android:textColor="@color/nska_text_white"
+                android:textColorHint="@color/nska_text_gray" />
 
-                <EditText
-                    android:id="@+id/etEquipmentQty"
-                    android:layout_width="match_parent"
-                    android:layout_height="48dp"
-                    android:layout_marginTop="10dp"
-                    android:background="@color/nska_black"
-                    android:hint="Quantity (e.g. 1, 2, 5)"
-                    android:inputType="number"
-                    android:paddingHorizontal="12dp"
-                    android:textColor="@color/nska_text_white"
-                    android:textColorHint="@color/nska_text_gray" />
+            <EditText
+                android:id="@+id/etEquipmentStudentCode"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:layout_marginTop="10dp"
+                android:background="@color/nska_black"
+                android:hint="Assigned Student Code (Optional, e.g. NSKA001)"
+                android:inputType="textCapCharacters"
+                android:paddingHorizontal="12dp"
+                android:textColor="@color/nska_text_white"
+                android:textColorHint="@color/nska_text_gray" />
 
-                <EditText
-                    android:id="@+id/etEquipmentStudentCode"
-                    android:layout_width="match_parent"
-                    android:layout_height="48dp"
-                    android:layout_marginTop="10dp"
-                    android:background="@color/nska_black"
-                    android:hint="Assigned Student Code (Optional, e.g. NSKA001)"
-                    android:inputType="textCapCharacters"
-                    android:paddingHorizontal="12dp"
-                    android:textColor="@color/nska_text_white"
-                    android:textColorHint="@color/nska_text_gray" />
+            <EditText
+                android:id="@+id/etEquipmentNotes"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:layout_marginTop="10dp"
+                android:background="@color/nska_black"
+                android:hint="Condition / Notes (Optional)"
+                android:inputType="text"
+                android:paddingHorizontal="12dp"
+                android:textColor="@color/nska_text_white"
+                android:textColorHint="@color/nska_text_gray" />
 
-                <EditText
-                    android:id="@+id/etEquipmentNotes"
-                    android:layout_width="match_parent"
-                    android:layout_height="48dp"
-                    android:layout_marginTop="10dp"
-                    android:background="@color/nska_black"
-                    android:hint="Condition / Notes (Optional)"
-                    android:inputType="text"
-                    android:paddingHorizontal="12dp"
-                    android:textColor="@color/nska_text_white"
-                    android:textColorHint="@color/nska_text_gray" />
-
-                <Button
-                    android:id="@+id/btnSaveEquipment"
-                    android:layout_width="match_parent"
-                    android:layout_height="48dp"
-                    android:layout_marginTop="16dp"
-                    android:backgroundTint="@color/nska_red"
-                    android:text="Save Equipment Log"
-                    android:textAllCaps="false"
-                    android:textColor="@color/nska_text_white" />
-            </LinearLayout>
-        </com.google.android.material.card.MaterialCardView>
+            <Button
+                android:id="@+id/btnSaveEquipment"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:layout_marginTop="16dp"
+                android:backgroundTint="@color/nska_red"
+                android:text="Save Equipment Log"
+                android:textAllCaps="false"
+                android:textColor="@color/nska_text_white" />
+        </LinearLayout>
 
         <TextView
             android:id="@+id/tvRecentEquipmentLabel"
