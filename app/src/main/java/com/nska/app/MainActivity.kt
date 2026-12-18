@@ -1,12 +1,12 @@
 package com.nska.app
 
-import android.content.Intent
 import android.os.Bundle
 import android.widget.Button
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import com.google.firebase.firestore.FirebaseFirestore
 import com.nska.app.ui.AcademySettingsActivity
+import com.nska.app.ui.AppRoutes
 import com.nska.app.ui.CoachDashboardActivity
 import com.nska.app.ui.HelpSupportActivity
 import com.nska.app.ui.PortalLoginActivity
@@ -24,25 +24,25 @@ class MainActivity : AppCompatActivity() {
         tvAcademyName = findViewById(R.id.tvMainAcademyName)
 
         findViewById<Button>(R.id.btnMainPortalLogin).setOnClickListener {
-            startActivity(Intent(this, PortalLoginActivity::class.java))
+            AppRoutes.openScreen(this, PortalLoginActivity::class.java)
         }
         findViewById<Button>(R.id.btnMainCoachDashboard).setOnClickListener {
-            startActivity(Intent(this, CoachDashboardActivity::class.java))
+            AppRoutes.openScreen(this, CoachDashboardActivity::class.java)
         }
         findViewById<Button>(R.id.btnMainStudentDashboard).setOnClickListener {
-            startActivity(Intent(this, StudentDashboardActivity::class.java))
+            AppRoutes.openScreen(this, StudentDashboardActivity::class.java)
         }
         findViewById<Button>(R.id.btnMainAttendance).setOnClickListener {
-            startActivity(Intent(this, AttendanceActivity::class.java))
+            AppRoutes.openAttendance(this)
         }
         findViewById<Button>(R.id.btnMainFeeManagement).setOnClickListener {
-            startActivity(Intent(this, FeeManagementActivity::class.java))
+            AppRoutes.openFees(this)
         }
         findViewById<Button>(R.id.btnMainSettings).setOnClickListener {
-            startActivity(Intent(this, AcademySettingsActivity::class.java))
+            AppRoutes.openScreen(this, AcademySettingsActivity::class.java)
         }
         findViewById<Button>(R.id.btnMainHelpSupport).setOnClickListener {
-            startActivity(Intent(this, HelpSupportActivity::class.java))
+            AppRoutes.openScreen(this, HelpSupportActivity::class.java)
         }
 
         loadAcademyTitle()
