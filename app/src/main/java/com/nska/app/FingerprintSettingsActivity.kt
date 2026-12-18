@@ -49,13 +49,18 @@ class FingerprintSettingsActivity : AppCompatActivity() {
         refreshUiState()
     }
 
+    private fun findOptionalTextInputLayout(name: String): TextInputLayout? {
+        val resId = resources.getIdentifier(name, "id", packageName)
+        return if (resId != 0) findViewById(resId) else null
+    }
+
     private fun bindViews() {
         tvBiometricStatus = findViewById(R.id.tvBiometricStatus)
         tvLinkedAccount = findViewById(R.id.tvLinkedAccount)
         switchFingerprintEnabled = findViewById(R.id.switchFingerprintEnabled)
-        tilLinkEmail = findViewById(R.id.tilLinkEmail)
+        tilLinkEmail = findOptionalTextInputLayout("tilLinkEmail")
         etLinkEmail = findViewById(R.id.etLinkEmail)
-        tilLinkPassword = findViewById(R.id.tilLinkPassword)
+        tilLinkPassword = findOptionalTextInputLayout("tilLinkPassword")
         etLinkPassword = findViewById(R.id.etLinkPassword)
         btnLinkFingerprintAccount = findViewById(R.id.btnLinkFingerprintAccount)
         btnUnlinkFingerprint = findViewById(R.id.btnUnlinkFingerprint)
