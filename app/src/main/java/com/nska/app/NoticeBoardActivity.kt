@@ -503,11 +503,7 @@ class NoticeBoardActivity : AppCompatActivity() {
         private val items: List<NoticeItem>,
         private val onPinClick: (NoticeItem) -> Unit,
         private val onEditClick: (NoticeItem) -> Unit,
-            private class NoticeBoardAdapter(
-        private val items: List<NoticeItem>,
-        private val onPinClick: (NoticeItem) -> Unit,
-        private val onEditClick: (NoticeItem) -> Unit,
-        private val onShareClick: (NoticeItem) -> Unit,
+                private val onShareClick: (NoticeItem) -> Unit,
         private val onDeleteClick: (NoticeItem) -> Unit
     ) : RecyclerView.Adapter<NoticeBoardAdapter.NoticeViewHolder>() {
 
@@ -547,5 +543,4 @@ class NoticeBoardActivity : AppCompatActivity() {
 
         override fun getItemCount(): Int = items.size
     }
-        }
-        
+}
