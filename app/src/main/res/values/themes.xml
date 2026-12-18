@@ -14,8 +14,10 @@
         <item name="colorSurface">@color/nska_card_dark</item>
         <item name="colorOnSurface">@color/nska_text_white</item>
 
-        <item name="android:statusBarColor">@color/nska_black</item>
+        <item name="android:statusBarColor">@color/nska_red</item>
         <item name="android:navigationBarColor">@color/nska_black</item>
+
+        <item name="textInputStyle">@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox</item>
     </style>
 
 </resources>
