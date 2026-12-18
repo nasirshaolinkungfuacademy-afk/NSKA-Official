@@ -17,6 +17,7 @@ import com.google.android.material.textfield.TextInputLayout
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import com.nska.app.databinding.ActivityLoginBinding
+import com.nska.app.ui.PortalLoginActivity
 import java.util.Locale
 import java.util.concurrent.Executor
 
@@ -379,7 +380,7 @@ class LoginActivity : AppCompatActivity() {
         try {
             val intent = Intent(
                 this,
-                StudentDashboardActivity::class.java
+                MainActivity::class.java
             ).apply {
                 flags = Intent.FLAG_ACTIVITY_NEW_TASK or
                     Intent.FLAG_ACTIVITY_CLEAR_TASK
@@ -542,15 +543,15 @@ class LoginActivity : AppCompatActivity() {
                     }
                 }
 
-                                override fun onAuthenticationError(
+                override fun onAuthenticationError(
                     errorCode: Int,
                     errString: CharSequence
                 ) {
                     super.onAuthenticationError(errorCode, errString)
                     if (isFinishing || isDestroyed) return
                     Toast.makeText(
-                        this@LoginActivity,
-                        errString,
+                                           this@LoginActivity,
+                        errString.toString().ifBlank { "Biometric authentication error" },
                         Toast.LENGTH_SHORT
                     ).show()
                 }
@@ -560,7 +561,7 @@ class LoginActivity : AppCompatActivity() {
                     if (isFinishing || isDestroyed) return
                     Toast.makeText(
                         this@LoginActivity,
-                        "Fingerprint not recognized",
+                        "Fingerprint not recognized. Try again.",
                         Toast.LENGTH_SHORT
                     ).show()
                 }
@@ -568,9 +569,10 @@ class LoginActivity : AppCompatActivity() {
         )
 
         val promptInfo = BiometricPrompt.PromptInfo.Builder()
-            .setTitle("NSKA Fingerprint Login")
-            .setSubtitle("Use your fingerprint to access your dashboard")
+            .setTitle("Fingerprint Login")
+            .setSubtitle("Authenticate to access Nasir Shaolin Kung Fu Academy")
             .setAllowedAuthenticators(authenticators)
+            .setNegativeButtonText("Cancel")
             .build()
 
         prompt.authenticate(promptInfo)
