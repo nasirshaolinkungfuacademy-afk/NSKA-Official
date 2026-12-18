@@ -499,11 +499,11 @@ class NoticeBoardActivity : AppCompatActivity() {
             .show()
     }
 
-    private class NoticeBoardAdapter(
+        private class NoticeBoardAdapter(
         private val items: List<NoticeItem>,
         private val onPinClick: (NoticeItem) -> Unit,
         private val onEditClick: (NoticeItem) -> Unit,
-                private val onShareClick: (NoticeItem) -> Unit,
+        private val onShareClick: (NoticeItem) -> Unit,
         private val onDeleteClick: (NoticeItem) -> Unit
     ) : RecyclerView.Adapter<NoticeBoardAdapter.NoticeViewHolder>() {
 
@@ -518,22 +518,37 @@ class NoticeBoardActivity : AppCompatActivity() {
         override fun onBindViewHolder(holder: NoticeViewHolder, position: Int) {
             val item = items[position]
             with(holder.binding) {
-                val pinPrefix = if (item.pinned) "📌 " else ""
-                tvNoticeTitle.text = "$pinPrefix${item.title}"
-                tvNoticeMessage.text = item.message
+                tvPinnedBadge.visibility = if (item.pinned) View.VISIBLE else View.GONE
+                tvNoticeTitle.text = item.title
+                tvNoticeBody.text = item.message
 
-                val stylePart = if (item.styleTag.isNotEmpty() && !item.styleTag.equals("All Styles", ignoreCase = true)) {
+                val stylePart = if (
+                    item.styleTag.isNotEmpty() &&
+                    !item.styleTag.equals("All Styles", ignoreCase = true)
+                ) {
                     " • ${item.styleTag}"
                 } else {
                     ""
                 }
-                tvNoticeMeta.text = "${item.category}$stylePart"
+                tvNoticeCategory.text = "${item.category.uppercase(Locale.US)}$stylePart"
 
-                val pubText = if (item.publishedDate.isNotEmpty()) "Posted: ${item.publishedDate}" else ""
-                val expText = if (item.expiryDate.isNotEmpty()) "Exp: ${item.expiryDate}" else ""
-                tvNoticeDates.text = listOf(pubText, expText).filter { it.isNotEmpty() }.joinToString(" | ")
+                tvPublishedDate.text = if (item.publishedDate.isNotEmpty()) {
+                    "Published: ${item.publishedDate}"
+                } else {
+                    "Published: -"
+                }
 
-                btnPinNotice.text = if (item.pinned) "Unpin" else "Pin"
+                if (item.expiryDate.isNotEmpty()) {
+                    tvExpiryDate.visibility = View.VISIBLE
+                    tvExpiryDate.text = "Expires: ${item.expiryDate}"
+                } else {
+                    tvExpiryDate.visibility = View.GONE
+                }
+
+                btnPinNotice.setImageResource(
+                    if (item.pinned) android.R.drawable.btn_star_big_on
+                    else android.R.drawable.btn_star_big_off
+                )
                 btnPinNotice.setOnClickListener { onPinClick(item) }
                 btnEditNotice.setOnClickListener { onEditClick(item) }
                 btnShareNotice.setOnClickListener { onShareClick(item) }
@@ -544,3 +559,5 @@ class NoticeBoardActivity : AppCompatActivity() {
         override fun getItemCount(): Int = items.size
     }
 }
+
+              
