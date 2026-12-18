@@ -285,6 +285,14 @@ class AcademyDashboardActivity : AppCompatActivity() {
     }
 }
 
+class BeltExamActivity : AppCompatActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        Toast.makeText(this, "Belt Examination module coming soon", Toast.LENGTH_SHORT).show()
+        finish()
+    }
+}
+
 class DailyQuestsActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
