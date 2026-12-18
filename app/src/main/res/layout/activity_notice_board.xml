@@ -1,87 +1,188 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout
+<androidx.coordinatorlayout.widget.CoordinatorLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/nska_black"
-    android:orientation="vertical"
-    android:padding="16dp">
+    android:background="@color/nska_black">
 
-    <TextView
-        android:id="@+id/tvNoticeHeader"
+    <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:text="NOTICE BOARD"
-        android:textColor="@color/nska_text_white"
-        android:textSize="22sp"
-        android:textStyle="bold" />
-
-    <TextView
-        android:id="@+id/tvNoticeSubtitle"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="4dp"
-        android:text="Academy announcements, schedule updates, and reminders"
-        android:textColor="@color/nska_red_bright"
-        android:textSize="14sp" />
-
-    <com.google.android.material.card.MaterialCardView
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="14dp"
-        app:cardBackgroundColor="@color/nska_card_dark"
-        app:cardCornerRadius="12dp"
-        app:strokeColor="@color/nska_border"
-        app:strokeWidth="1dp">
+        android:layout_height="match_parent"
+        android:orientation="vertical"
+        android:padding="16dp">
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:padding="14dp">
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
 
-            <EditText
-                android:id="@+id/etNoticeTitle"
-                android:layout_width="match_parent"
-                android:layout_height="48dp"
-                android:background="@color/nska_black"
-                android:hint="Notice Title"
-                android:inputType="textCapSentences"
-                android:paddingHorizontal="12dp"
-                android:textColor="@color/nska_text_white"
-                android:textColorHint="@color/nska_text_gray" />
+            <ImageButton
+                android:id="@+id/btnBack"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="Back"
+                android:src="@android:drawable/ic_menu_revert"
+                app:tint="@color/nska_text_white" />
 
-            <EditText
-                android:id="@+id/etNoticeBody"
-                android:layout_width="match_parent"
-                android:layout_height="84dp"
-                android:layout_marginTop="10dp"
-                android:background="@color/nska_black"
-                android:gravity="top|start"
-                android:hint="Announcement details..."
-                android:inputType="textMultiLine|textCapSentences"
-                android:padding="12dp"
-                android:textColor="@color/nska_text_white"
-                android:textColorHint="@color/nska_text_gray" />
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:layout_weight="1"
+                android:orientation="vertical">
 
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnPostNotice"
-                android:layout_width="match_parent"
-                android:layout_height="48dp"
-                android:layout_marginTop="12dp"
-                android:text="Post Notice"
-                android:textAllCaps="false"
-                android:textColor="@color/nska_text_white"
-                app:backgroundTint="@color/nska_red" />
+                <TextView
+                    android:id="@+id/tvNoticeHeader"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="NOTICE BOARD"
+                    android:textColor="@color/nska_text_white"
+                    android:textSize="22sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tvNoticeSubtitle"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:text="Academy announcements, schedule updates, and reminders"
+                    android:textColor="@color/nska_red_bright"
+                    android:textSize="13sp" />
+            </LinearLayout>
         </LinearLayout>
-    </com.google.android.material.card.MaterialCardView>
 
-    <androidx.recyclerview.widget.RecyclerView
-        android:id="@+id/rvNotices"
-        android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_marginTop="14dp"
-        android:layout_weight="1" />
+        <com.google.android.material.card.MaterialCardView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            app:cardBackgroundColor="@color/nska_card_dark"
+            app:cardCornerRadius="12dp"
+            app:strokeColor="@color/nska_border"
+            app:strokeWidth="1dp">
 
-</LinearLayout>
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="12dp">
+
+                <EditText
+                    android:id="@+id/etSearchNotice"
+                    android:layout_width="match_parent"
+                    android:layout_height="44dp"
+                    android:background="@color/nska_black"
+                    android:hint="Search notices..."
+                    android:inputType="text"
+                    android:paddingHorizontal="12dp"
+                    android:textColor="@color/nska_text_white"
+                    android:textColorHint="@color/nska_text_gray" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:orientation="horizontal">
+
+                    <Spinner
+                        android:id="@+id/spNoticeCategoryFilter"
+                        android:layout_width="0dp"
+                        android:layout_height="44dp"
+                        android:layout_weight="1"
+                        android:background="@color/nska_black" />
+
+                    <Spinner
+                        android:id="@+id/spNoticeStyleFilter"
+                        android:layout_width="0dp"
+                        android:layout_height="44dp"
+                        android:layout_marginStart="8dp"
+                        android:layout_weight="1"
+                        android:background="@color/nska_black" />
+                </LinearLayout>
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <com.google.android.material.card.MaterialCardView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            app:cardBackgroundColor="@color/nska_card_dark"
+            app:cardCornerRadius="12dp"
+            app:strokeColor="@color/nska_border"
+            app:strokeWidth="1dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="14dp">
+
+                <EditText
+                    android:id="@+id/etNoticeTitle"
+                    android:layout_width="match_parent"
+                    android:layout_height="48dp"
+                    android:background="@color/nska_black"
+                    android:hint="Notice Title"
+                    android:inputType="textCapSentences"
+                    android:paddingHorizontal="12dp"
+                    android:textColor="@color/nska_text_white"
+                    android:textColorHint="@color/nska_text_gray" />
+
+                <EditText
+                    android:id="@+id/etNoticeBody"
+                    android:layout_width="match_parent"
+                    android:layout_height="84dp"
+                    android:layout_marginTop="10dp"
+                    android:background="@color/nska_black"
+                    android:gravity="top|start"
+                    android:hint="Announcement details..."
+                    android:inputType="textMultiLine|textCapSentences"
+                    android:padding="12dp"
+                    android:textColor="@color/nska_text_white"
+                    android:textColorHint="@color/nska_text_gray" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnPostNotice"
+                    android:layout_width="match_parent"
+                    android:layout_height="48dp"
+                    android:layout_marginTop="12dp"
+                    android:text="Post Notice"
+                    android:textAllCaps="false"
+                    android:textColor="@color/nska_text_white"
+                    app:backgroundTint="@color/nska_red" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <TextView
+            android:id="@+id/tvEmptyNotices"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="18dp"
+            android:gravity="center"
+            android:text="No notices found"
+            android:textColor="@color/nska_text_gray"
+            android:textSize="14sp"
+            android:visibility="gone" />
+
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/rvNotices"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_marginTop="12dp"
+            android:layout_weight="1" />
+    </LinearLayout>
+
+    <com.google.android.material.floatingactionbutton.FloatingActionButton
+        android:id="@+id/fabNewNotice"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom|end"
+        android:layout_margin="20dp"
+        android:contentDescription="New Notice"
+        android:src="@android:drawable/ic_input_add"
+        app:backgroundTint="@color/nska_red"
+        app:tint="@color/nska_text_white" />
+
+</androidx.coordinatorlayout.widget.CoordinatorLayout>
