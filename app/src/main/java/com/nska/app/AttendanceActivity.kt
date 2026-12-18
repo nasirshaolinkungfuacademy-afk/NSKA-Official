@@ -3,6 +3,9 @@ package com.nska.app
 import android.os.Bundle
 import android.text.Editable
 import android.text.TextWatcher
+import android.view.LayoutInflater
+import android.view.View
+import android.view.ViewGroup
 import android.widget.Button
 import android.widget.EditText
 import android.widget.TextView
@@ -12,7 +15,6 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.Query
-import com.nska.app.adapters.AttendanceAdapter
 import com.nska.app.models.AttendanceRecord
 import com.nska.app.models.Student
 import java.text.SimpleDateFormat
@@ -140,5 +142,34 @@ class AttendanceActivity : AppCompatActivity() {
             allRecords.filter { it.date.contains(dateFilter, ignoreCase = true) }
         }
         attendanceAdapter.updateRecords(filtered)
+    }
+
+    private class AttendanceAdapter(
+        private var records: List<AttendanceRecord>
+    ) : RecyclerView.Adapter<AttendanceAdapter.ViewHolder>() {
+
+        class ViewHolder(view: View) : RecyclerView.ViewHolder(view) {
+            val tvTitle: TextView = view.findViewById(android.R.id.text1)
+            val tvSubtitle: TextView = view.findViewById(android.R.id.text2)
+        }
+
+        override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ViewHolder {
+            val view = LayoutInflater.from(parent.context)
+                .inflate(android.R.layout.simple_list_item_2, parent, false)
+            return ViewHolder(view)
+        }
+
+        override fun onBindViewHolder(holder: ViewHolder, position: Int) {
+            val item = records[position]
+            holder.tvTitle.text = "${item.studentCode} - ${item.studentName} (${item.status})"
+            holder.tvSubtitle.text = "${item.date} ${item.time}"
+        }
+
+        override fun getItemCount(): Int = records.size
+
+        fun updateRecords(newRecords: List<AttendanceRecord>) {
+            records = newRecords
+            notifyDataSetChanged()
+        }
     }
 }
