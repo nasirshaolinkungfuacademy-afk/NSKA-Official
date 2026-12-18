@@ -50,7 +50,7 @@ object RoleRouter {
 
                 val targetIntent = when (role) {
                     UserRole.ACADEMY_REGISTRATION ->
-                        Intent(context, AcademyProfileActivity::class.java)
+                        Intent(context, MainActivity::class.java)
                     UserRole.ACADEMY,
                     UserRole.ACCOUNTANT,
                     UserRole.STAFF ->
@@ -58,7 +58,7 @@ object RoleRouter {
                     UserRole.COACH ->
                         Intent(context, MainActivity::class.java)
                     UserRole.STUDENT ->
-                        Intent(context, StudentDashboardActivity::class.java).apply {
+                        Intent(context, MainActivity::class.java).apply {
                             putExtra("STUDENT_ID", studentId.ifEmpty { uid })
                         }
                 }.apply {
