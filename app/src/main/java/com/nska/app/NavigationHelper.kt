@@ -5,6 +5,8 @@ import android.content.Intent
 import android.widget.Toast
 
 object AppRoutes {
+    fun openScreen(activity: Activity, target: Class<out Activity>) = launch(activity, target)
+
     fun openHome(activity: Activity) = launch(activity, com.nska.app.AcademyDashboardActivity::class.java)
     fun openStudents(activity: Activity) = launch(activity, StudentDirectoryActivity::class.java)
     fun openAttendance(activity: Activity) = launch(activity, MarkAttendanceActivity::class.java)
