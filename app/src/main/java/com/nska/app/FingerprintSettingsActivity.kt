@@ -21,9 +21,9 @@ class FingerprintSettingsActivity : AppCompatActivity() {
     private lateinit var tvBiometricStatus: TextView
     private lateinit var tvLinkedAccount: TextView
     private lateinit var switchFingerprintEnabled: SwitchMaterial
-    private lateinit var tilLinkEmail: TextInputLayout
+    private var tilLinkEmail: TextInputLayout? = null
     private lateinit var etLinkEmail: TextInputEditText
-    private lateinit var tilLinkPassword: TextInputLayout
+    private var tilLinkPassword: TextInputLayout? = null
     private lateinit var etLinkPassword: TextInputEditText
     private lateinit var btnLinkFingerprintAccount: Button
     private lateinit var btnUnlinkFingerprint: Button
@@ -132,20 +132,20 @@ class FingerprintSettingsActivity : AppCompatActivity() {
     }
 
     private fun verifyCredentialsAndLinkFingerprint() {
-        tilLinkEmail.error = null
-        tilLinkPassword.error = null
+        tilLinkEmail?.error = null
+        tilLinkPassword?.error = null
 
         val email = etLinkEmail.text?.toString()?.trim().orEmpty()
         val password = etLinkPassword.text?.toString()?.trim().orEmpty()
 
         if (email.isEmpty()) {
-            tilLinkEmail.error = "Please enter your account email"
+            tilLinkEmail?.error = "Please enter your account email"
             etLinkEmail.requestFocus()
             return
         }
 
         if (password.isEmpty()) {
-            tilLinkPassword.error = "Please enter your account password"
+            tilLinkPassword?.error = "Please enter your account password"
             etLinkPassword.requestFocus()
             return
         }
