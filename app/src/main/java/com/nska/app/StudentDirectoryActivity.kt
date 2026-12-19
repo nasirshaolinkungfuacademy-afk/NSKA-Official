@@ -6,6 +6,7 @@ import android.graphics.Color
 import android.os.Bundle
 import android.text.Editable
 import android.text.TextWatcher
+import android.util.Log
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -20,6 +21,7 @@ import androidx.recyclerview.widget.RecyclerView
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import com.nska.app.databinding.ActivityStudentDirectoryBinding
+import com.nska.app.ui.AddStudentActivity
 import java.text.NumberFormat
 import java.util.Locale
 import kotlin.math.roundToLong
@@ -63,6 +65,7 @@ class StudentDirectoryActivity : AppCompatActivity() {
     private var selectedBelt = "All"
     private var selectedStyle = "All Styles"
     private var searchQuery = ""
+    private var isFirstResume = true
 
     private val baseStyles = listOf(
         "All Styles",
@@ -99,24 +102,34 @@ class StudentDirectoryActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+        if (isFirstResume) {
+            isFirstResume = false
+            return
+        }
         loadStudents()
+    }
+
+    private fun openAddOrEditStudent(studentId: String? = null) {
+        try {
+            val intent = Intent(this, AddStudentActivity::class.java).apply {
+                if (studentId != null) putExtra("STUDENT_ID", studentId)
+                if (academyId.isNotEmpty()) {
+                    putExtra("EXTRA_USER_UID", academyId)
+                    putExtra("academy_id", academyId)
+                }
+            }
+            startActivity(intent)
+        } catch (e: Exception) {
+            Log.e("StudentDirectory", "Failed to open AddStudentActivity", e)
+            Toast.makeText(this, "Cannot open Add Warrior: ${e.localizedMessage}", Toast.LENGTH_SHORT).show()
+        }
     }
 
     private fun setupTopActions() {
         binding.btnBack.setOnClickListener { finish() }
 
         binding.btnAddStudent.setOnClickListener {
-            try {
-                val intent = Intent(this, AddStudentActivity::class.java).apply {
-                    if (academyId.isNotEmpty()) {
-                        putExtra("EXTRA_USER_UID", academyId)
-                        putExtra("academy_id", academyId)
-                    }
-                }
-                startActivity(intent)
-            } catch (_: Exception) {
-                Toast.makeText(this, "Add Student screen not configured yet", Toast.LENGTH_SHORT).show()
-            }
+            openAddOrEditStudent()
         }
 
         binding.btnResetFilters.setOnClickListener {
@@ -134,43 +147,37 @@ class StudentDirectoryActivity : AppCompatActivity() {
 
     private fun setupFilters() {
         val statusOptions = listOf("All", "Active", "Inactive")
-        val statusAdapter = ArrayAdapter(this, android.R.layout.simple_spinner_item, statusOptions).apply {
+        binding.spStatusFilter.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_item, statusOptions).apply {
             setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
         }
-        binding.spStatusFilter.adapter = statusAdapter
         binding.spStatusFilter.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
             override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) {
                 selectedStatus = statusOptions[position]
                 applyFilters()
             }
-
             override fun onNothingSelected(parent: AdapterView<*>?) = Unit
         }
 
         val defaultBelts = listOf("All", "Level 1", "Level 2", "Level 3", "Black Belt")
-        val beltAdapter = ArrayAdapter(this, android.R.layout.simple_spinner_item, defaultBelts).apply {
+        binding.spBeltFilter.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_item, defaultBelts).apply {
             setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
         }
-        binding.spBeltFilter.adapter = beltAdapter
         binding.spBeltFilter.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
             override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) {
-                selectedBelt = defaultBelts[position]
+                selectedBelt = (parent?.getItemAtPosition(position) as? String) ?: "All"
                 applyFilters()
             }
-
             override fun onNothingSelected(parent: AdapterView<*>?) = Unit
         }
 
-        val styleAdapter = ArrayAdapter(this, android.R.layout.simple_spinner_item, baseStyles).apply {
+        binding.spStyleFilter.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_item, baseStyles).apply {
             setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
         }
-        binding.spStyleFilter.adapter = styleAdapter
         binding.spStyleFilter.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
             override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) {
-                selectedStyle = baseStyles[position]
+                selectedStyle = (parent?.getItemAtPosition(position) as? String) ?: "All Styles"
                 applyFilters()
             }
-
             override fun onNothingSelected(parent: AdapterView<*>?) = Unit
         }
 
@@ -185,29 +192,29 @@ class StudentDirectoryActivity : AppCompatActivity() {
     }
 
     private fun refreshDynamicFilters() {
-        val dynamicBelts = allStudents.map { it.belt.trim() }
+        val beltOptions = mutableListOf("All", "Level 1", "Level 2", "Level 3", "Black Belt")
+        allStudents.map { it.belt.trim() }
             .filter { it.isNotEmpty() }
             .distinct()
             .sorted()
+            .forEach { b ->
+                if (beltOptions.none { it.equals(b, ignoreCase = true) }) beltOptions.add(b)
+            }
 
-        val beltOptions = mutableListOf("All")
-        for (b in listOf("Level 1", "Level 2", "Level 3", "Black Belt")) {
-            if (b !in beltOptions) beltOptions.add(b)
-        }
-        for (b in dynamicBelts) {
-            if (b !in beltOptions) beltOptions.add(b)
-        }
-
-        val currentBelt = selectedBelt
-        binding.spBeltFilter.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_item, beltOptions).apply {
-            setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
-        }
-        val beltIdx = beltOptions.indexOfFirst { it.equals(currentBelt, ignoreCase = true) }
-        if (beltIdx >= 0) {
-            binding.spBeltFilter.setSelection(beltIdx, false)
-            selectedBelt = beltOptions[beltIdx]
-        } else {
-            selectedBelt = "All"
+        val beltAdapter = binding.spBeltFilter.adapter as? ArrayAdapter<String>
+        if (beltAdapter != null) {
+            val currentBelt = selectedBelt
+            beltAdapter.clear()
+            beltAdapter.addAll(beltOptions)
+            beltAdapter.notifyDataSetChanged()
+            val idx = beltOptions.indexOfFirst { it.equals(currentBelt, ignoreCase = true) }
+            selectedBelt = if (idx >= 0) {
+                binding.spBeltFilter.setSelection(idx, false)
+                beltOptions[idx]
+            } else {
+                binding.spBeltFilter.setSelection(0, false)
+                "All"
+            }
         }
 
         val styleOptions = baseStyles.toMutableList()
@@ -215,21 +222,23 @@ class StudentDirectoryActivity : AppCompatActivity() {
             .filter { it.isNotEmpty() }
             .distinct()
             .forEach { st ->
-                if (styleOptions.none { it.equals(st, ignoreCase = true) }) {
-                    styleOptions.add(st)
-                }
+                if (styleOptions.none { it.equals(st, ignoreCase = true) }) styleOptions.add(st)
             }
 
-        val currentStyle = selectedStyle
-        binding.spStyleFilter.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_item, styleOptions).apply {
-            setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
-        }
-        val styleIdx = styleOptions.indexOfFirst { it.equals(currentStyle, ignoreCase = true) }
-        if (styleIdx >= 0) {
-            binding.spStyleFilter.setSelection(styleIdx, false)
-            selectedStyle = styleOptions[styleIdx]
-        } else {
-            selectedStyle = "All Styles"
+        val styleAdapter = binding.spStyleFilter.adapter as? ArrayAdapter<String>
+        if (styleAdapter != null) {
+            val currentStyle = selectedStyle
+            styleAdapter.clear()
+            styleAdapter.addAll(styleOptions)
+            styleAdapter.notifyDataSetChanged()
+            val idx = styleOptions.indexOfFirst { it.equals(currentStyle, ignoreCase = true) }
+            selectedStyle = if (idx >= 0) {
+                binding.spStyleFilter.setSelection(idx, false)
+                styleOptions[idx]
+            } else {
+                binding.spStyleFilter.setSelection(0, false)
+                "All Styles"
+            }
         }
     }
 
@@ -245,23 +254,8 @@ class StudentDirectoryActivity : AppCompatActivity() {
                     Toast.LENGTH_SHORT
                 ).show()
             },
-            onEditClick = { student ->
-                try {
-                    val intent = Intent(this, AddStudentActivity::class.java).apply {
-                        putExtra("STUDENT_ID", student.id)
-                        if (academyId.isNotEmpty()) {
-                            putExtra("EXTRA_USER_UID", academyId)
-                            putExtra("academy_id", academyId)
-                        }
-                    }
-                    startActivity(intent)
-                } catch (_: Exception) {
-                    Toast.makeText(this, "Edit screen not configured yet", Toast.LENGTH_SHORT).show()
-                }
-            },
-            onDeleteClick = { student ->
-                confirmDeleteStudent(student)
-            }
+            onEditClick = { student -> openAddOrEditStudent(student.id) },
+            onDeleteClick = { student -> confirmDeleteStudent(student) }
         )
         binding.rvStudents.layoutManager = LinearLayoutManager(this)
         binding.rvStudents.adapter = adapter
@@ -346,13 +340,10 @@ class StudentDirectoryActivity : AppCompatActivity() {
         for (s in allStudents) {
             val matchesStatus = selectedStatus.equals("All", ignoreCase = true) ||
                 s.status.equals(selectedStatus, ignoreCase = true)
-
             val matchesBelt = selectedBelt.equals("All", ignoreCase = true) ||
                 s.belt.equals(selectedBelt, ignoreCase = true)
-
             val matchesStyle = selectedStyle.equals("All Styles", ignoreCase = true) ||
                 s.style.equals(selectedStyle, ignoreCase = true)
-
             val matchesQuery = q.isEmpty() ||
                 s.name.lowercase(Locale.US).contains(q) ||
                 s.studentCode.lowercase(Locale.US).contains(q) ||
