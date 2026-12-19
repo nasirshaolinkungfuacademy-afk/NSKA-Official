@@ -56,6 +56,14 @@
             android:exported="false" />
 
         <activity
+            android:name=".StudentDirectoryActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".AddStudentActivity"
+            android:exported="false" />
+
+        <activity
             android:name=".NoticeBoardActivity"
             android:exported="false" />
 
@@ -93,15 +101,7 @@
             android:name=".ui.StudentDashboardActivity"
             android:exported="false" />
 
-        <!-- Student Directory, Add Student & Attendance -->
-        <activity
-            android:name=".ui.StudentDirectoryActivity"
-            android:exported="false" />
-
-        <activity
-            android:name=".ui.AddStudentActivity"
-            android:exported="false" />
-
+        <!-- Attendance History -->
         <activity
             android:name=".ui.AttendanceHistoryActivity"
             android:exported="false" />
