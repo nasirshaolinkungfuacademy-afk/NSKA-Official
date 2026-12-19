@@ -6,7 +6,6 @@ import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import com.google.firebase.firestore.FirebaseFirestore
 import com.nska.app.ui.AcademySettingsActivity
-import com.nska.app.ui.AppRoutes
 import com.nska.app.ui.CoachDashboardActivity
 import com.nska.app.ui.HelpSupportActivity
 import com.nska.app.ui.PortalLoginActivity
@@ -14,14 +13,18 @@ import com.nska.app.ui.StudentDashboardActivity
 
 class MainActivity : AppCompatActivity() {
 
-    private val db = FirebaseFirestore.getInstance()
+    private val db by lazy { FirebaseFirestore.getInstance() }
     private lateinit var tvAcademyName: TextView
+    private var titleLoaded = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
 
         tvAcademyName = findViewById(R.id.tvMainAcademyName)
+        if (tvAcademyName.text.isNullOrBlank()) {
+            tvAcademyName.text = "Nasir Shaolin Kung Fu Academy"
+        }
 
         findViewById<Button>(R.id.btnMainPortalLogin).setOnClickListener {
             AppRoutes.openScreen(this, PortalLoginActivity::class.java)
@@ -50,7 +53,9 @@ class MainActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
-        loadAcademyTitle()
+        if (!titleLoaded) {
+            loadAcademyTitle()
+        }
     }
 
     private fun loadAcademyTitle() {
@@ -60,7 +65,11 @@ class MainActivity : AppCompatActivity() {
                 val name = doc?.getString("academyName")?.trim().orEmpty()
                 if (name.isNotEmpty()) {
                     tvAcademyName.text = name
+                    titleLoaded = true
                 }
+            }
+            .addOnFailureListener {
+                // Keep existing/default NSKA title on error
             }
     }
 }
