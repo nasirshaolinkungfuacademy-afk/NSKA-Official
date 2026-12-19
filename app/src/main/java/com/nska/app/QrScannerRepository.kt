@@ -29,7 +29,7 @@ object QrIdCardRepository {
     fun findStudentForCard(
         queryText: String,
         onResult: (StudentIdCardData) -> Unit,
-        onError: (Any?) -> Unit
+        onError: (String) -> Unit
     ) {
         val uid = auth.currentUser?.uid
         if (uid.isNullOrBlank()) {
