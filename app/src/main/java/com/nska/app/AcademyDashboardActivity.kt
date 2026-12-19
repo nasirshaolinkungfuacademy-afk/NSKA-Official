@@ -31,6 +31,7 @@ class AcademyDashboardActivity : AppCompatActivity() {
         setupHeaderActions()
         loadAcademyHeaderDetails()
         setupQuickActionsIfPresent()
+        setupAddWarriorButtonIfPresent()
         setupAcademyManagementGrid()
         setupBottomNavigation()
     }
@@ -135,6 +136,20 @@ class AcademyDashboardActivity : AppCompatActivity() {
     private fun findOptionalViewByIdName(name: String): View? {
         val id = resources.getIdentifier(name, "id", packageName)
         return if (id != 0) findViewById(id) else null
+    }
+
+    private fun setupAddWarriorButtonIfPresent() {
+        val candidateIds = listOf(
+            "fabAddWarrior",
+            "btnAddWarrior",
+            "fabAddStudent",
+            "btnAddStudent"
+        )
+        for (idName in candidateIds) {
+            findOptionalViewByIdName(idName)?.setOnClickListener {
+                launchModule(AddStudentActivity::class.java, "Add Warrior")
+            }
+        }
     }
 
     private fun setupQuickActionsIfPresent() {
