@@ -46,8 +46,14 @@ class MarkAttendanceActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        binding = ActivityMarkAttendanceBinding.inflate(layoutInflater)
-        setContentView(binding.root)
+        try {
+            binding = ActivityMarkAttendanceBinding.inflate(layoutInflater)
+            setContentView(binding.root)
+        } catch (e: Exception) {
+            Toast.makeText(this, "Layout error: ${e.message}", Toast.LENGTH_LONG).show()
+            finish()
+            return
+        }
 
         val prefs = getSharedPreferences("academy_prefs", Context.MODE_PRIVATE)
         academyId = intent.getStringExtra("EXTRA_USER_UID")
@@ -289,13 +295,13 @@ class MarkAttendanceActivity : AppCompatActivity() {
             val tvStudentId: TextView? = view.findViewById(
                 view.resources.getIdentifier("tvStudentId", "id", view.context.packageName)
             ) ?: view.findViewById(android.R.id.text2)
-            val btnPresent: Button? = view.findViewById(
+            val btnPresent: View? = view.findViewById(
                 view.resources.getIdentifier("btnPresent", "id", view.context.packageName)
             )
-            val btnAbsent: Button? = view.findViewById(
+            val btnAbsent: View? = view.findViewById(
                 view.resources.getIdentifier("btnAbsent", "id", view.context.packageName)
             )
-            val btnLeave: Button? = view.findViewById(
+            val btnLeave: View? = view.findViewById(
                 view.resources.getIdentifier("btnLeave", "id", view.context.packageName)
             )
         }
@@ -329,7 +335,7 @@ class MarkAttendanceActivity : AppCompatActivity() {
                     setBackgroundColor(
                         if (item.status == AttendanceRecordStatus.PRESENT) Color.parseColor("#2E9E44") else neutralBg
                     )
-                    setTextColor(
+                    (this as? Button)?.setTextColor(
                         if (item.status == AttendanceRecordStatus.PRESENT) Color.WHITE else neutralText
                     )
                 }
@@ -338,7 +344,7 @@ class MarkAttendanceActivity : AppCompatActivity() {
                     setBackgroundColor(
                         if (item.status == AttendanceRecordStatus.ABSENT) Color.parseColor("#D32F2F") else neutralBg
                     )
-                    setTextColor(
+                    (this as? Button)?.setTextColor(
                         if (item.status == AttendanceRecordStatus.ABSENT) Color.WHITE else neutralText
                     )
                 }
@@ -347,7 +353,7 @@ class MarkAttendanceActivity : AppCompatActivity() {
                     setBackgroundColor(
                         if (item.status == AttendanceRecordStatus.LEAVE) Color.parseColor("#D9822B") else neutralBg
                     )
-                    setTextColor(
+                    (this as? Button)?.setTextColor(
                         if (item.status == AttendanceRecordStatus.LEAVE) Color.WHITE else neutralText
                     )
                 }
