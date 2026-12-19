@@ -21,7 +21,6 @@ import androidx.recyclerview.widget.RecyclerView
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import com.nska.app.databinding.ActivityStudentDirectoryBinding
-import com.nska.app.ui.AddStudentActivity
 import java.text.NumberFormat
 import java.util.Locale
 import kotlin.math.roundToLong
