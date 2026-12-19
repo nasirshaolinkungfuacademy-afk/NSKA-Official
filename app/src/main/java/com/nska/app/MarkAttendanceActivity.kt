@@ -22,6 +22,12 @@ import java.util.Date
 import java.util.Locale
 import kotlin.math.roundToInt
 
+enum class AttendanceRecordStatus {
+    PRESENT,
+    ABSENT,
+    LEAVE
+}
+
 data class AttendanceStudentItem(
     val id: String,
     val name: String,
@@ -86,6 +92,7 @@ class MarkAttendanceActivity : AppCompatActivity() {
             saveAttendance()
         }
 
+        updateSummaryText()
         loadStudentsForAttendance()
     }
 
@@ -284,10 +291,10 @@ class MarkAttendanceActivity : AppCompatActivity() {
         class ViewHolder(view: View) : RecyclerView.ViewHolder(view) {
             val tvStudentName: TextView? = view.findViewById(
                 view.resources.getIdentifier("tvStudentName", "id", view.context.packageName)
-            )
+            ) ?: view.findViewById(android.R.id.text1)
             val tvStudentId: TextView? = view.findViewById(
                 view.resources.getIdentifier("tvStudentId", "id", view.context.packageName)
-            )
+            ) ?: view.findViewById(android.R.id.text2)
             val btnPresent: Button? = view.findViewById(
                 view.resources.getIdentifier("btnPresent", "id", view.context.packageName)
             )
@@ -318,32 +325,38 @@ class MarkAttendanceActivity : AppCompatActivity() {
             val item = items[position]
 
             holder.tvStudentName?.text = item.name
-            holder.tvStudentId?.text = "ID:\n${item.code}"
+            holder.tvStudentId?.text = "ID: ${item.code}"
 
             fun applyButtonStyles() {
                 val neutralBg = Color.parseColor("#1B1B20")
                 val neutralText = Color.parseColor("#B8B8C2")
 
-                holder.btnPresent?.setBackgroundColor(
-                    if (item.status == AttendanceRecordStatus.PRESENT) Color.parseColor("#2E9E44") else neutralBg
-                )
-                holder.btnPresent?.setTextColor(
-                    if (item.status == AttendanceRecordStatus.PRESENT) Color.WHITE else neutralText
-                )
+                holder.btnPresent?.apply {
+                    setBackgroundColor(
+                        if (item.status == AttendanceRecordStatus.PRESENT) Color.parseColor("#2E9E44") else neutralBg
+                    )
+                    setTextColor(
+                        if (item.status == AttendanceRecordStatus.PRESENT) Color.WHITE else neutralText
+                    )
+                }
 
-                holder.btnAbsent?.setBackgroundColor(
-                    if (item.status == AttendanceRecordStatus.ABSENT) Color.parseColor("#D32F2F") else neutralBg
-                )
-                holder.btnAbsent?.setTextColor(
-                    if (item.status == AttendanceRecordStatus.ABSENT) Color.WHITE else neutralText
-                )
+                holder.btnAbsent?.apply {
+                    setBackgroundColor(
+                        if (item.status == AttendanceRecordStatus.ABSENT) Color.parseColor("#D32F2F") else neutralBg
+                    )
+                    setTextColor(
+                        if (item.status == AttendanceRecordStatus.ABSENT) Color.WHITE else neutralText
+                    )
+                }
 
-                holder.btnLeave?.setBackgroundColor(
-                    if (item.status == AttendanceRecordStatus.LEAVE) Color.parseColor("#D9822B") else neutralBg
-                )
-                holder.btnLeave?.setTextColor(
-                    if (item.status == AttendanceRecordStatus.LEAVE) Color.WHITE else neutralText
-                )
+                holder.btnLeave?.apply {
+                    setBackgroundColor(
+                        if (item.status == AttendanceRecordStatus.LEAVE) Color.parseColor("#D9822B") else neutralBg
+                    )
+                    setTextColor(
+                        if (item.status == AttendanceRecordStatus.LEAVE) Color.WHITE else neutralText
+                    )
+                }
             }
 
             applyButtonStyles()
