@@ -4,6 +4,9 @@ import android.app.Activity
 import android.content.Intent
 import android.widget.Toast
 import com.nska.app.AcademyDashboardActivity
+import com.nska.app.AttendanceHistoryActivity
+import com.nska.app.FeeCollectionActivity
+import com.nska.app.LeaderboardActivity
 import com.nska.app.MarkAttendanceActivity
 import com.nska.app.NoticeBoardActivity
 import com.nska.app.StudentDirectoryActivity
