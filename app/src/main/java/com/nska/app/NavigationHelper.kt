@@ -3,11 +3,16 @@ package com.nska.app.ui
 import android.app.Activity
 import android.content.Intent
 import android.widget.Toast
+import com.nska.app.AcademyDashboardActivity
+import com.nska.app.MarkAttendanceActivity
+import com.nska.app.NoticeBoardActivity
+import com.nska.app.StudentDirectoryActivity
+import com.nska.app.TournamentCampActivity
 
 object AppRoutes {
     fun openScreen(activity: Activity, target: Class<out Activity>) = launch(activity, target)
 
-    fun openHome(activity: Activity) = launch(activity, com.nska.app.AcademyDashboardActivity::class.java)
+    fun openHome(activity: Activity) = launch(activity, AcademyDashboardActivity::class.java)
     fun openStudents(activity: Activity) = launch(activity, StudentDirectoryActivity::class.java)
     fun openAttendance(activity: Activity) = launch(activity, MarkAttendanceActivity::class.java)
     fun openAttendanceHistory(activity: Activity) = launch(activity, AttendanceHistoryActivity::class.java)
@@ -16,8 +21,8 @@ object AppRoutes {
     fun openLeaderboard(activity: Activity) = launch(activity, LeaderboardActivity::class.java)
     fun openSettings(activity: Activity) = launch(activity, AcademySettingsActivity::class.java)
     fun openHelpSupport(activity: Activity) = launch(activity, HelpSupportActivity::class.java)
-    fun openNoticeBoard(activity: Activity) = launch(activity, com.nska.app.NoticeBoardActivity::class.java)
-    fun openTournamentCamp(activity: Activity) = launch(activity, com.nska.app.TournamentCampActivity::class.java)
+    fun openNoticeBoard(activity: Activity) = launch(activity, NoticeBoardActivity::class.java)
+    fun openTournamentCamp(activity: Activity) = launch(activity, TournamentCampActivity::class.java)
 
     private fun launch(activity: Activity, target: Class<out Activity>) {
         runCatching {
