@@ -1,5 +1,6 @@
 package com.nska.app
 
+import android.content.Intent
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
@@ -21,8 +22,8 @@ class StudentsListActivity : AppCompatActivity() {
     private var etBeltRank: EditText? = null
     private var etPhone: EditText? = null
     private var etPhotoBase64: EditText? = null
-    private var btnAddStudent: Button? = null
-    private var btnRefreshStudents: Button? = null
+    private var btnAddStudent: View? = null
+    private var btnRefreshStudents: View? = null
     private var rvStudentsList: RecyclerView? = null
     private var tvStudentsEmpty: TextView? = null
 
@@ -51,8 +52,11 @@ class StudentsListActivity : AppCompatActivity() {
         etBeltRank = findViewByName("etBeltRank") as? EditText
         etPhone = findViewByName("etPhone") as? EditText
         etPhotoBase64 = findViewByName("etPhotoBase64") as? EditText
-        btnAddStudent = findViewByName("btnAddStudent") as? Button
-        btnRefreshStudents = findViewById(resources.getIdentifier("btnRefreshStudents", "id", packageName)) as? Button
+        btnAddStudent = findViewByName("btnAddStudent")
+            ?: findViewByName("fabAddWarrior")
+            ?: findViewByName("btnAddWarrior")
+            ?: findViewByName("fabAddStudent")
+        btnRefreshStudents = findViewByName("btnRefreshStudents")
         rvStudentsList = findViewByName("rvStudentsList") as? RecyclerView
         tvStudentsEmpty = findViewByName("tvStudentsEmpty") as? TextView
 
@@ -63,10 +67,22 @@ class StudentsListActivity : AppCompatActivity() {
         rvStudentsList?.layoutManager = LinearLayoutManager(this)
         rvStudentsList?.adapter = adapter
 
-        btnAddStudent?.setOnClickListener { createStudent() }
+        btnAddStudent?.setOnClickListener {
+            val name = etStudentName?.text?.toString()?.trim().orEmpty()
+            if (name.isNotEmpty()) {
+                createStudent()
+            } else {
+                startActivity(Intent(this, AddStudentActivity::class.java))
+            }
+        }
         btnRefreshStudents?.setOnClickListener { loadStudents() }
 
         loadAcademyBranding()
+        loadStudents()
+    }
+
+    override fun onResume() {
+        super.onResume()
         loadStudents()
     }
 
