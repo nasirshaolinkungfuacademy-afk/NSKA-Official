@@ -76,6 +76,14 @@
             android:exported="false" />
 
         <activity
+            android:name=".QrScannerActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".QRScannerActivity"
+            android:exported="false" />
+
+        <activity
             android:name=".FeeManagementActivity"
             android:exported="false" />
 
