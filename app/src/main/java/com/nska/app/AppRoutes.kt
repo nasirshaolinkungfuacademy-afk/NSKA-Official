@@ -10,12 +10,10 @@ object AppRoutes {
     }
 
     fun openAttendance(context: Context) {
-        // Replace with your actual AttendanceActivity once verified in repo
-        openScreen(context, MainActivity::class.java)
+        openScreen(context, MarkAttendanceActivity::class.java)
     }
 
     fun openFees(context: Context) {
-        // Replace with your actual FeesActivity once verified in repo
-        openScreen(context, MainActivity::class.java)
+        openScreen(context, FeeManagementActivity::class.java)
     }
 }
