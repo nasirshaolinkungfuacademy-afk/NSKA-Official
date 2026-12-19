@@ -13,7 +13,7 @@ import java.util.Locale
 
 class PortalLoginActivity : AppCompatActivity() {
 
-    private val db = FirebaseFirestore.getInstance()
+    private val db by lazy { FirebaseFirestore.getInstance() }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -37,7 +37,10 @@ class PortalLoginActivity : AppCompatActivity() {
                 return@setOnClickListener
             }
 
-            loginStudent(code, password)
+            btnStudentLogin.isEnabled = false
+            loginStudent(code, password) {
+                btnStudentLogin.isEnabled = true
+            }
         }
 
         btnCoachLogin.setOnClickListener {
@@ -45,29 +48,36 @@ class PortalLoginActivity : AppCompatActivity() {
         }
     }
 
-    private fun loginStudent(studentCode: String, password: String) {
+    private fun loginStudent(studentCode: String, password: String, onDone: () -> Unit) {
         db.collection("students")
             .whereEqualTo("studentCode", studentCode)
             .limit(1)
             .get()
             .addOnSuccessListener { snapshot ->
+                onDone()
                 if (snapshot.isEmpty) {
                     Toast.makeText(this, "Student code not found", Toast.LENGTH_SHORT).show()
                     return@addOnSuccessListener
                 }
 
-                val student = snapshot.documents[0].toObject(Student::class.java)
-                if (student == null || student.password != password) {
+                val doc = snapshot.documents[0]
+                val student = doc.toObject(Student::class.java)
+                val storedPassword = student?.password?.trim()
+                    ?: doc.getString("password")?.trim()
+
+                if (student == null || storedPassword != password) {
                     Toast.makeText(this, "Invalid student code or password", Toast.LENGTH_SHORT).show()
                     return@addOnSuccessListener
                 }
 
+                val resolvedCode = student.studentCode.ifBlank { studentCode }
                 val intent = Intent(this, StudentDashboardActivity::class.java).apply {
-                    putExtra("STUDENT_CODE", student.studentCode.ifBlank { studentCode })
+                    putExtra("STUDENT_CODE", resolvedCode)
                 }
                 startActivity(intent)
             }
             .addOnFailureListener { e ->
+                onDone()
                 Toast.makeText(this, "Login error: ${e.message}", Toast.LENGTH_SHORT).show()
             }
     }
