@@ -124,11 +124,24 @@ class StudentDirectoryActivity : AppCompatActivity() {
         }
     }
 
+    private fun findOptionalViewByName(idName: String): View? {
+        val id = resources.getIdentifier(idName, "id", packageName)
+        return if (id != 0) findViewById(id) else null
+    }
+
     private fun setupTopActions() {
         binding.btnBack.setOnClickListener { finish() }
 
         binding.btnAddStudent.setOnClickListener {
             openAddOrEditStudent()
+        }
+
+        // Extra safety for alternate Add Warrior button IDs
+        val altIds = listOf("btnAddStudentFromList", "fabAddWarrior", "btnAddWarrior", "fabAddStudent")
+        for (idName in altIds) {
+            findOptionalViewByName(idName)?.setOnClickListener {
+                openAddOrEditStudent()
+            }
         }
 
         binding.btnResetFilters.setOnClickListener {
