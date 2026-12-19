@@ -1,4 +1,4 @@
-package com.nska.app.utils.QrCodeHelper
+package com.nska.app.utils
 
 import android.graphics.Bitmap
 import android.graphics.Color
