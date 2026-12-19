@@ -33,6 +33,9 @@ class AddStudentActivity : AppCompatActivity() {
     private lateinit var btnSaveStudent: Button
     private lateinit var btnCancelStudent: Button
 
+    private var academyId: String = ""
+    private var editingDocId: String = ""
+
     private val programs = arrayOf(
         "Shaolin Kung Fu",
         "Sanda / Kickboxing",
@@ -59,8 +62,16 @@ class AddStudentActivity : AppCompatActivity() {
         auth = FirebaseAuth.getInstance()
         db = FirebaseFirestore.getInstance()
 
+        val prefs = getSharedPreferences("academy_prefs", Context.MODE_PRIVATE)
         val currentUid = auth.currentUser?.uid
-        if (currentUid == null) {
+        academyId = intent.getStringExtra("EXTRA_USER_UID")
+            ?.trim()
+            .orEmpty()
+            .ifEmpty { intent.getStringExtra("academy_id")?.trim().orEmpty() }
+            .ifEmpty { prefs.getString("academy_id", "").orEmpty().trim() }
+            .ifEmpty { currentUid.orEmpty() }
+
+        if (currentUid == null && academyId.isEmpty()) {
             Toast.makeText(this, "Session expired. Please sign in again.", Toast.LENGTH_SHORT).show()
             finish()
             return
@@ -72,9 +83,11 @@ class AddStudentActivity : AppCompatActivity() {
 
         val incomingId = intent.getStringExtra("STUDENT_ID")?.trim().orEmpty()
         if (incomingId.isNotEmpty()) {
+            editingDocId = incomingId
             etStudentCode.setText(incomingId)
             tvAddStudentTitle.text = "EDIT WARRIOR"
             btnSaveStudent.text = "UPDATE WARRIOR"
+            loadExistingStudent(incomingId)
         }
     }
 
@@ -91,30 +104,52 @@ class AddStudentActivity : AppCompatActivity() {
     }
 
     private fun setupSpinners() {
-        val programAdapter = ArrayAdapter(this, android.R.layout.simple_spinner_item, programs).apply {
+        spinnerProgram.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_item, programs).apply {
             setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
         }
-        spinnerProgram.adapter = programAdapter
-
-        val beltRankAdapter = ArrayAdapter(this, android.R.layout.simple_spinner_item, beltRanks).apply {
+        spinnerBeltRank.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_item, beltRanks).apply {
             setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
         }
-        spinnerBeltRank.adapter = beltRankAdapter
     }
 
     private fun wireListeners() {
-        btnSaveStudent.setOnClickListener {
-            saveStudent()
-        }
+        btnSaveStudent.setOnClickListener { saveStudent() }
+        btnCancelStudent.setOnClickListener { finish() }
+    }
 
-        btnCancelStudent.setOnClickListener {
-            finish()
-        }
+    private fun loadExistingStudent(docId: String) {
+        if (academyId.isEmpty()) return
+
+        db.collection("academies")
+            .document(academyId)
+            .collection("students")
+            .document(docId)
+            .get()
+            .addOnSuccessListener { doc ->
+                if (isFinishing || isDestroyed || !doc.exists()) return@addOnSuccessListener
+                etStudentCode.setText(doc.getString("studentCode") ?: doc.id)
+                etStudentName.setText(doc.getString("name").orEmpty())
+                etStudentPhone.setText(doc.getString("phone").orEmpty())
+
+                val feeNum = doc.getDouble("monthlyFeePkr")
+                    ?: doc.getLong("monthlyFeePkr")?.toDouble()
+                    ?: doc.getString("fee")?.toDoubleOrNull()
+                    ?: 0.0
+                etMonthlyFee.setText(if (feeNum % 1.0 == 0.0) feeNum.toLong().toString() else feeNum.toString())
+
+                val program = doc.getString("style") ?: doc.getString("program")
+                val progIdx = programs.indexOfFirst { it.equals(program, ignoreCase = true) }
+                if (progIdx >= 0) spinnerProgram.setSelection(progIdx)
+
+                val belt = doc.getString("belt") ?: doc.getString("rank")
+                val beltIdx = beltRanks.indexOfFirst { it.equals(belt, ignoreCase = true) }
+                if (beltIdx >= 0) spinnerBeltRank.setSelection(beltIdx)
+            }
     }
 
     private fun saveStudent() {
-        val uid = auth.currentUser?.uid
-        if (uid == null) {
+        val ownerUid = auth.currentUser?.uid ?: academyId
+        if (ownerUid.isEmpty() || academyId.isEmpty()) {
             Toast.makeText(this, "Please sign in first.", Toast.LENGTH_SHORT).show()
             return
         }
@@ -123,7 +158,8 @@ class AddStudentActivity : AppCompatActivity() {
         val phone = etStudentPhone.text?.toString()?.trim().orEmpty()
         val program = spinnerProgram.selectedItem?.toString().orEmpty()
         val beltRank = spinnerBeltRank.selectedItem?.toString().orEmpty()
-        val fee = etMonthlyFee.text?.toString()?.trim()?.ifEmpty { "0" } ?: "0"
+        val feeText = etMonthlyFee.text?.toString()?.trim().orEmpty().ifEmpty { "0" }
+        val feeAmount = feeText.toDoubleOrNull() ?: 0.0
         val enteredCode = etStudentCode.text?.toString()?.trim().orEmpty()
 
         etStudentName.error = null
@@ -143,15 +179,17 @@ class AddStudentActivity : AppCompatActivity() {
             return
         }
 
-        val studentId = enteredCode.ifBlank {
-            val datePrefix = SimpleDateFormat("yyyyMMdd", Locale.US).format(Date())
-            "NSKA-$datePrefix-${(100..999).random()}"
+        val docId = editingDocId.ifBlank {
+            enteredCode.ifBlank {
+                val datePrefix = SimpleDateFormat("yyyyMMdd", Locale.US).format(Date())
+                "NSKA-$datePrefix-${(100..999).random()}"
+            }
         }
-        etStudentCode.setText(studentId)
+        etStudentCode.setText(docId)
 
         setLoading(true)
         val currentDate = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
-        val savedInLocalDb = dbHelper.addStudent(name, phone, beltRank, fee, currentDate)
+        val savedInLocalDb = dbHelper.addStudent(name, phone, beltRank, feeText, currentDate)
 
         DataHelper.students.removeAll { it.name.equals(name, ignoreCase = true) }
         DataHelper.students.add(
@@ -161,29 +199,34 @@ class AddStudentActivity : AppCompatActivity() {
                 phone = phone,
                 belt = beltRank,
                 rank = program,
-                fee = fee,
+                fee = feeText,
                 paid = "0"
             )
         )
         DataHelper.studentsMap[name] = phone
 
-        val academyName = getSharedPreferences("academy_prefs", Context.MODE_PRIVATE)
-            .getString("academy_name", "Nasir Shaolin Kung Fu Academy")
+        val prefs = getSharedPreferences("academy_prefs", Context.MODE_PRIVATE)
+        val academyName = prefs.getString("academy_name", "Nasir Shaolin Kung Fu Academy")
             ?.trim()
             .orEmpty()
             .ifEmpty { "Nasir Shaolin Kung Fu Academy" }
 
         val studentRecord = hashMapOf<String, Any>(
-            "studentId" to studentId,
-            "ownerUid" to uid,
-            "academyId" to uid,
+            "studentId" to docId,
+            "studentCode" to docId,
+            "ownerUid" to ownerUid,
+            "academyId" to academyId,
             "academyName" to academyName,
             "name" to name,
             "phone" to phone,
+            "style" to program,
             "program" to program,
             "belt" to beltRank,
             "rank" to beltRank,
-            "fee" to fee,
+            "status" to "Active",
+            "fee" to feeText,
+            "monthlyFeePkr" to feeAmount,
+            "currencyCode" to "PKR",
             "paid" to "0",
             "joinedDate" to currentDate,
             "updatedAt" to FieldValue.serverTimestamp(),
@@ -191,9 +234,9 @@ class AddStudentActivity : AppCompatActivity() {
         )
 
         db.collection("academies")
-            .document(uid)
+            .document(academyId)
             .collection("students")
-            .document(studentId)
+            .document(docId)
             .set(studentRecord, SetOptions.merge())
             .addOnSuccessListener {
                 if (isFinishing || isDestroyed) return@addOnSuccessListener
