@@ -63,6 +63,14 @@
             android:name=".TournamentCampActivity"
             android:exported="false" />
 
+        <activity
+            android:name=".MarkAttendanceActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".FeeManagementActivity"
+            android:exported="false" />
+
         <!-- Portal Login, Account & Academy/Branch Registration -->
         <activity
             android:name=".ui.PortalLoginActivity"
@@ -92,10 +100,6 @@
 
         <activity
             android:name=".ui.AddStudentActivity"
-            android:exported="false" />
-
-        <activity
-            android:name=".ui.MarkAttendanceActivity"
             android:exported="false" />
 
         <activity
