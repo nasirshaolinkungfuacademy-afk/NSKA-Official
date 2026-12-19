@@ -50,10 +50,12 @@ object QrScannerRepository {
                 val matchedDoc = snapshot.documents.firstOrNull { doc ->
                     val docIdMatch = doc.id.equals(parsedId, ignoreCase = true)
                     val idFieldMatch = (doc.getString("studentId")
+                        ?: doc.getString("studentCode")
                         ?: doc.getString("id")
                         ?: "").equals(parsedId, ignoreCase = true)
                     val nameMatch = !parsedName.isNullOrBlank() &&
                         (doc.getString("name")
+                            ?: doc.getString("fullName")
                             ?: doc.getString("studentName")
                             ?: "").equals(parsedName, ignoreCase = true)
                     docIdMatch || idFieldMatch || nameMatch
@@ -68,8 +70,11 @@ object QrScannerRepository {
                 val dbStatus = (data["status"] as? String) ?: "ACTIVE"
                 val student = VerifiedQrStudent(
                     studentDocId = matchedDoc.id,
-                    studentId = (data["studentId"] as? String)?.takeIf { it.isNotBlank() } ?: matchedDoc.id,
+                    studentId = (data["studentId"] as? String)?.takeIf { it.isNotBlank() }
+                        ?: (data["studentCode"] as? String)?.takeIf { it.isNotBlank() }
+                        ?: matchedDoc.id,
                     studentName = (data["name"] as? String)
+                        ?: (data["fullName"] as? String)
                         ?: (data["studentName"] as? String)
                         ?: (parsedName ?: matchedDoc.id),
                     beltRank = (data["beltRank"] as? String)
@@ -110,22 +115,23 @@ object QrScannerRepository {
             SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Date())
         }
         val timeStr = SimpleDateFormat("HH:mm:ss", Locale.getDefault()).format(Date())
-        val docKey = "${cleanDate}_${student.studentDocId}"
 
         val attendanceData = mapOf(
-            "studentDocId" to student.studentDocId,
-            "studentId" to student.studentId,
+            "studentId" to student.studentDocId,
+            "studentCode" to student.studentId,
             "studentName" to student.studentName,
             "date" to cleanDate,
             "time" to timeStr,
-            "status" to "PRESENT",
+            "status" to "P",
             "method" to "QR"
         )
 
         db.collection("academies")
             .document(uid)
             .collection("attendance")
-            .document(docKey)
+            .document(cleanDate)
+            .collection("records")
+            .document(student.studentDocId)
             .set(attendanceData)
             .addOnSuccessListener {
                 onSuccess("Attendance marked for ${student.studentName} ($cleanDate)")
