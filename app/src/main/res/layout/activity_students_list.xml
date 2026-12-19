@@ -1,139 +1,86 @@
-package com.nska.app
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/layoutStudentsListRoot"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/nska_bg_dark"
+    android:padding="14dp">
 
-import android.content.Intent
-import android.os.Bundle
-import android.view.LayoutInflater
-import android.view.View
-import android.view.ViewGroup
-import android.widget.ImageView
-import android.widget.TextView
-import android.widget.Toast
-import androidx.appcompat.app.AppCompatActivity
-import androidx.recyclerview.widget.LinearLayoutManager
-import androidx.recyclerview.widget.RecyclerView
+    <!-- Reusable Top Header & Stat Strip -->
+    <include
+        android:id="@+id/layoutStudentsHeader"
+        layout="@layout/view_warrior_stat_header"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent" />
 
-class StudentsListActivity : AppCompatActivity() {
+    <!-- Search Bar -->
+    <EditText
+        android:id="@+id/etSearchStudents"
+        android:layout_width="0dp"
+        android:layout_height="48dp"
+        android:layout_marginTop="12dp"
+        android:background="@drawable/bg_dark_input_box"
+        android:hint="Search by name, ID (NSKA-...), or phone..."
+        android:imeOptions="actionSearch"
+        android:inputType="text"
+        android:maxLines="1"
+        android:paddingHorizontal="14dp"
+        android:textColor="@color/nska_text_primary"
+        android:textColorHint="#8A8A98"
+        android:textSize="13sp"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@+id/layoutStudentsHeader" />
 
-    private var btnAddStudentFromList: View? = null
-    private var rvStudentsList: RecyclerView? = null
-    private var tvEmptyStudentsState: TextView? = null
+    <!-- Students RecyclerView -->
+    <androidx.recyclerview.widget.RecyclerView
+        android:id="@+id/rvStudentsList"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:layout_marginTop="12dp"
+        android:clipToPadding="false"
+        android:paddingBottom="76dp"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@+id/etSearchStudents"
+        tools:listitem="@layout/item_warrior_student_card" />
 
-    private var academyLogoBase64: String = ""
-    private val students = mutableListOf<StudentProfile>()
-    private lateinit var adapter: StudentAdapter
+    <!-- Empty State Message -->
+    <TextView
+        android:id="@+id/tvEmptyStudentsState"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:background="@drawable/bg_crimson_glow_card"
+        android:paddingHorizontal="20dp"
+        android:paddingVertical="14dp"
+        android:text="NO WARRIORS FOUND IN ROSTER"
+        android:textColor="@color/nska_crimson_bright"
+        android:textSize="12sp"
+        android:textStyle="bold"
+        android:visibility="gone"
+        app:layout_constraintBottom_toBottomOf="@+id/rvStudentsList"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="@+id/rvStudentsList" />
 
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
-        setContentView(R.layout.activity_students_list)
+    <!-- Add Student Action Button -->
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/btnAddStudentFromList"
+        style="@style/Widget.NSKA.Button.Primary"
+        android:layout_width="wrap_content"
+        android:layout_height="50dp"
+        android:paddingHorizontal="20dp"
+        android:text="+ ADD WARRIOR"
+        android:textAllCaps="true"
+        android:textStyle="bold"
+        app:cornerRadius="25dp"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent" />
 
-        btnAddStudentFromList = findViewById(R.id.btnAddStudentFromList)
-        rvStudentsList = findViewById(R.id.rvStudentsList)
-        tvEmptyStudentsState = findViewById(R.id.tvEmptyStudentsState)
-
-        adapter = StudentAdapter(
-            items = students,
-            defaultAcademyLogoBase64 = { academyLogoBase64 }
-        )
-        rvStudentsList?.layoutManager = LinearLayoutManager(this)
-        rvStudentsList?.adapter = adapter
-
-        // + ADD WARRIOR button -> opens AddStudentActivity
-        btnAddStudentFromList?.setOnClickListener {
-            startActivity(Intent(this, AddStudentActivity::class.java))
-        }
-
-        loadAcademyBranding()
-        loadStudents()
-    }
-
-    override fun onResume() {
-        super.onResume()
-        loadStudents()
-    }
-
-    private fun loadAcademyBranding() {
-        StudentRepository.fetchAcademyLogoBase64 { logo, _ ->
-            if (isFinishing || isDestroyed) return@fetchAcademyLogoBase64
-            academyLogoBase64 = logo
-            adapter.notifyDataSetChanged()
-        }
-    }
-
-    private fun loadStudents() {
-        StudentRepository.fetchStudents(
-            onResult = { list ->
-                if (isFinishing || isDestroyed) return@fetchStudents
-                students.clear()
-                students.addAll(list)
-                adapter.notifyDataSetChanged()
-                tvEmptyStudentsState?.visibility = if (students.isEmpty()) View.VISIBLE else View.GONE
-                rvStudentsList?.visibility = if (students.isEmpty()) View.GONE else View.VISIBLE
-            },
-            onError = { err ->
-                if (isFinishing || isDestroyed) return@fetchStudents
-                Toast.makeText(this, err, Toast.LENGTH_SHORT).show()
-            }
-        )
-    }
-
-    private class StudentAdapter(
-        private val items: List<StudentProfile>,
-        private val defaultAcademyLogoBase64: () -> String
-    ) : RecyclerView.Adapter<StudentAdapter.StudentViewHolder>() {
-
-        class StudentViewHolder(view: View) : RecyclerView.ViewHolder(view) {
-            private fun byId(name: String): View? {
-                val ctx = itemView.context
-                val resId = ctx.resources.getIdentifier(name, "id", ctx.packageName)
-                return if (resId != 0) itemView.findViewById(resId) else null
-            }
-
-            val ivStudentPhoto: ImageView? = byId("ivStudentPhoto") as? ImageView
-            val ivItemAcademyLogo: ImageView? = byId("ivItemAcademyLogo") as? ImageView
-            val tvStudentName: TextView? = byId("tvStudentName") as? TextView
-            val tvBeltRank: TextView? = byId("tvStudentBeltRank") as? TextView
-            val tvPhone: TextView? = byId("tvStudentPhone") as? TextView
-        }
-
-        override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): StudentViewHolder {
-            val ctx = parent.context
-            val layoutId = ctx.resources.getIdentifier("item_student_profile", "layout", ctx.packageName)
-            val view = if (layoutId != 0) {
-                LayoutInflater.from(ctx).inflate(layoutId, parent, false)
-            } else {
-                View(ctx)
-            }
-            return StudentViewHolder(view)
-        }
-
-        override fun onBindViewHolder(holder: StudentViewHolder, position: Int) {
-            val student = items[position]
-
-            holder.tvStudentName?.text = student.name
-            holder.tvBeltRank?.text = student.beltRank
-            holder.tvPhone?.text = if (student.phone.isNotBlank()) {
-                "Phone: ${student.phone}"
-            } else {
-                "Phone: --"
-            }
-
-            val studentBitmap = StudentImageHelper.decodeBase64ToBitmap(student.photoBase64)
-            if (studentBitmap != null) {
-                holder.ivStudentPhoto?.setImageBitmap(studentBitmap)
-            } else {
-                holder.ivStudentPhoto?.setImageResource(android.R.drawable.ic_menu_myplaces)
-            }
-
-            val logoSource = student.academyLogoBase64.ifBlank { defaultAcademyLogoBase64() }
-            val logoBitmap = StudentImageHelper.decodeBase64ToBitmap(logoSource)
-            if (logoBitmap != null) {
-                holder.ivItemAcademyLogo?.setImageBitmap(logoBitmap)
-            } else {
-                holder.ivItemAcademyLogo?.setImageResource(android.R.drawable.sym_def_app_icon)
-            }
-        }
-
-        override fun getItemCount(): Int = items.size
-    }
-}
-        
+</androidx.constraintlayout.widget.ConstraintLayout>
