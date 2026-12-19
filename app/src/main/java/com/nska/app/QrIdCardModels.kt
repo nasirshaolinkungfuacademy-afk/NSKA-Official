@@ -1,6 +1,7 @@
 package com.nska.app
 
-import android.content.Intent
+import android.Manifest
+import android.content.pm.PackageManager
 import android.os.Bundle
 import android.view.View
 import android.widget.Button
@@ -10,6 +11,10 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.ContextCompat
+import com.journeyapps.barcodescanner.CaptureActivity
+import com.journeyapps.barcodescanner.ScanContract
+import com.journeyapps.barcodescanner.ScanOptions
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -34,17 +39,24 @@ class QrScannerActivity : AppCompatActivity() {
         return if (id != 0) findViewById(id) else null
     }
 
-    private val externalScannerLauncher = registerForActivityResult(
-        ActivityResultContracts.StartActivityForResult()
-    ) { result ->
-        if (result.resultCode == RESULT_OK) {
-            val scannedText = result.data?.getStringExtra("SCAN_RESULT")
-                ?: result.data?.getStringExtra("QR_RESULT")
-                ?: ""
-            if (scannedText.isNotBlank()) {
-                etQrPayload?.setText(scannedText)
-                verifyQrCode(scannedText)
+    private val requestCameraPermission =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { isGranted ->
+            if (isGranted) {
+                launchBuiltInScanner()
+            } else {
+                Toast.makeText(
+                    this,
+                    "Camera permission required to scan QR codes.",
+                    Toast.LENGTH_LONG
+                ).show()
             }
+        }
+
+    private val qrScanLauncher = registerForActivityResult(ScanContract()) { result ->
+        val scannedText = result.contents?.trim().orEmpty()
+        if (scannedText.isNotEmpty()) {
+            etQrPayload?.setText(scannedText)
+            verifyQrCode(scannedText)
         }
     }
 
@@ -65,10 +77,10 @@ class QrScannerActivity : AppCompatActivity() {
         tvVerifiedBelt = findViewByName("tvVerifiedBelt") as? TextView
         tvVerifiedStatus = findViewByName("tvVerifiedStatus") as? TextView
         tvScanWarning = findViewByName("tvScanWarning") as? TextView
-        btnMarkPresentQr = findViewById(resources.getIdentifier("btnMarkPresentQr", "id", packageName)) as? Button
+        btnMarkPresentQr = findViewByName("btnMarkPresentQr") as? Button
 
         btnOpenCameraScanner?.setOnClickListener {
-            launchExternalScanIntent()
+            checkPermissionAndLaunchScanner()
         }
 
         btnVerifyQr?.setOnClickListener {
@@ -80,16 +92,34 @@ class QrScannerActivity : AppCompatActivity() {
         }
     }
 
-    private fun launchExternalScanIntent() {
-        val scanIntent = Intent("com.google.zxing.client.android.SCAN").apply {
-            putExtra("SCAN_MODE", "QR_CODE_MODE")
-        }
-        if (scanIntent.resolveActivity(packageManager) != null) {
-            externalScannerLauncher.launch(scanIntent)
+    private fun checkPermissionAndLaunchScanner() {
+        val granted = ContextCompat.checkSelfPermission(
+            this,
+            Manifest.permission.CAMERA
+        ) == PackageManager.PERMISSION_GRANTED
+
+        if (granted) {
+            launchBuiltInScanner()
         } else {
+            requestCameraPermission.launch(Manifest.permission.CAMERA)
+        }
+    }
+
+    private fun launchBuiltInScanner() {
+        try {
+            val options = ScanOptions().apply {
+                setDesiredBarcodeFormats(ScanOptions.QR_CODE)
+                setPrompt("Scan Warrior QR Pass")
+                setCameraId(0)
+                setBeepEnabled(true)
+                setOrientationLocked(true)
+                setCaptureActivity(CaptureActivity::class.java)
+            }
+            qrScanLauncher.launch(options)
+        } catch (e: Exception) {
             Toast.makeText(
                 this,
-                "Paste or enter QR code payload below to verify.",
+                "Cannot open camera scanner: ${e.localizedMessage}",
                 Toast.LENGTH_SHORT
             ).show()
         }
