@@ -22,12 +22,6 @@ import java.util.Date
 import java.util.Locale
 import kotlin.math.roundToInt
 
-enum class AttendanceRecordStatus {
-    PRESENT,
-    ABSENT,
-    LEAVE
-}
-
 data class AttendanceStudentItem(
     val id: String,
     val name: String,
