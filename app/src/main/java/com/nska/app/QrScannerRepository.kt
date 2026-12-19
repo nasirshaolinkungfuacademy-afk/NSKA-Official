@@ -2,33 +2,27 @@ package com.nska.app
 
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
-data class StudentIdCardData(
+data class VerifiedQrStudent(
+    val studentDocId: String = "",
     val studentId: String = "",
     val studentName: String = "",
-    val academyName: String = "NSKA",
     val beltRank: String = "White Belt",
-    val phone: String = "",
     val status: String = "ACTIVE",
-    val photoBase64: String? = null,
-    val academyLogoBase64: String? = null
-) {
-    fun toQrPayload(): String {
-        val cleanId = studentId.trim().ifEmpty { "UNKNOWN" }
-        val cleanName = studentName.trim().ifEmpty { "STUDENT" }
-        val cleanStatus = status.trim().uppercase().ifEmpty { "ACTIVE" }
-        return "NSKA|ID:$cleanId|NAME:$cleanName|STATUS:$cleanStatus"
-    }
-}
+    val photoBase64: String? = null
+)
 
-object QrIdCardRepository {
+object QrScannerRepository {
 
     private val auth: FirebaseAuth by lazy { FirebaseAuth.getInstance() }
     private val db: FirebaseFirestore by lazy { FirebaseFirestore.getInstance() }
 
-    fun findStudentForCard(
-        queryText: String,
-        onResult: (StudentIdCardData) -> Unit,
+    fun verifyStudentPass(
+        rawQrText: String,
+        onVerified: (VerifiedQrStudent, String?) -> Unit,
         onError: (String) -> Unit
     ) {
         val uid = auth.currentUser?.uid
@@ -37,57 +31,124 @@ object QrIdCardRepository {
             return
         }
 
-        val trimmed = queryText.trim()
+        val cleaned = rawQrText.trim()
+        if (cleaned.isEmpty()) {
+            onError("Empty QR code.")
+            return
+        }
+
+        val parsedId = extractField(cleaned, "ID") ?: cleaned
+        val parsedName = extractField(cleaned, "NAME")
+        val parsedStatus = extractField(cleaned, "STATUS")
+
         val studentsRef = db.collection("academies")
             .document(uid)
             .collection("students")
 
-        StudentRepository.fetchAcademyLogoBase64 { logoBase64, academyName ->
-            val resolvedAcademy = academyName.takeIf { it.isNotBlank() } ?: "Nasir Shaolin Kung Fu Academy"
-
-            studentsRef.get()
-                .addOnSuccessListener { snapshot ->
-                    val matchedDoc = snapshot.documents.firstOrNull { doc ->
-                        val docIdMatch = doc.id.equals(trimmed, ignoreCase = true)
-                        val studentIdField = ((doc.get("studentId") ?: doc.get("id"))?.toString()?.trim() ?: "")
-                            .equals(trimmed, ignoreCase = true)
-                        val nameField = ((doc.get("name") ?: doc.get("studentName"))?.toString()?.trim() ?: "")
-                            .contains(trimmed, ignoreCase = true)
-                        docIdMatch || studentIdField || nameField
-                    }
-
-                    if (matchedDoc == null) {
-                        onError("No student found matching \"$trimmed\".")
-                        return@addOnSuccessListener
-                    }
-
-                    val data = matchedDoc.data.orEmpty()
-                    val resolvedId = (data["studentId"] ?: data["id"])?.toString()?.trim()
-                        ?.takeIf { it.isNotEmpty() } ?: matchedDoc.id
-                    val resolvedName = (data["name"] ?: data["studentName"])?.toString()?.trim()
-                        ?.takeIf { it.isNotEmpty() } ?: trimmed
-                    val resolvedBelt = (data["beltRank"] ?: data["belt"])?.toString()?.trim()
-                        ?.takeIf { it.isNotEmpty() } ?: "White Belt"
-                    val resolvedPhone = (data["phone"] ?: data["phoneNumber"])?.toString()?.trim() ?: ""
-                    val resolvedStatus = data["status"]?.toString()?.trim()
-                        ?.takeIf { it.isNotEmpty() } ?: "ACTIVE"
-                    val resolvedPhoto = (data["photoBase64"] ?: data["imageBase64"]) as? String
-
-                    val card = StudentIdCardData(
-                        studentId = resolvedId,
-                        studentName = resolvedName,
-                        academyName = resolvedAcademy,
-                        beltRank = resolvedBelt,
-                        phone = resolvedPhone,
-                        status = resolvedStatus,
-                        photoBase64 = resolvedPhoto,
-                        academyLogoBase64 = logoBase64
-                    )
-                    onResult(card)
+        studentsRef.get()
+            .addOnSuccessListener { snapshot ->
+                val matchedDoc = snapshot.documents.firstOrNull { doc ->
+                    val docIdMatch = doc.id.equals(parsedId, ignoreCase = true)
+                    val idFieldMatch = (doc.getString("studentId")
+                        ?: doc.getString("studentCode")
+                        ?: doc.getString("id")
+                        ?: "").equals(parsedId, ignoreCase = true)
+                    val nameMatch = !parsedName.isNullOrBlank() &&
+                        (doc.getString("name")
+                            ?: doc.getString("fullName")
+                            ?: doc.getString("studentName")
+                            ?: "").equals(parsedName, ignoreCase = true)
+                    docIdMatch || idFieldMatch || nameMatch
                 }
-                .addOnFailureListener { exception ->
-                    onError(exception.localizedMessage ?: "Failed to fetch student record.")
+
+                if (matchedDoc == null) {
+                    onError("Student not found for QR: $cleaned")
+                    return@addOnSuccessListener
                 }
+
+                val data = matchedDoc.data.orEmpty()
+                val dbStatus = (data["status"] as? String) ?: "ACTIVE"
+                val student = VerifiedQrStudent(
+                    studentDocId = matchedDoc.id,
+                    studentId = (data["studentId"] as? String)?.takeIf { it.isNotBlank() }
+                        ?: (data["studentCode"] as? String)?.takeIf { it.isNotBlank() }
+                        ?: matchedDoc.id,
+                    studentName = (data["name"] as? String)
+                        ?: (data["fullName"] as? String)
+                        ?: (data["studentName"] as? String)
+                        ?: (parsedName ?: matchedDoc.id),
+                    beltRank = (data["beltRank"] as? String)
+                        ?: (data["belt"] as? String)
+                        ?: "White Belt",
+                    status = dbStatus,
+                    photoBase64 = (data["photoBase64"] as? String) ?: (data["imageBase64"] as? String)
+                )
+
+                val warning = when {
+                    !dbStatus.equals("ACTIVE", ignoreCase = true) ->
+                        "Warning: Student status is $dbStatus."
+                    !parsedStatus.isNullOrBlank() && !parsedStatus.equals(dbStatus, ignoreCase = true) ->
+                        "Warning: QR status ($parsedStatus) differs from record ($dbStatus)."
+                    else -> null
+                }
+
+                onVerified(student, warning)
+            }
+            .addOnFailureListener { e ->
+                onError(e.localizedMessage ?: "Failed to verify student.")
+            }
+    }
+
+    fun markPresentFromQr(
+        student: VerifiedQrStudent,
+        date: String,
+        onSuccess: (Any?) -> Unit,
+        onError: (String) -> Unit
+    ) {
+        val uid = auth.currentUser?.uid
+        if (uid.isNullOrBlank()) {
+            onError("User not signed in.")
+            return
         }
+
+        val cleanDate = date.trim().ifEmpty {
+            SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Date())
+        }
+        val timeStr = SimpleDateFormat("HH:mm:ss", Locale.getDefault()).format(Date())
+
+        val attendanceData = mapOf(
+            "studentId" to student.studentDocId,
+            "studentCode" to student.studentId,
+            "studentName" to student.studentName,
+            "date" to cleanDate,
+            "time" to timeStr,
+            "status" to "P",
+            "method" to "QR"
+        )
+
+        db.collection("academies")
+            .document(uid)
+            .collection("attendance")
+            .document(cleanDate)
+            .collection("records")
+            .document(student.studentDocId)
+            .set(attendanceData)
+            .addOnSuccessListener {
+                onSuccess("Attendance marked for ${student.studentName} ($cleanDate)")
+            }
+            .addOnFailureListener { e ->
+                onError(e.localizedMessage ?: "Failed to mark attendance.")
+            }
+    }
+
+    private fun extractField(payload: String, key: String): String? {
+        val parts = payload.split("|")
+        for (part in parts) {
+            val prefix = "$key:"
+            if (part.startsWith(prefix, ignoreCase = true)) {
+                return part.substring(prefix.length).trim().takeIf { it.isNotEmpty() }
+            }
+        }
+        return null
     }
 }
